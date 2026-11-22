@@ -37,7 +37,11 @@ DEFINE_string(
     "Vulkan");
 
 DEFINE_bool(
-    vulkan_mali_r44_compatibility, true,
+    // Off by default: on the POCO X6 Pro (Mali-G615 r44p1) our tree renders
+    // Forza Horizon and Midway correctly without it, and with it Forza drops
+    // from 11-12 to 10 fps at the same spot (2026-11-22). Kept for a title
+    // that does go black.
+    vulkan_mali_r44_compatibility, false,
     "On Arm Mali r44 drivers (Mali-G615 r44p1 on Dimensity 7300/8200/8300), "
     "turn off the render target shortcuts - direct host resolves "
     "(vulkan_direct_host_resolve and its variants) and in-pass ownership "
