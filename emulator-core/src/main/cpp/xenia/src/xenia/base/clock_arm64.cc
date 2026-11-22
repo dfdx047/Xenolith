@@ -14,12 +14,7 @@
 
 // Wrap all these different cpu compiler intrinsics.
 // So no inline assembler here and the compiler will remove the clutter.
-#if XE_COMPILER_MSVC
-#include <intrin.h>
-constexpr uint32_t CNTFRQ_EL0 = ARM64_SYSREG(3, 3, 14, 0, 0);
-constexpr uint32_t CNTVCT_EL0 = ARM64_SYSREG(3, 3, 14, 0, 2);
-#define xe_cpu_mrs(reg) _ReadStatusReg(reg)
-#elif XE_COMPILER_CLANG || XE_COMPILER_GNUC
+#if XE_COMPILER_CLANG || XE_COMPILER_GNUC
 #include <arm_acle.h>
 #define xe_cpu_mrs(reg) __arm_rsr64(#reg)
 #else

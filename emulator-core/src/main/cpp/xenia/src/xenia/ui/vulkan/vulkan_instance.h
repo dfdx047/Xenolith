@@ -19,10 +19,6 @@
 #include "xenia/ui/renderdoc_api.h"
 #include "xenia/ui/vulkan/vulkan_api.h"
 
-#if XE_PLATFORM_WIN32
-#include "xenia/base/platform_win.h"
-#endif
-
 DECLARE_bool(vulkan_adreno_bcenabler);
 
 namespace xe {
@@ -76,25 +72,9 @@ class VulkanInstance {
 #include "xenia/ui/vulkan/functions/instance_1_0.inc"
     // VK_KHR_surface (#1)
 #include "xenia/ui/vulkan/functions/instance_khr_surface.inc"
-    // VK_KHR_xcb_surface (#6)
-#ifdef VK_USE_PLATFORM_XCB_KHR
-#include "xenia/ui/vulkan/functions/instance_khr_xcb_surface.inc"
-#endif
-    // VK_KHR_wayland_surface (#7)
-#ifdef VK_USE_PLATFORM_WAYLAND_KHR
-#include "xenia/ui/vulkan/functions/instance_khr_wayland_surface.inc"
-#endif
     // VK_KHR_android_surface (#9)
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
 #include "xenia/ui/vulkan/functions/instance_khr_android_surface.inc"
-#endif
-    // VK_EXT_metal_surface (#218)
-#ifdef VK_USE_PLATFORM_METAL_EXT
-#include "xenia/ui/vulkan/functions/instance_ext_metal_surface.inc"
-#endif
-    // VK_KHR_win32_surface (#10)
-#ifdef VK_USE_PLATFORM_WIN32_KHR
-#include "xenia/ui/vulkan/functions/instance_khr_win32_surface.inc"
 #endif
     // VK_KHR_get_physical_device_properties2 (#60, promoted to 1.1)
 #include "xenia/ui/vulkan/functions/instance_1_1_khr_get_physical_device_properties2.inc"
@@ -112,20 +92,8 @@ class VulkanInstance {
   // supported (with the `ext_major_minor_` prefix rather than `ext_`).
   struct Extensions {
     bool ext_KHR_surface = false;  // #1
-#ifdef VK_USE_PLATFORM_XCB_KHR
-    bool ext_KHR_xcb_surface = false;  // #6
-#endif
-#ifdef VK_USE_PLATFORM_WAYLAND_KHR
-    bool ext_KHR_wayland_surface = false;  // #7
-#endif
 #ifdef VK_USE_PLATFORM_ANDROID_KHR
     bool ext_KHR_android_surface = false;  // #9
-#endif
-#ifdef VK_USE_PLATFORM_METAL_EXT
-    bool ext_EXT_metal_surface = false;  // #218
-#endif
-#ifdef VK_USE_PLATFORM_WIN32_KHR
-    bool ext_KHR_win32_surface = false;  // #10
 #endif
     bool ext_1_1_KHR_get_physical_device_properties2 = false;  // #60
     bool ext_KHR_get_surface_capabilities2 = false;            // #120
@@ -151,8 +119,6 @@ class VulkanInstance {
 
 #if XE_PLATFORM_LINUX
   void* loader_ = nullptr;
-#elif XE_PLATFORM_WIN32
-  HMODULE loader_ = nullptr;
 #endif
   std::string custom_driver_path_;
 

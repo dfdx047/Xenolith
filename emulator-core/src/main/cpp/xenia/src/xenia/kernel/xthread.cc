@@ -12,9 +12,7 @@
 #if XE_PLATFORM_LINUX || XE_PLATFORM_ANDROID || XE_PLATFORM_MAC
 #include <pthread.h>
 #endif
-#if !XE_PLATFORM_WIN32
 #include <signal.h>
-#endif
 
 #include "xenia/base/byte_stream.h"
 #include "xenia/base/clock.h"
@@ -802,7 +800,6 @@ void XThread::Execute() {
   // On Windows, setjmp/longjmp is used because MSVC's longjmp performs SEH
   // stack unwinding which already calls destructors.
   uint32_t next_address;
-#if !XE_PLATFORM_WIN32
   // setjmp is always armed; Reenter() picks longjmp or the exception path.
   // bionic setjmp saves the signal mask, so longjmp restores SIGRTMIN itself.
   reentry_armed_ = true;
@@ -847,27 +844,6 @@ void XThread::Execute() {
       next_address = e.address;
     }
   }
-#else
-  if (setjmp(reentry_jmp_buf_) != 0) {
-    next_address = reentry_address_;
-  } else {
-    exit_code = static_cast<int>(kernel_state()->processor()->Execute(
-        thread_state_, address, args.data(), args.size()));
-    next_address = 0;
-  }
-
-  while (next_address != 0) {
-    if (setjmp(reentry_jmp_buf_) != 0) {
-      next_address = reentry_address_;
-    } else {
-      kernel_state()->processor()->ExecuteRaw(thread_state_, next_address);
-      next_address = 0;
-      if (want_exit_code) {
-        exit_code = static_cast<int>(thread_state_->context()->r[3]);
-      }
-    }
-  }
-#endif
 
   // If we got here it means the execute completed without an exit being called.
   // Treat the return code as an implicit exit code (if desired).
@@ -883,7 +859,6 @@ void XThread::Reenter(uint32_t address) {
   // Must unwind through all frames between here and Execute().
   // No user APC routine frame survives the unwind.
   user_apc_depth_ = 0;
-#if !XE_PLATFORM_WIN32
   if (cvars::fiber_reentry_longjmp && !fiber_ && reentry_armed_ &&
       !reentry_nested_guest_depth_) {
     // Abandon the frames directly instead of the exception path's per-switch
@@ -898,10 +873,6 @@ void XThread::Reenter(uint32_t address) {
   // calling destructors properly. Also the only correct path on the
   // cooperative scheduler, whose catch lives on the fiber's own stack.
   throw FiberReentryException{address};
-#else
-  reentry_address_ = address;
-  std::longjmp(reentry_jmp_buf_, 1);
-#endif
 }
 
 void XThread::EnterCriticalRegion() {
@@ -1256,20 +1227,6 @@ X_STATUS XThread::Resume(uint32_t* out_suspend_count) {
     return X_STATUS_SUCCESS;
   }
 
-#if XE_PLATFORM_WIN32
-  uint8_t previous_suspend_count =
-      reinterpret_cast<std::atomic_uint8_t*>(&guest_thread->suspend_count)
-          ->fetch_sub(1);
-  if (out_suspend_count) {
-    *out_suspend_count = previous_suspend_count;
-  }
-
-  if (thread_ && thread_->Resume(&unused_host_suspend_count)) {
-    return X_STATUS_SUCCESS;
-  } else {
-    return X_STATUS_UNSUCCESSFUL;
-  }
-#else
   // Use mutex to protect suspend_count access and coordinate with SelfSuspend.
   bool should_resume_host = false;
   {
@@ -1290,7 +1247,6 @@ X_STATUS XThread::Resume(uint32_t* out_suspend_count) {
     thread_->Resume(&unused_host_suspend_count);
   }
   return X_STATUS_SUCCESS;
-#endif
 }
 
 X_STATUS XThread::Suspend(uint32_t* out_suspend_count) {
@@ -1336,7 +1292,6 @@ X_STATUS XThread::Suspend(uint32_t* out_suspend_count) {
   }
 }
 
-#if !XE_PLATFORM_WIN32
 uint32_t XThread::SelfSuspend() {
   auto guest_thread = guest_object<X_KTHREAD>();
   if (fiber_) {
@@ -1352,7 +1307,6 @@ uint32_t XThread::SelfSuspend() {
       lock, [guest_thread]() { return guest_thread->suspend_count == 0; });
   return previous;
 }
-#endif  // !XE_PLATFORM_WIN32
 
 X_STATUS XThread::Delay(uint32_t processor_mode, uint32_t alertable,
                         uint64_t interval) {

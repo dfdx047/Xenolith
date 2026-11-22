@@ -28,10 +28,6 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "third_party/stb/stb_image.h"
 
-#if XE_PLATFORM_WIN32
-#include <ShlObj_core.h>
-#endif
-
 #if XE_PLATFORM_LINUX&&!(XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid)
 #include <fontconfig/fontconfig.h>
 #endif

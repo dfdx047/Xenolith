@@ -16,10 +16,6 @@
 #include <random>
 #include <type_traits>
 
-#if XE_PLATFORM_MAC
-#include <sys/mman.h>
-#endif
-
 #include "third_party/fmt/include/fmt/format.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/byte_stream.h"
@@ -110,18 +106,9 @@ static Memory* active_memory_ = nullptr;
 // TODO(has207): a Win32 view only replaces a placeholder, and a window of them
 // has to be split one page at a time, so there the window is released again
 // and another allocation can land in a page that hasn't faulted in yet.
-#if XE_PLATFORM_WIN32
-constexpr bool kHoldUserWindow = false;
-// User mode views are mapped with this and committed with no access. A Win32
-// view can't be protected above the access it was mapped with.
-// TODO(has207): a page another view already committed is read-write in the new
-// view until its commit, so a store can land there unchecked.
-constexpr auto kUserViewMapAccess = xe::memory::PageAccess::kReadWrite;
-#else
 constexpr bool kHoldUserWindow = true;
 // mmap makes a POSIX view accessible, so it starts with no access.
 constexpr auto kUserViewMapAccess = xe::memory::PageAccess::kNoAccess;
-#endif  // XE_PLATFORM_WIN32
 
 void CrashDump() {
   static std::atomic<int> in_crash_dump(0);
@@ -140,14 +127,7 @@ static inline bool ShouldSkipHostCommit(const BaseHeap& heap) {
   if (heap.skip_host_protect()) {
     return true;
   }
-#if XE_PLATFORM_MAC
-  // On macOS ARM64 the host page size is 16 KB, and mprotect-based "commit"
-  // creates fragmentation in the 0..512 MB parent physical heap.
-  if (heap.heap_type() == HeapType::kGuestPhysical && heap.heap_base() == 0x0 &&
-      xe::memory::page_size() > 0x1000) {
-    return true;
-  }
-#elif XE_PLATFORM_LINUX
+#if XE_PLATFORM_LINUX
   // When the host page size is larger than 4 KB (e.g. 64 KB on some ARM64
   // Linux kernels), mprotect on 4 KB guest page boundaries fails with EINVAL.
   // All heaps are backed by a shared file mapping (MapFileView) that is
@@ -241,16 +221,6 @@ bool Memory::Initialize() {
     return false;
   }
 
-#if XE_PLATFORM_MAC
-  // On macOS, reserve a contiguous region chosen by the OS, then map views
-  // into it at fixed offsets.
-  if (MapViewsMac()) {
-    XELOGE("Unable to find a continuous block in the 64bit address space.");
-    assert_always();
-    return false;
-  }
-  mapping_base_ = views_.all_views[0];
-#else
   // Attempt to create our views. This may fail at the first address
   // we pick, so try a few times.
   mapping_base_ = 0;
@@ -277,7 +247,6 @@ bool Memory::Initialize() {
     assert_always();
     return false;
   }
-#endif
   virtual_membase_ = mapping_base_;
   physical_membase_ = mapping_base_ + 0x100000000ull;
 
@@ -430,53 +399,6 @@ static const struct {
         0x0000000100000000ull,
     },
 };
-#if XE_PLATFORM_MAC
-int Memory::MapViewsMac() {
-  assert_true(xe::countof(map_info) == xe::countof(views_.all_views));
-
-  // macOS does not guarantee that a non-MAP_FIXED mmap will honor the requested
-  // address. Reserve a contiguous address range first, then MAP_FIXED each view
-  // within that reserved range to keep the guest layout identical to Windows.
-  const size_t total_size =
-      map_info[xe::countof(map_info) - 1].virtual_address_end -
-      map_info[0].virtual_address_start + 1;
-
-  void* reserved_base =
-      mmap(nullptr, total_size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-  if (reserved_base == MAP_FAILED) {
-    XELOGE("MapViewsMac: reserve failed: {}", std::strerror(errno));
-    return 1;
-  }
-
-  uint8_t* mapping_base = reinterpret_cast<uint8_t*>(reserved_base);
-  uint64_t granularity_mask = ~uint64_t(system_allocation_granularity_ - 1);
-
-  for (size_t n = 0; n < xe::countof(map_info); n++) {
-    size_t view_size =
-        map_info[n].virtual_address_end - map_info[n].virtual_address_start + 1;
-    size_t file_offset = map_info[n].target_address & granularity_mask;
-    void* target_address = mapping_base + map_info[n].virtual_address_start;
-    void* result = mmap(target_address, view_size, PROT_READ | PROT_WRITE,
-                        MAP_SHARED | MAP_FIXED, mapping_, file_offset);
-    if (result == MAP_FAILED || result != target_address) {
-      int err = errno;
-      XELOGE(
-          "MapViewsMac: map failed view {} addr 0x{:016X} size 0x{:X} "
-          "offset 0x{:X} err {} ({})",
-          n, reinterpret_cast<uintptr_t>(target_address), view_size,
-          file_offset, err, std::strerror(err));
-      munmap(reserved_base, total_size);
-      for (auto& view : views_.all_views) {
-        view = nullptr;
-      }
-      return 1;
-    }
-    views_.all_views[n] = reinterpret_cast<uint8_t*>(result);
-  }
-
-  return 0;
-}
-#endif  // XE_PLATFORM_MAC
 
 int Memory::MapViews(uint8_t* mapping_base) {
   assert_true(xe::countof(map_info) == xe::countof(views_.all_views));
@@ -584,46 +506,6 @@ void Memory::Reset() {
   heaps_.physical.Reset();
 }
 // clang does not like non-standard layout offsetof
-#if XE_COMPILER_MSVC == 1 && XE_COMPILER_CLANG_CL == 0
-XE_NOALIAS
-const BaseHeap* Memory::LookupHeap(uint32_t address) const {
-#define HEAP_INDEX(name) \
-  offsetof(Memory, heaps_.name) - offsetof(Memory, heaps_)
-
-  const char* heap_select = (const char*)&this->heaps_;
-
-  unsigned selected_heap_offset = 0;
-  unsigned high_nibble = address >> 28;
-
-  if (high_nibble < 0x4) {
-    selected_heap_offset = HEAP_INDEX(v00000000);
-  } else if (address < 0x7F000000) {
-    selected_heap_offset = HEAP_INDEX(v40000000);
-  } else if (high_nibble < 0x8) {
-    heap_select = nullptr;
-    // return nullptr;
-  } else if (high_nibble < 0x9) {
-    selected_heap_offset = HEAP_INDEX(v80000000);
-    // return &heaps_.v80000000;
-  } else if (high_nibble < 0xA) {
-    // return &heaps_.v90000000;
-    selected_heap_offset = HEAP_INDEX(v90000000);
-  } else if (high_nibble < 0xC) {
-    // return &heaps_.vA0000000;
-    selected_heap_offset = HEAP_INDEX(vA0000000);
-  } else if (high_nibble < 0xE) {
-    // return &heaps_.vC0000000;
-    selected_heap_offset = HEAP_INDEX(vC0000000);
-  } else if (address < 0xFFD00000) {
-    // return &heaps_.vE0000000;
-    selected_heap_offset = HEAP_INDEX(vE0000000);
-  } else {
-    //  return nullptr;
-    heap_select = nullptr;
-  }
-  return reinterpret_cast<const BaseHeap*>(selected_heap_offset + heap_select);
-}
-#else
 XE_NOALIAS
 const BaseHeap* Memory::LookupHeap(uint32_t address) const {
   if (address < 0x40000000) {
@@ -646,7 +528,6 @@ const BaseHeap* Memory::LookupHeap(uint32_t address) const {
     return nullptr;
   }
 }
-#endif
 BaseHeap* Memory::LookupHeapByType(bool physical, uint32_t page_size) {
   if (physical) {
     if (page_size <= 4096) {
@@ -2703,9 +2584,7 @@ bool BaseHeap::Protect(uint32_t address, uint32_t size, uint32_t protect,
       if (old_protect) {
         *old_protect = page_table_[start_page_number].current_protect;
       }
-#if !XE_PLATFORM_MAC
       return false;
-#endif
     }
   }
 
@@ -3356,12 +3235,7 @@ XE_NOINLINE void PhysicalHeap::EnableAccessCallbacksInner(
     // polled for the last time without releasing the lock.
     SystemPageFlagsBlock& page_flags_block = sys_page_flags[i >> 6];
 
-#if XE_ARCH_AMD64 == 1
-    // x86 modulus shift
-    uint64_t page_flags_bit = uint64_t(1) << i;
-#else
     uint64_t page_flags_bit = uint64_t(1) << (i & 63);
-#endif
 
     uint32_t guest_page_number = SystemPagenumToGuestPagenum(i);
     if (guest_page_number >= page_table_.size()) {

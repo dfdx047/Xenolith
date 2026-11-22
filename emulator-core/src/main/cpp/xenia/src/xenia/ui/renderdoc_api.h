@@ -15,10 +15,6 @@
 #include "third_party/renderdoc/renderdoc_app.h"
 #include "xenia/base/platform.h"
 
-#if XE_PLATFORM_WIN32
-#include "xenia/base/platform_win.h"
-#endif
-
 namespace xe {
 namespace ui {
 
@@ -39,8 +35,6 @@ class RenderDocAPI {
 
 #if XE_PLATFORM_LINUX
   void* library_ = nullptr;
-#elif XE_PLATFORM_WIN32
-  HMODULE library_ = nullptr;
 #endif
 
   const RENDERDOC_API_1_0_0* api_1_0_0_ = nullptr;

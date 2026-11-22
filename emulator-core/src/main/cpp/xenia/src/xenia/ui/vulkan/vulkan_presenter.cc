@@ -58,15 +58,6 @@
 
 #include "xenia/ui/surface_android.h"
 #endif
-#if XE_PLATFORM_MAC
-#include "xenia/ui/surface_mac.h"
-#endif
-#if XE_PLATFORM_GNU_LINUX
-#include "xenia/ui/surface_gnulinux.h"
-#endif
-#if XE_PLATFORM_WIN32
-#include "xenia/ui/surface_win.h"
-#endif
 
 DECLARE_bool(adrenotools_force_max_clocks);
 DECLARE_uint32(gpu_stall_spin_iterations);
@@ -176,11 +167,6 @@ DEFINE_bool(
     "to its Real (30 -> 60 shown as 1-3 vsync pairs) or keeps a quantum of "
     "latency nothing needs. Default on.",
     "Vulkan");
-#if XE_PLATFORM_MAC
-DEFINE_bool(vulkan_presenter_use_backing_scale, false,
-            "Use the macOS view backing scale factor for MoltenVK drawables.",
-            "Vulkan");
-#endif  // XE_PLATFORM_MAC
 
 namespace xe {
 namespace ui {
@@ -567,24 +553,6 @@ Surface::TypeFlags VulkanPresenter::GetSurfaceTypesSupportedByInstance(
     type_flags |= Surface::kTypeFlag_AndroidNativeWindow;
   }
 #endif
-#if XE_PLATFORM_MAC
-  if (instance_extensions.ext_EXT_metal_surface) {
-    type_flags |= Surface::kTypeFlag_MacNSView;
-  }
-#endif
-#if XE_PLATFORM_GNU_LINUX
-  if (instance_extensions.ext_KHR_wayland_surface) {
-    type_flags |= Surface::kTypeFlag_WaylandWindow;
-  }
-  if (instance_extensions.ext_KHR_xcb_surface) {
-    type_flags |= Surface::kTypeFlag_XcbWindow;
-  }
-#endif
-#if XE_PLATFORM_WIN32
-  if (instance_extensions.ext_KHR_win32_surface) {
-    type_flags |= Surface::kTypeFlag_Win32Hwnd;
-  }
-#endif
   return type_flags;
 }
 
@@ -924,17 +892,6 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
   // awaiting completion of the usage of the swapchain and the surface on the
   // GPU.
   if (paint_context_.vulkan_surface != VK_NULL_HANDLE) {
-#if XE_PLATFORM_MAC
-    if (new_surface.GetType() == Surface::kTypeIndex_MacNSView) {
-      auto& mac_nsview_surface =
-          static_cast<const MacNSViewSurface&>(new_surface);
-      const double contents_scale = cvars::vulkan_presenter_use_backing_scale
-                                        ? mac_nsview_surface.GetBackingScale()
-                                        : 1.0;
-      mac_nsview_surface.ConfigureMetalLayer(
-          new_surface_width, new_surface_height, contents_scale);
-    }
-#endif  // XE_PLATFORM_MAC
     VkSwapchainKHR old_swapchain =
         paint_context_.PrepareForSwapchainRetirement();
     bool surface_unusable;
@@ -985,79 +942,6 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
         vulkan_surface_create_result = ifn.vkCreateAndroidSurfaceKHR(
             instance, &surface_create_info, nullptr,
             &paint_context_.vulkan_surface);
-      } break;
-#endif
-#if XE_PLATFORM_GNU_LINUX
-      case Surface::kTypeIndex_WaylandWindow: {
-        auto& wayland_window_surface =
-            static_cast<const WaylandWindowSurface&>(new_surface);
-        VkWaylandSurfaceCreateInfoKHR surface_create_info;
-        surface_create_info.sType =
-            VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR;
-        surface_create_info.pNext = nullptr;
-        surface_create_info.flags = 0;
-        surface_create_info.display = wayland_window_surface.display();
-        surface_create_info.surface = wayland_window_surface.surface();
-        vulkan_surface_create_result = ifn.vkCreateWaylandSurfaceKHR(
-            instance, &surface_create_info, nullptr,
-            &paint_context_.vulkan_surface);
-      } break;
-      case Surface::kTypeIndex_XcbWindow: {
-        auto& xcb_window_surface =
-            static_cast<const XcbWindowSurface&>(new_surface);
-        VkXcbSurfaceCreateInfoKHR surface_create_info;
-        surface_create_info.sType =
-            VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR;
-        surface_create_info.pNext = nullptr;
-        surface_create_info.flags = 0;
-        surface_create_info.connection = xcb_window_surface.connection();
-        surface_create_info.window = xcb_window_surface.window();
-        vulkan_surface_create_result =
-            ifn.vkCreateXcbSurfaceKHR(instance, &surface_create_info, nullptr,
-                                      &paint_context_.vulkan_surface);
-      } break;
-#endif
-#if XE_PLATFORM_MAC
-      case Surface::kTypeIndex_MacNSView: {
-        auto& mac_nsview_surface =
-            static_cast<const MacNSViewSurface&>(new_surface);
-        const double contents_scale = cvars::vulkan_presenter_use_backing_scale
-                                          ? mac_nsview_surface.GetBackingScale()
-                                          : 1.0;
-        mac_nsview_surface.ConfigureMetalLayer(
-            new_surface_width, new_surface_height, contents_scale);
-        CAMetalLayer* const metal_layer =
-            mac_nsview_surface.GetOrCreateMetalLayer();
-        if (!metal_layer) {
-          XELOGE(
-              "VulkanPresenter: Failed to create a CAMetalLayer for MoltenVK");
-          return SurfacePaintConnectResult::kFailureSurfaceUnusable;
-        }
-        VkMetalSurfaceCreateInfoEXT surface_create_info;
-        surface_create_info.sType =
-            VK_STRUCTURE_TYPE_METAL_SURFACE_CREATE_INFO_EXT;
-        surface_create_info.pNext = nullptr;
-        surface_create_info.flags = 0;
-        surface_create_info.pLayer = metal_layer;
-        vulkan_surface_create_result =
-            ifn.vkCreateMetalSurfaceEXT(instance, &surface_create_info, nullptr,
-                                        &paint_context_.vulkan_surface);
-      } break;
-#endif  // XE_PLATFORM_MAC
-#if XE_PLATFORM_WIN32
-      case Surface::kTypeIndex_Win32Hwnd: {
-        auto& win32_hwnd_surface =
-            static_cast<const Win32HwndSurface&>(new_surface);
-        VkWin32SurfaceCreateInfoKHR surface_create_info;
-        surface_create_info.sType =
-            VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
-        surface_create_info.pNext = nullptr;
-        surface_create_info.flags = 0;
-        surface_create_info.hinstance = win32_hwnd_surface.hinstance();
-        surface_create_info.hwnd = win32_hwnd_surface.hwnd();
-        vulkan_surface_create_result =
-            ifn.vkCreateWin32SurfaceKHR(instance, &surface_create_info, nullptr,
-                                        &paint_context_.vulkan_surface);
       } break;
 #endif
       default:
@@ -1730,21 +1614,6 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
   swapchain_create_info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
   swapchain_create_info.pNext = nullptr;
 
-#if XE_PLATFORM_WIN32
-  // On Windows, use VK_EXT_full_screen_exclusive to explicitly disallow
-  // fullscreen exclusive mode. This prevents HDR state corruption when
-  // entering/exiting fullscreen, as the Windows compositor remains in control
-  // of the display state throughout the transition.
-  VkSurfaceFullScreenExclusiveInfoEXT full_screen_exclusive_info;
-  if (vulkan_device->extensions().ext_EXT_full_screen_exclusive) {
-    full_screen_exclusive_info.sType =
-        VK_STRUCTURE_TYPE_SURFACE_FULL_SCREEN_EXCLUSIVE_INFO_EXT;
-    full_screen_exclusive_info.pNext = nullptr;
-    full_screen_exclusive_info.fullScreenExclusive =
-        VK_FULL_SCREEN_EXCLUSIVE_DISALLOWED_EXT;
-    swapchain_create_info.pNext = &full_screen_exclusive_info;
-  }
-#endif
   swapchain_create_info.flags = 0;
   swapchain_create_info.surface = surface;
   swapchain_create_info.minImageCount =

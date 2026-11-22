@@ -360,7 +360,6 @@ void XamLoaderLaunchTitle_entry(lpstring_t raw_name_ptr, dword_t flags) {
     // on macOS — pthread_cancel there doesn't run C++ destructors, so
     // force-terminated guest threads leak locks and deadlock teardown; spawn a
     // fresh process instead.
-#if !XE_PLATFORM_MAC
     if (cvars::in_process_title_relaunch) {
       auto emulator = kernel_state()->emulator();
 
@@ -421,7 +420,6 @@ void XamLoaderLaunchTitle_entry(lpstring_t raw_name_ptr, dword_t flags) {
         xe::threading::NanoSleep(int64_t(1'000'000'000));
       }
     }
-#endif  // !XE_PLATFORM_MAC
 
     std::string launch_data_hex;
     for (uint8_t byte : loader_data.launch_data) {

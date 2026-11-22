@@ -10,11 +10,9 @@
 #include "xenia/vfs/devices/disc_image_entry.h"
 
 #include <algorithm>
-#if !XE_PLATFORM_WIN32
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <unistd.h>
-#endif
 
 #include "xenia/base/math.h"
 #include "xenia/vfs/devices/disc_image_device.h"
@@ -25,7 +23,6 @@ namespace vfs {
 
 namespace {
 
-#if !XE_PLATFORM_WIN32
 // Owns a page-aligned per-slice mmap so DiscImageEntry::OpenMapped works on
 // both 4 KiB and 16 KiB Android kernels even when real_offset is only 2 KiB
 // GDFX-sector aligned (or 0xFB20 / 0x20600 partition-shifted), without mapping
@@ -54,27 +51,6 @@ class OwningSliceMappedMemory final : public MappedMemory {
   void* map_base_ = nullptr;
   size_t map_len_ = 0;
 };
-#else
-class OwningBackingSliceMappedMemory final : public MappedMemory {
- public:
-  OwningBackingSliceMappedMemory(std::unique_ptr<MappedMemory> backing,
-                                 size_t delta, size_t slice_len)
-      : MappedMemory(backing->data() + delta, slice_len),
-        backing_(std::move(backing)) {}
-
-  void Close(uint64_t truncate_size) override {
-    if (backing_) {
-      backing_->Close(truncate_size);
-      backing_.reset();
-      data_ = nullptr;
-      size_ = 0;
-    }
-  }
-
- private:
-  std::unique_ptr<MappedMemory> backing_;
-};
-#endif
 
 }  // namespace
 
@@ -127,7 +103,6 @@ std::unique_ptr<MappedMemory> DiscImageEntry::OpenMapped(
     return mmap_->Slice(static_cast<size_t>(real_offset), real_length);
   }
 
-#if !XE_PLATFORM_WIN32
   const int fd = disc_device->stream_fd();
   if (fd < 0) {
     return nullptr;
@@ -149,19 +124,6 @@ std::unique_ptr<MappedMemory> DiscImageEntry::OpenMapped(
   }
   return std::make_unique<OwningSliceMappedMemory>(
       static_cast<uint8_t*>(map_base) + delta, real_length, map_base, map_len);
-#else
-  const uint64_t page_granularity = 65536ULL;
-  const uint64_t aligned_offset = real_offset & ~(page_granularity - 1ULL);
-  const size_t delta = static_cast<size_t>(real_offset - aligned_offset);
-  auto backing = MappedMemory::Open(disc_device->host_path(), Mode::kRead,
-                                    static_cast<size_t>(aligned_offset),
-                                    real_length + delta);
-  if (!backing) {
-    return nullptr;
-  }
-  return std::make_unique<OwningBackingSliceMappedMemory>(std::move(backing),
-                                                          delta, real_length);
-#endif
 }
 
 bool DiscImageEntry::DeleteEntryInternal(Entry* entry) { return false; }

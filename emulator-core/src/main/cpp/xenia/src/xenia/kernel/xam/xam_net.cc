@@ -41,18 +41,10 @@ DEFINE_bool(network_enabled, true,
             "answers.",
             "Kernel");
 
-#ifdef XE_PLATFORM_WIN32
-// NOTE: must be included last as it expects windows.h to already be included.
-#ifndef _WINSOCK_DEPRECATED_NO_WARNINGS
-#define _WINSOCK_DEPRECATED_NO_WARNINGS  // inet_addr
-#endif
-#include <winsock2.h>  // NOLINT(build/include_order)
-#else
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <netinet/ip.h>
 #include <sys/socket.h>
-#endif
 
 namespace xe {
 namespace kernel {
@@ -334,22 +326,11 @@ dword_result_t NetDll_WSAStartup_entry(dword_t caller, word_t version,
 
   int ret = 0;
 
-#ifdef XE_PLATFORM_WIN32
-  WSADATA wsaData = {};
-
-  ret = WSAStartup(version, &wsaData);
-#endif
-
   if (data_ptr) {
     auto data_out = kernel_state()->memory()->TranslateVirtual(data_ptr);
 
-#ifdef XE_PLATFORM_WIN32
-    data_ptr->version = wsaData.wVersion;
-    data_ptr->version_high = wsaData.wHighVersion;
-#else
     data_ptr->version = version.value();
     data_ptr->version_high = 0x0202;
-#endif
 
     // Some games (5841099F) want this value round-tripped - they'll compare if
     // it changes and bugcheck if it does.
@@ -1327,11 +1308,9 @@ struct host_set {
     if (handle == static_cast<uint64_t>(-1)) {
       return false;
     }
-#ifndef XE_PLATFORM_WIN32
     if (handle >= FD_SETSIZE) {
       return false;
     }
-#endif
     return true;
   }
 
@@ -1447,13 +1426,9 @@ int_result_t NetDll_select_entry(dword_t caller, dword_t nfds,
         reinterpret_cast<int32_t*>(&timeout.tv_usec));
     timeout_in = &timeout;
   }
-#ifdef XE_PLATFORM_WIN32
-  const int native_nfds = int(nfds);
-#else
   const int native_nfds = std::max(
       {host_readfds.NativeNfds(), host_writefds.NativeNfds(),
        host_exceptfds.NativeNfds()});
-#endif
   int ret;
   if (!GuestScheduler::CurrentThreadOffloadsBlockingCalls()) {
     ret = select(native_nfds, readfds ? &native_readfds : nullptr,
@@ -1494,11 +1469,7 @@ int_result_t NetDll_select_entry(dword_t caller, dword_t nfds,
   }
   if (ret == -1) {
     // The sets are undefined after a failure: none of the sockets is ready.
-#ifdef XE_PLATFORM_WIN32
-    const bool bad_socket = WSAGetLastError() == WSAENOTSOCK;
-#else
     const bool bad_socket = errno == EBADF;
-#endif
     XThread::SetLastError(uint32_t(bad_socket ? X_WSAError::X_WSAENOTSOCK
                                               : X_WSAError::X_WSAEINVAL));
     host_readfds.count = 0;

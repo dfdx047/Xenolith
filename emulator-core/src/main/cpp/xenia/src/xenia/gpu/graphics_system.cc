@@ -82,12 +82,6 @@ namespace gpu {
 // systems.
 // https://developer.download.nvidia.com/devzone/devcenter/gamegraphics/files/OptimusRenderingPolicies.pdf
 // https://stackoverflow.com/questions/17458803/amd-equivalent-to-nvoptimusenablement
-#if XE_PLATFORM_WIN32
-extern "C" {
-__declspec(dllexport) uint32_t NvOptimusEnablement = 0x00000001;
-__declspec(dllexport) uint32_t AmdPowerXpressRequestHighPerformance = 1;
-}  // extern "C"
-#endif  // XE_PLATFORM_WIN32
 
 GraphicsSystem::GraphicsSystem() : frame_limiter_worker_running_(false) {
   register_file_ = reinterpret_cast<RegisterFile*>(memory::AllocFixed(
@@ -170,12 +164,8 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
       kernel::object_ref<kernel::XHostThread>(new kernel::XHostThread(
           kernel_state_, 128 * 1024, 0,
           [this]() {
-    // Sleep for 90% of the vblank duration on Windows/macOS, spin for 10%
-    // Linux uses full sleep duration due to scheduler quantum issues
-#if XE_PLATFORM_WIN32 || XE_PLATFORM_MAC
-            uint64_t last_frame_time = Clock::QueryGuestTickCount();
-            constexpr double duration_scalar = 0.90;
-#elif XE_PLATFORM_LINUX
+    // Full sleep duration (no spin tail) due to scheduler quantum issues.
+#if XE_PLATFORM_LINUX
             // K11: absolute deadlines on the guest clock, tested on the host.
             VblankPacer pacer;
             pacer.Start(Clock::QueryGuestTickCount());
@@ -205,28 +195,7 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
                     (1000000000.0 / static_cast<double>(vblank_hz)) *
                     duration_scalar);
 
-#if XE_PLATFORM_WIN32 || XE_PLATFORM_MAC
-                // Windows/macOS: time-gating + 90% sleep + 10% spin
-                const uint64_t tick_freq = Clock::guest_tick_frequency();
-                const uint64_t target_duration_ticks = tick_freq / vblank_hz;
-                const uint64_t current_time = Clock::QueryGuestTickCount();
-                const uint64_t time_delta = current_time - last_frame_time;
-
-                if (time_delta >= target_duration_ticks) {
-                  // If we've fallen behind by more than 2 frames, reset
-                  if (time_delta > target_duration_ticks * 2) {
-                    last_frame_time = current_time;
-                  } else {
-                    last_frame_time += target_duration_ticks;
-                  }
-                  MarkVblank();
-#if XE_PLATFORM_MAC
-                  threading::NanoSleepPrecise(sleep_ns);
-#else
-                  threading::NanoSleep(sleep_ns);
-#endif
-                }
-#elif XE_PLATFORM_LINUX
+#if XE_PLATFORM_LINUX
                 // Keep Plus's absolute grid (including remainder and stall
                 // recovery). A live ZeroFG pull may borrow the next grid point;
                 // the next step.fire repays it instead of raising a second ISR.

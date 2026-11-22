@@ -1077,15 +1077,7 @@ bool COMMAND_PROCESSOR::ExecutePacketType3_WAIT_REG_MEM(
                   backoff_us, uint64_t(cvars::wait_reg_mem_backoff_max_us));
             }
           } else {
-#if XE_PLATFORM_WIN32
-            // Accurate timing: 90% sleep, 10% spin
-            const uint64_t wait_ms = wait / 0x100;
-            const uint64_t sleep_ns =
-                static_cast<uint64_t>(wait_ms * 1000000 * 0.90);
-            xe::threading::NanoSleep(sleep_ns);
-#else
             xe::threading::Sleep(std::chrono::milliseconds(wait / 0x100));
-#endif
           }
         }
         // Unlimited vblank mode (guest_display_refresh_cap=false) - spin since

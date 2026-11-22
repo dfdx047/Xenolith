@@ -12,11 +12,9 @@
 #include <cerrno>
 #include <vector>
 
-#if !XE_PLATFORM_WIN32
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 #include "xenia/base/filesystem.h"
 #include "xenia/base/mapped_memory.h"
@@ -30,7 +28,6 @@ namespace vfs {
 
 namespace {
 
-#if !XE_PLATFORM_WIN32
 bool PreadExact64(int fd, uint64_t offset, void* dst, size_t length) {
   auto* out = static_cast<uint8_t*>(dst);
   size_t total = 0;
@@ -55,7 +52,6 @@ bool PreadExact64(int fd, uint64_t offset, void* dst, size_t length) {
   }
   return true;
 }
-#endif
 
 }  // namespace
 
@@ -82,7 +78,6 @@ std::optional<XexMetadata> ExtractIsoMetadata(
     const std::filesystem::path& path) {
   // Probe GDFX headers and read only default.xex via 64-bit pread64 instead of
   // memory-mapping the full 7.3-8.5 GB ISO during library scans.
-#if !XE_PLATFORM_WIN32
   int fd = -1;
 #if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
   const std::string path_utf8 = xe::path_to_utf8(path);
@@ -140,7 +135,6 @@ std::optional<XexMetadata> ExtractIsoMetadata(
     }
     return ExtractXexMetadata(xex_bytes.data(), xex_bytes.size());
   }
-#endif
 
   auto mmap = xe::MappedMemory::Open(path, xe::MappedMemory::Mode::kRead);
   if (!mmap) {

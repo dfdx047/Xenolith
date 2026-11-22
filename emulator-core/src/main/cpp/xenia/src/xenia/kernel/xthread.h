@@ -16,11 +16,9 @@
 #include <vector>
 
 #include "xenia/base/mutex.h"
-#if !XE_PLATFORM_WIN32
 #include <condition_variable>
 #include <csignal>
 #include <mutex>
-#endif
 #include <csetjmp>
 #include "xenia/base/threading.h"
 #include "xenia/cpu/thread.h"
@@ -354,14 +352,12 @@ struct X_KTHREAD {
 };
 static_assert_size(X_KTHREAD, 0xAB0);
 
-#if !XE_PLATFORM_WIN32
 // Exception thrown by XThread::Reenter() to unwind through JIT frames.
 // C++ exception unwinding uses DWARF .eh_frame info registered for JIT code,
 // ensuring destructors and RAII guards in host C++ frames are properly called.
 struct FiberReentryException {
   uint32_t address;
 };
-#endif
 
 class XThread : public XObject, public cpu::Thread {
  public:
@@ -496,12 +492,10 @@ class XThread : public XObject, public cpu::Thread {
   X_STATUS Delay(uint32_t processor_mode, uint32_t alertable,
                  uint64_t interval);
 
-#if !XE_PLATFORM_WIN32
   // Performs self-suspension: increments suspend_count and blocks until
   // another thread calls Resume() and suspend_count reaches 0.
   // Returns the previous suspend_count value.
   uint32_t SelfSuspend();
-#endif
 
   xe::threading::Thread* thread() { return thread_.get(); }
 
@@ -806,11 +800,9 @@ class XThread : public XObject, public cpu::Thread {
   int32_t base_priority_ = 0;  // priority floor — decay never goes below this
   int32_t boost_amount_ = 0;   // accumulated priority boost above base
 
-#if !XE_PLATFORM_WIN32
   // Condition variable for thread self-suspension.
   std::mutex suspend_mutex_;
   std::condition_variable suspend_cv_;
-#endif
 
   // Reentry mechanism for fiber-based stack switching: setjmp/longjmp on
   // Windows, and on POSIX when fiber_reentry_longjmp is set (else a C++

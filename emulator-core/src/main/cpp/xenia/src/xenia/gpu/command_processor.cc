@@ -1481,26 +1481,10 @@ void CommandProcessor::ThrottlePresentation() {
                               (static_cast<double>(tick_freq) / 1000.0);
 
     const double remaining_ms = target_duration_ms - elapsed_ms;
-#if XE_PLATFORM_WIN32
-    // Sleep 90% of remaining, spin the rest for accuracy
-    const uint64_t sleep_ns =
-        static_cast<uint64_t>(remaining_ms * 1000000.0 * 0.90);
-    if (sleep_ns > 0) {
-      xe::threading::NanoSleep(sleep_ns);
-    }
-#elif XE_PLATFORM_MAC
-    // Darwin's nanosleep oversleeps by 100-500us; NanoSleepPrecise spins the
-    // tail so 60Hz targets don't miss their frame budget.
-    const uint64_t sleep_ns = static_cast<uint64_t>(remaining_ms * 1000000.0);
-    if (sleep_ns > 0) {
-      xe::threading::NanoSleepPrecise(sleep_ns);
-    }
-#else
     const uint64_t sleep_ns = static_cast<uint64_t>(remaining_ms * 1000000.0);
     if (sleep_ns > 0) {
       xe::threading::NanoSleep(sleep_ns);
     }
-#endif
   }
 }
 

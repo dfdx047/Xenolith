@@ -13,11 +13,9 @@
 #include <cerrno>
 #include <cstring>
 
-#if !XE_PLATFORM_WIN32
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 #include "xenia/base/literals.h"
 #include "xenia/base/logging.h"
@@ -46,12 +44,10 @@ namespace {
 constexpr int kMaxDirectoryTreeDepth = 256;
 
 size_t QueryHostPageSize() {
-#if !XE_PLATFORM_WIN32
   const long ps = ::sysconf(_SC_PAGESIZE);
   if (ps > 0) {
     return static_cast<size_t>(ps);
   }
-#endif
   return 4096;
 }
 
@@ -65,16 +61,13 @@ DiscImageDevice::DiscImageDevice(const std::string_view mount_path,
       host_page_size_(QueryHostPageSize()) {}
 
 DiscImageDevice::~DiscImageDevice() {
-#if !XE_PLATFORM_WIN32
   if (stream_fd_ >= 0) {
     ::close(stream_fd_);
     stream_fd_ = -1;
   }
-#endif
 }
 
 bool DiscImageDevice::OpenStreamingHandle() {
-#if !XE_PLATFORM_WIN32
   int fd = -1;
 #if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
   const std::string path_utf8 = xe::path_to_utf8(host_path_);
@@ -113,22 +106,6 @@ bool DiscImageDevice::OpenStreamingHandle() {
   cache_stripes_ =
       std::make_unique<std::array<CacheStripe, kCacheStripeCount>>();
   return true;
-#else
-  std::error_code ec;
-  const uintmax_t size = std::filesystem::file_size(host_path_, ec);
-  if (ec || size == 0) {
-    return false;
-  }
-  fallback_file_ = xe::filesystem::FileHandle::OpenExisting(
-      host_path_, xe::filesystem::FileAccess::kGenericRead);
-  if (!fallback_file_) {
-    return false;
-  }
-  image_size_ = static_cast<uint64_t>(size);
-  cache_stripes_ =
-      std::make_unique<std::array<CacheStripe, kCacheStripeCount>>();
-  return true;
-#endif
 }
 
 size_t DiscImageDevice::RawPread64(uint64_t offset, uint8_t* dst, size_t length,
@@ -138,7 +115,6 @@ size_t DiscImageDevice::RawPread64(uint64_t offset, uint8_t* dst, size_t length,
   }
   const size_t clamped =
       static_cast<size_t>(std::min<uint64_t>(length, image_size_ - offset));
-#if !XE_PLATFORM_WIN32
   if (stream_fd_ < 0) {
     return 0;
   }
@@ -179,18 +155,6 @@ size_t DiscImageDevice::RawPread64(uint64_t offset, uint8_t* dst, size_t length,
   (void)drop_page_cache;
 #endif
   return total;
-#else
-  (void)drop_page_cache;
-  if (!fallback_file_) {
-    return 0;
-  }
-  size_t bytes_read = 0;
-  if (!fallback_file_->Read(static_cast<size_t>(offset), dst, clamped,
-                            &bytes_read)) {
-    return 0;
-  }
-  return bytes_read;
-#endif
 }
 
 size_t DiscImageDevice::ReadImageAt(uint64_t offset, uint8_t* buffer,

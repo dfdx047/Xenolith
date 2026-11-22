@@ -27,31 +27,6 @@
 #endif
 #endif
 
-#if XE_PLATFORM_MAC
-#ifndef VK_USE_PLATFORM_METAL_EXT
-#define VK_USE_PLATFORM_METAL_EXT
-#endif
-#endif
-
-#if XE_PLATFORM_GNU_LINUX
-// Support both XCB (X11) and Wayland on Linux
-#ifndef VK_USE_PLATFORM_XCB_KHR
-#define VK_USE_PLATFORM_XCB_KHR
-#endif
-#ifndef VK_USE_PLATFORM_WAYLAND_KHR
-#define VK_USE_PLATFORM_WAYLAND_KHR
-#endif
-#endif
-
-#if XE_PLATFORM_WIN32
-// Must be included before including vulkan.h with VK_USE_PLATFORM_WIN32_KHR
-// because it includes Windows.h too.
-#include "xenia/base/platform_win.h"
-#ifndef VK_USE_PLATFORM_WIN32_KHR
-#define VK_USE_PLATFORM_WIN32_KHR
-#endif
-#endif
-
 #include "third_party/Vulkan-Headers/include/vulkan/vulkan.h"
 
 #include "third_party/Vulkan-Headers/include/vulkan/vulkan_hpp_macros.hpp"

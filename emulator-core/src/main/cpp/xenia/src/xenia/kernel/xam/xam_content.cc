@@ -1025,8 +1025,6 @@ dword_result_t XamContentLaunchImageFromFileInternal_entry(
         entry, kernel_state()->emulator()->content_root(), progress, true);
   }
 
-  // In-process relaunch is disabled on macOS — see XamLoaderLaunchTitle.
-#if !XE_PLATFORM_MAC
   if (cvars::in_process_title_relaunch) {
     auto* emulator = kernel_state()->emulator();
     auto host_path_utf8 = xe::path_to_utf8(host_path);
@@ -1040,7 +1038,6 @@ dword_result_t XamContentLaunchImageFromFileInternal_entry(
       xe::threading::NanoSleep(int64_t(1'000'000'000));
     }
   }
-#endif  // !XE_PLATFORM_MAC
 
   auto on_launch_new_title = kernel_state()->emulator()->on_launch_new_title();
   if (on_launch_new_title) {
@@ -1085,8 +1082,6 @@ dword_result_t XamContentLaunchImageInternal_entry(lpvoid_t content_data_ptr,
         entry, kernel_state()->emulator()->content_root(), progress, true);
   }
 
-  // In-process relaunch is disabled on macOS — see XamLoaderLaunchTitle.
-#if !XE_PLATFORM_MAC
   if (cvars::in_process_title_relaunch) {
     auto* emulator = kernel_state()->emulator();
     auto host_path_utf8 = xe::path_to_utf8(host_path);
@@ -1101,7 +1096,6 @@ dword_result_t XamContentLaunchImageInternal_entry(lpvoid_t content_data_ptr,
       xe::threading::NanoSleep(int64_t(1'000'000'000));
     }
   }
-#endif  // !XE_PLATFORM_MAC
 
   auto on_launch_new_title = kernel_state()->emulator()->on_launch_new_title();
   if (on_launch_new_title) {

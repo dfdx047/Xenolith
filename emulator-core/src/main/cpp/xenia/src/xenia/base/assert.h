@@ -14,9 +14,7 @@
 
 #include "xenia/base/platform.h"
 
-#if !XE_PLATFORM_WIN32
 #include <csignal>
-#endif
 
 namespace xe {
 
@@ -40,9 +38,7 @@ namespace xe {
  */
 #if defined(NDEBUG)
 
-#if XE_COMPILER_MSVC == 1
-#define xenia_assert __noop
-#elif XE_COMPILER_HAS_GNU_EXTENSIONS == 1
+#if XE_COMPILER_HAS_GNU_EXTENSIONS == 1
 #define xenia_assert __builtin_constant_p
 #else
 #warning \
@@ -51,16 +47,12 @@ namespace xe {
 #endif
 
 #else
-#if XE_PLATFORM_WIN32
-#define xenia_assert assert
-#else
 #define xenia_assert(expr) \
   do {                     \
     if (!(expr)) {         \
       raise(SIGTRAP);      \
     }                      \
   } while (0)
-#endif
 #endif
 #define __XENIA_EXPAND(x) x
 #define __XENIA_ARGC(...)                                                     \

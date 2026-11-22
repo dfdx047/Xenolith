@@ -14,8 +14,6 @@
 
 #if XE_PLATFORM_LINUX
 #include <dlfcn.h>
-#elif XE_PLATFORM_WIN32
-#include "xenia/base/platform_win.h"
 #endif
 
 namespace xe {
@@ -44,13 +42,6 @@ std::unique_ptr<RenderDocAPI> RenderDocAPI::CreateIfConnected() {
   }
   get_api =
       pRENDERDOC_GetAPI(dlsym(renderdoc_api->library_, "RENDERDOC_GetAPI"));
-#elif XE_PLATFORM_WIN32
-  renderdoc_api->library_ = GetModuleHandleW(L"renderdoc.dll");
-  if (!renderdoc_api->library_) {
-    return nullptr;
-  }
-  get_api = pRENDERDOC_GetAPI(
-      GetProcAddress(renderdoc_api->library_, "RENDERDOC_GetAPI"));
 #endif
 
   // get_api will be null if RenderDoc is not connected, or the API isn't

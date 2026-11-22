@@ -38,11 +38,6 @@
 
 #include "xenia/base/logging.h"
 
-#if XE_PLATFORM_MAC
-#include <mach/mach.h>
-#include <mach/mach_time.h>
-#endif
-
 #if XE_PLATFORM_LINUX
 #include <semaphore.h>
 #endif
@@ -156,32 +151,6 @@ enum class SignalType {
   k_Count
 };
 
-#if XE_PLATFORM_MAC
-// macOS lacks real-time signals (SIGRTMIN/SIGRTMAX). Use SIGUSR1/SIGUSR2.
-int GetSystemSignal(SignalType num) {
-  switch (num) {
-    case SignalType::kThreadSuspend:
-      return SIGUSR1;
-    case SignalType::kThreadUserCallback:
-      return SIGUSR2;
-    default:
-      assert_always();
-      return SIGUSR1;
-  }
-}
-
-SignalType GetSystemSignalType(int num) {
-  switch (num) {
-    case SIGUSR1:
-      return SignalType::kThreadSuspend;
-    case SIGUSR2:
-      return SignalType::kThreadUserCallback;
-    default:
-      assert_always();
-      return SignalType::k_Count;
-  }
-}
-#else
 int GetSystemSignal(SignalType num) {
   auto result = SIGRTMIN + static_cast<int>(num);
   assert_true(result < SIGRTMAX);
@@ -191,7 +160,6 @@ int GetSystemSignal(SignalType num) {
 SignalType GetSystemSignalType(int num) {
   return static_cast<SignalType>(num - SIGRTMIN);
 }
-#endif
 
 std::array<std::atomic<bool>, static_cast<size_t>(SignalType::k_Count)>
     signal_handler_installed = {};
@@ -219,11 +187,7 @@ void EnableAffinityConfiguration() {}
 // uint64_t ticks() { return mach_absolute_time(); }
 
 uint32_t current_thread_system_id() {
-#if XE_PLATFORM_MAC
-  return static_cast<uint32_t>(pthread_mach_thread_np(pthread_self()));
-#else
   return static_cast<uint32_t>(syscall(SYS_gettid));
-#endif
 }
 
 void MaybeYield() {
@@ -309,33 +273,7 @@ void PreciseSleep(std::chrono::nanoseconds duration) {
 }
 
 void NanoSleepPrecise(int64_t ns) {
-#if XE_PLATFORM_MAC
-  // Darwin's nanosleep can oversleep by 100-500us under load. Land precisely
-  // on the deadline by using mach_wait_until for the bulk of the wait and
-  // busy-waiting the last ~200us.
-  if (ns <= 0) {
-    return;
-  }
-  static const mach_timebase_info_data_t tb = [] {
-    mach_timebase_info_data_t i;
-    mach_timebase_info(&i);
-    return i;
-  }();
-  constexpr uint64_t kSpinTailNs = 200'000;
-  const uint64_t deadline =
-      mach_absolute_time() +
-      static_cast<uint64_t>((static_cast<__uint128_t>(ns) * tb.denom) /
-                            tb.numer);
-  const uint64_t spin_tail = static_cast<uint64_t>(
-      (static_cast<__uint128_t>(kSpinTailNs) * tb.denom) / tb.numer);
-  if (deadline > mach_absolute_time() + spin_tail) {
-    mach_wait_until(deadline - spin_tail);
-  }
-  while (mach_absolute_time() < deadline) {
-  }
-#else
   NanoSleep(ns);
-#endif
 }
 
 // TODO(bwrsandman) Implement by allowing alert interrupts from IO operations
@@ -573,16 +511,6 @@ class PosixConditionBase {
         if (duplicate[i]) {
           continue;
         }
-#if XE_PLATFORM_MAC
-        // macOS: no robust mutex support.
-        std::unique_lock<std::mutex> lk(handles[i]->mutex_, std::try_to_lock);
-        if (!lk.owns_lock()) {
-          contended = handles[i];
-          all_locked = false;
-          break;
-        }
-        locks.emplace_back(std::move(lk));
-#else
         // Linux/Android: robust-aware trylock.
         auto native_mutex =
             static_cast<pthread_mutex_t*>(handles[i]->mutex_.native_handle());
@@ -606,7 +534,6 @@ class PosixConditionBase {
           all_locked = false;
           break;
         }
-#endif
 #endif
       }
 
@@ -1263,15 +1190,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
 
       if (params.initial_priority != 0) {
         sched_param sched{};
-#if XE_PLATFORM_MAC
-        // Remap into Darwin's SCHED_FIFO range (see set_priority).
-        static const int fifo_min = sched_get_priority_min(SCHED_FIFO);
-        static const int fifo_max = sched_get_priority_max(SCHED_FIFO);
-        sched.sched_priority = fifo_min + (params.initial_priority - 1) *
-                                              (fifo_max - fifo_min) / 31;
-#else
         sched.sched_priority = params.initial_priority + 1;
-#endif
         result = pthread_attr_setschedpolicy(&attr, SCHED_FIFO);
         if (result != 0) {
           pthread_attr_destroy(&attr);
@@ -1407,16 +1326,9 @@ class PosixCondition<Thread> final : public PosixConditionBase {
     WaitStarted();
     std::unique_lock<std::mutex> lock(state_mutex_);
     if (state_ != State::kUninitialized && state_ != State::kFinished) {
-#if XE_PLATFORM_MAC
-      // macOS can only set the current thread's name.
-      if (pthread_self() == thread_) {
-        pthread_setname_np(std::string(name).c_str());
-      }
-#else
       pthread_setname_np(thread_, std::string(name).c_str());
 #if XE_PLATFORM_ANDROID
       SetAndroidPreApi26Name(name);
-#endif
 #endif
     }
   }
@@ -1433,19 +1345,11 @@ class PosixCondition<Thread> final : public PosixConditionBase {
 #endif
 
   uint32_t system_id() const {
-#if XE_PLATFORM_MAC
-    return static_cast<uint32_t>(pthread_mach_thread_np(thread_));
-#else
     return static_cast<uint32_t>(thread_);
-#endif
   }
 
   uint64_t affinity_mask() const {
     WaitStarted();
-#if XE_PLATFORM_MAC
-    // Thread affinity is not supported on macOS.
-    return 0;
-#else
     cpu_set_t cpu_set;
 #if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
     if (sched_getaffinity(pthread_gettid_np(thread_), sizeof(cpu_set_t),
@@ -1464,16 +1368,10 @@ class PosixCondition<Thread> final : public PosixConditionBase {
       result |= set << i;
     }
     return result;
-#endif
   }
 
   void set_affinity_mask(uint64_t mask) const {
     WaitStarted();
-#if XE_PLATFORM_MAC
-    // Thread affinity is not supported on macOS.
-    (void)mask;
-    return;
-#else
     cpu_set_t cpu_set;
     CPU_ZERO(&cpu_set);
     for (auto i = 0u; i < 64; i++) {
@@ -1490,7 +1388,6 @@ class PosixCondition<Thread> final : public PosixConditionBase {
     if (pthread_setaffinity_np(thread_, sizeof(cpu_set_t), &cpu_set) != 0) {
       assert_always();
     }
-#endif
 #endif
   }
 
@@ -1510,19 +1407,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
     if (ret != 0) {
       return -1;
     }
-#if XE_PLATFORM_MAC
-    // Reverse the mapping applied in set_priority so callers see xenia-space
-    // values 1..32 regardless of Darwin's SCHED_FIFO range (typically 15..47).
-    static const int fifo_min = sched_get_priority_min(SCHED_FIFO);
-    static const int fifo_max = sched_get_priority_max(SCHED_FIFO);
-    const int fifo_range = fifo_max - fifo_min;
-    if (fifo_range <= 0) {
-      return param.sched_priority;
-    }
-    return 1 + (param.sched_priority - fifo_min) * 31 / fifo_range;
-#else
     return param.sched_priority;
-#endif
   }
 
   void set_priority(int new_priority) const {
@@ -1531,19 +1416,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
     if (!fifo_failed_) {
 #endif
       sched_param param{};
-#if XE_PLATFORM_MAC
-      // Xenia's POSIX ThreadPriority tiers are 1/8/16/24/32. Darwin's
-      // SCHED_FIFO range is typically 15..47, so linearly remap xenia 1..32
-      // into that range to keep all five tiers distinct and monotonically
-      // ordered. The guest kernel emulates Xenon quantum decay on its own
-      // and re-applies priorities via this path as they change.
-      static const int fifo_min = sched_get_priority_min(SCHED_FIFO);
-      static const int fifo_max = sched_get_priority_max(SCHED_FIFO);
-      param.sched_priority =
-          fifo_min + (new_priority - 1) * (fifo_max - fifo_min) / 31;
-#else
     param.sched_priority = new_priority;
-#endif
       int res = pthread_setschedparam(thread_, SCHED_FIFO, &param);
       if (res == 0) {
         return;
@@ -1702,9 +1575,6 @@ class PosixCondition<Thread> final : public PosixConditionBase {
       NotifyAll();
     }
     if (is_current_thread) {
-#if XE_PLATFORM_MAC && defined(__aarch64__)
-      pthread_jit_write_protect_np(1);
-#endif
       pthread_exit(reinterpret_cast<void*>(exit_code));
     }
 #if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
@@ -2210,9 +2080,6 @@ void Thread::Exit(int exit_code) {
     current_thread_->Terminate(exit_code);
   } else {
     // Should only happen with the main thread
-#if XE_PLATFORM_MAC && defined(__aarch64__)
-    pthread_jit_write_protect_np(1);
-#endif
     pthread_exit(reinterpret_cast<void*>(exit_code));
   }
   // Function must not return
@@ -2220,15 +2087,11 @@ void Thread::Exit(int exit_code) {
 }
 
 void set_name(const std::string_view name) {
-#if XE_PLATFORM_MAC
-  pthread_setname_np(std::string(name).c_str());
-#else
   pthread_setname_np(pthread_self(), std::string(name).c_str());
 #if XE_PLATFORM_ANDROID
   if (!android_pthread_getname_np_ && current_thread_) {
     current_thread_->condition().SetAndroidPreApi26Name(name);
   }
-#endif
 #endif
 }
 

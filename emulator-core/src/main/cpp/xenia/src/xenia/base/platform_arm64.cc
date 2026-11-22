@@ -61,24 +61,15 @@ void InitFeatureFlags() {
 
     // Save FPCR, enable FZ, add two denormals, check result.
     uint64_t saved_fpcr;
-#if XE_COMPILER_MSVC
-    saved_fpcr = _ReadStatusReg(ARM64_FPCR);
-    _WriteStatusReg(ARM64_FPCR, saved_fpcr | (1ULL << 24));
-#else
     asm volatile("mrs %0, fpcr" : "=r"(saved_fpcr));
     uint64_t fz_fpcr = saved_fpcr | (1ULL << 24);
     asm volatile("msr fpcr, %0" ::"r"(fz_fpcr));
-#endif
 
     volatile float a = denorm;
     volatile float b = denorm;
     volatile float result = a + b;
 
-#if XE_COMPILER_MSVC
-    _WriteStatusReg(ARM64_FPCR, saved_fpcr);
-#else
     asm volatile("msr fpcr, %0" ::"r"(saved_fpcr));
-#endif
 
     if (result == 0.0f) {
       feature_flags_ |= kA64FZFlushesInputs;

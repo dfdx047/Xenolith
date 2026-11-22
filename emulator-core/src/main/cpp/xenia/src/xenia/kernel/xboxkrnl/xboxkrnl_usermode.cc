@@ -63,11 +63,7 @@ constexpr uint32_t kRecordSize = 0x1C;
 // running guest code from it lets the next fault on that thread overwrite the
 // suspended signal frame. Delivering there needs the fault to divert to a
 // thunk on the fiber's own stack and resume through a saved host context.
-#if XE_PLATFORM_WIN32
-constexpr bool kDeliverUserFaults = true;
-#else
 constexpr bool kDeliverUserFaults = false;
-#endif  // XE_PLATFORM_WIN32
 
 constexpr uint32_t kReturnSentinel = 0xBCBCBCBC;
 // Keeps the handler clear of the frame that called KeEnterUserMode.

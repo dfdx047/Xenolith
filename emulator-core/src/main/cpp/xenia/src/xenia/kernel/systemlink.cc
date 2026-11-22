@@ -23,13 +23,6 @@
 #include "xenia/base/logging.h"
 #include "xenia/base/platform.h"
 
-#ifdef XE_PLATFORM_WIN32
-#include <winsock2.h>  // NOLINT(build/include_order)
-#include <ws2tcpip.h>  // NOLINT(build/include_order)
-#define poll WSAPoll
-#define close_socket closesocket
-using socket_t = SOCKET;
-#else
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -40,7 +33,6 @@ using socket_t = SOCKET;
 #define close_socket close
 using socket_t = int;
 constexpr socket_t INVALID_SOCKET = -1;
-#endif
 
 DEFINE_bool(systemlink, false,
             "System link: play with the consoles on the local network (the "
@@ -129,7 +121,6 @@ std::string AddressText(uint32_t address) {
 // The interface to play on: the one with systemlink_address, else the first
 // Wi-Fi one up, else any other one up that isn't loopback.
 void FindInterface(State& s) {
-#ifndef XE_PLATFORM_WIN32
   ifaddrs* list;
   if (getifaddrs(&list) != 0) {
     return;
@@ -166,7 +157,6 @@ void FindInterface(State& s) {
     }
   }
   freeifaddrs(list);
-#endif  // XE_PLATFORM_WIN32
 }
 
 State& Get() {

@@ -381,10 +381,6 @@ class VulkanDevice {
     // VK_KHR_fragment_shader_barycentric (#322) or
     // VK_NV_fragment_shader_barycentric (#203)
     bool ext_KHR_fragment_shader_barycentric = false;
-#if XE_PLATFORM_WIN32
-    // VK_EXT_full_screen_exclusive (#256, Windows only)
-    bool ext_EXT_full_screen_exclusive = false;
-#endif
     // VK_EXT_device_fault (#342). For driver-side fault description after
     // VK_ERROR_DEVICE_LOST.
     bool ext_EXT_device_fault = false;

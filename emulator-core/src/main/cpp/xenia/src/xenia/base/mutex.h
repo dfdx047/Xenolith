@@ -13,75 +13,13 @@
 #include <mutex>
 #include <thread>
 #include "platform.h"
-#if XE_PLATFORM_WIN32
-#include "platform_win.h"
-#else
 #include <sys/types.h>
-#endif
 #include "memory.h"
 #define XE_ENABLE_FAST_WIN32_MUTEX 1
 #define XE_ENABLE_FAST_LINUX_MUTEX 1
 namespace xe {
 
-#if XE_PLATFORM_WIN32 == 1 && XE_ENABLE_FAST_WIN32_MUTEX == 1
-// Recursive mutex using SRWLOCK.
-class alignas(4096) xe_global_mutex {
-  SRWLOCK srwlock_ = SRWLOCK_INIT;
-  DWORD owner_thread_ = 0;
-  uint32_t recursion_count_ = 0;
-
- public:
-  xe_global_mutex() = default;
-  ~xe_global_mutex() = default;
-
-  void lock();
-  void unlock();
-  bool try_lock();
-  bool is_held_by_current_thread() const;
-};
-using global_mutex_type = xe_global_mutex;
-
-// Non-recursive mutex using SRWLOCK.
-class alignas(64) xe_fast_mutex {
-  SRWLOCK srwlock_ = SRWLOCK_INIT;
-  DWORD owner_thread_ = 0;
-
- public:
-  xe_fast_mutex() = default;
-  ~xe_fast_mutex() = default;
-
-  void lock();
-  void unlock();
-  bool try_lock();
-};
-// a mutex that is extremely unlikely to ever be locked
-// use for race conditions that have extremely remote odds of happening
-class xe_unlikely_mutex {
-  std::atomic<uint32_t> mut;
-  bool _tryget() {
-    uint32_t lock_expected = 0;
-    return mut.compare_exchange_strong(lock_expected, 1);
-  }
-
- public:
-  xe_unlikely_mutex() : mut(0) {}
-  ~xe_unlikely_mutex() { mut = 0; }
-
-  void lock() {
-    if (XE_LIKELY(_tryget())) {
-      return;
-    } else {
-      do {
-        // chrispy: warning, if no SMT, mm_pause does nothing...
-        SpinPause();
-      } while (!_tryget());
-    }
-  }
-  void unlock() { mut.exchange(0); }
-  bool try_lock() { return _tryget(); }
-};
-using xe_mutex = xe_fast_mutex;
-#elif XE_PLATFORM_LINUX == 1 && XE_ENABLE_FAST_LINUX_MUTEX == 1
+#if XE_PLATFORM_LINUX == 1 && XE_ENABLE_FAST_LINUX_MUTEX == 1
 
 #define XE_LINUX_MUTEX_SPINCOUNT 128
 

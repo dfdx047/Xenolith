@@ -386,9 +386,7 @@ bool EmulatorApp::OnInitialize() {
         xendroid::InstallMessageBoxProvider();
     }
 
-#if XE_ARCH_AMD64 == 1
-    xe::amd64::InitFeatureFlags();
-#elif XE_ARCH_ARM64 == 1
+#if XE_ARCH_ARM64 == 1
     xe::arm64::InitFeatureFlags();
 #endif
 

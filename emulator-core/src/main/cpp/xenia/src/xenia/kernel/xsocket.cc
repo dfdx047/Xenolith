@@ -213,11 +213,7 @@ uint32_t AsioErrorToWSAError(const asio::error_code& ec) {
 
 // The Winsock code of the last call that failed on a host socket.
 static uint32_t HostSocketError() {
-#if XE_PLATFORM_WIN32
-  const int host_error = WSAGetLastError();
-#else
   const int host_error = errno;
-#endif  // XE_PLATFORM_WIN32
   return AsioErrorToWSAError(
       asio::error_code(host_error, asio::error::get_system_category()));
 }
