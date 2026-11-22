@@ -10,9 +10,12 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # Global compile options applied to every target in this build.
-# Baseline ARMv8.2-A + LSE atomics + SDOT/UDOT + FP16 + LDAPR (RCPC) + CRC32
-# (Snapdragon 855+ / Cortex-A75+ / Dimensity 1000+ / Exynos 9820+).
-add_compile_options(-march=armv8.2-a+lse+dotprod+fp16+rcpc+crc)
+# Baseline ARMv8.0-A + CRC32, so ARMv8.0 phones run it too (Snapdragon 665 /
+# Cortex-A73+A53: the ARMv8.2 baseline died with SIGILL in a static constructor).
+# Atomics are outlined: each one picks LSE at run time where the CPU has it
+# (Cortex-A75+, Oryon, Dimensity), LL/SC elsewhere. The JIT detects its own
+# features at run time and is not affected by this.
+add_compile_options(-march=armv8-a+crc -moutline-atomics)
 add_compile_options(-stdlib=libc++)
 add_compile_options(-fno-omit-frame-pointer)
 add_compile_options(-funwind-tables)
