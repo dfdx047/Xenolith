@@ -1542,6 +1542,9 @@ void CommandProcessor::WorkerThreadMain() {
         }
         loop_count++;
         SubmitHeldSignals();
+        if (GuestReadRequested()) {
+          ServeGuestReadRequests();
+        }
         if (loop_count > cvars::gpu_stall_spin_iterations &&
             has_held_guest_signals()) {
           // Out of commands with a signal still held: the guest may be
@@ -2184,6 +2187,9 @@ void CommandProcessor::MakeCoherent() {
 void CommandProcessor::PrepareForWait() {
   trace_writer_.Flush();
   SubmitHeldSignals();
+  if (GuestReadRequested()) {
+    ServeGuestReadRequests();
+  }
   // Only refresh completion if there is a strict ZPD retire or VIZ resolve
   // pending so PumpPendingRetire sees the latest progress without extra
   // overhead.

@@ -153,6 +153,27 @@ DEFINE_bool(
     "GPU");
 
 DEFINE_bool(
+    readback_resolve_uma_exact_reads, true,
+    "With readback_resolve = uma: a small destination resolved again (Left 4 "
+    "Dead draws each glyph into the same small texture and copies it out at "
+    "once) has the CPU reads of its later resolves wait for the GPU to finish "
+    "them and copy them into guest RAM, instead of seeing the copy of the "
+    "previous resolve (glyphs took another glyph's bitmap). Larger "
+    "destinations keep the deferred copy. Read per resolve "
+    "(debug.xendroid.uma_exact_reads on Android).",
+    "GPU");
+DEFINE_int32(
+    readback_resolve_uma_exact_max_kb, 256,
+    "readback_resolve_uma_exact_reads only for destinations smaller than this "
+    "many KB.",
+    "GPU");
+DEFINE_int32(
+    readback_resolve_uma_exact_wait_ms, 100,
+    "readback_resolve_uma_exact_reads: the longest a CPU read waits for the "
+    "command processor, after which it reads what guest RAM has.",
+    "GPU");
+
+DEFINE_bool(
     vulkan_depth_bias_force_unorm, true,
     "Use VK_EXT_depth_bias_control with "
     "VK_DEPTH_BIAS_REPRESENTATION_LEAST_REPRESENTABLE_VALUE_FORCE_UNORM_EXT "
@@ -629,6 +650,9 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
   PollDebugPropertyOverride("debug.xendroid.uma_read_watch",
                             "readback_resolve_uma_read_watch",
                             cvars::readback_resolve_uma_read_watch);
+  PollDebugPropertyOverride("debug.xendroid.uma_exact_reads",
+                            "readback_resolve_uma_exact_reads",
+                            cvars::readback_resolve_uma_exact_reads);
   PollDebugPropertyOverride("debug.xendroid.partial_reload",
                             "texture_partial_reload",
                             cvars::texture_partial_reload);
@@ -1343,6 +1367,19 @@ bool VulkanCommandProcessor::SetupContext() {
   InitResolveReadWatch();
   resolve_read_callback_ = memory_->RegisterPhysicalMemoryReadCallback(
       ResolveReadCallbackThunk, this);
+  // readback_resolve_uma_exact_reads.
+  uma_exact_pages_ = std::make_unique<std::atomic<uint64_t>[]>(
+      (SharedMemory::kBufferSize >> 12) / 64);
+  uma_exact_pending_.clear();
+  uma_exact_logged_keys_.clear();
+  {
+    std::lock_guard<std::mutex> lock(uma_exact_mutex_);
+    uma_exact_requested_ranges_.clear();
+    uma_exact_done_ = guest_read_requests_.load(std::memory_order_acquire);
+  }
+  guest_read_requests_served_ = uma_exact_done_;
+  uma_exact_cp_thread_id_ = xe::threading::current_thread_system_id();
+  memory_->SetPhysicalMemoryPostReadHook(UmaExactPostReadHook, this);
 
   primitive_processor_ = std::make_unique<VulkanPrimitiveProcessor>(
       *register_file_, *memory_, trace_writer_, *shared_memory_, *this);
@@ -2446,6 +2483,16 @@ bool VulkanCommandProcessor::SetupContext() {
 
 void VulkanCommandProcessor::ShutdownContext() {
   AwaitAllQueueOperationsCompletion();
+
+  // Release guest reads still waiting, and stop new ones from waiting.
+  memory_->SetPhysicalMemoryPostReadHook(nullptr, nullptr);
+  {
+    std::lock_guard<std::mutex> lock(uma_exact_mutex_);
+    uma_exact_done_ = UINT64_MAX;
+    uma_exact_requested_ranges_.clear();
+  }
+  uma_exact_cv_.notify_all();
+  uma_exact_pending_.clear();
 
   ResetResolveReadWatch();
 
@@ -9053,11 +9100,236 @@ bool VulkanCommandProcessor::EnsureMemexportRangeInDeviceBuffer(
   return true;
 }
 
+namespace {
+// readback_resolve_uma_exact_reads: set by the read callback (fault handler,
+// global lock held) for the post-read hook of the same fault (lock released).
+thread_local bool uma_exact_read_wait = false;
+thread_local uint32_t uma_exact_read_address = 0;
+thread_local uint32_t uma_exact_read_length = 0;
+}  // namespace
+
 void VulkanCommandProcessor::ResolveReadCallbackThunk(void* context,
                                                       uint32_t physical_address,
                                                       uint32_t length) {
-  static_cast<VulkanCommandProcessor*>(context)->MarkResolvePagesRead(
-      physical_address, length);
+  auto* command_processor = static_cast<VulkanCommandProcessor*>(context);
+  command_processor->MarkResolvePagesRead(physical_address, length);
+  if (command_processor->AnyUmaExactPage(physical_address, length)) {
+    uma_exact_read_wait = true;
+    uma_exact_read_address = physical_address;
+    uma_exact_read_length = length;
+  }
+}
+
+void VulkanCommandProcessor::SetUmaExactPages(uint32_t address,
+                                              uint32_t length, bool set) {
+  if (!uma_exact_pages_ || !length) {
+    return;
+  }
+  const uint32_t page_count = SharedMemory::kBufferSize >> 12;
+  const uint32_t first_page = address >> 12;
+  if (first_page >= page_count) {
+    return;
+  }
+  const uint32_t last_page =
+      std::min((address + length - 1) >> 12, page_count - 1);
+  for (uint32_t page = first_page; page <= last_page; ++page) {
+    const uint64_t bit = uint64_t(1) << (page & 63);
+    if (set) {
+      uma_exact_pages_[page >> 6].fetch_or(bit, std::memory_order_release);
+    } else {
+      uma_exact_pages_[page >> 6].fetch_and(~bit, std::memory_order_release);
+    }
+  }
+}
+
+bool VulkanCommandProcessor::AnyUmaExactPage(uint32_t address,
+                                             uint32_t length) const {
+  if (!uma_exact_pages_ || !length) {
+    return false;
+  }
+  const uint32_t page_count = SharedMemory::kBufferSize >> 12;
+  const uint32_t first_page = address >> 12;
+  if (first_page >= page_count) {
+    return false;
+  }
+  const uint32_t last_page =
+      std::min((address + length - 1) >> 12, page_count - 1);
+  for (uint32_t page = first_page; page <= last_page; ++page) {
+    if (uma_exact_pages_[page >> 6].load(std::memory_order_acquire) &
+        (uint64_t(1) << (page & 63))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void VulkanCommandProcessor::CopyUmaReadbackToGuest(uint32_t address,
+                                                    uint32_t length) {
+  if (!cvars::readback_resolve_uma_skip_cpu_written) {
+    vk_frame_sync_stats_.rb_uma_bytes += length;
+    shared_memory_->ReadHostMapped(address, length,
+                                   memory_->TranslatePhysical(address));
+    shared_memory_->NoteGuestCopy(
+        address, length, SharedMemory::GuestCopySource::kResolveReadback);
+    return;
+  }
+  // Like the resolve readback: only the 4 KB pages still owned by GPU writes.
+  constexpr uint32_t kPageBytes = 4096;
+  const uint32_t end = address + length;
+  uint32_t pos = address;
+  uint32_t run_start = 0;
+  uint32_t run_length = 0;
+  auto flush = [&]() {
+    if (run_length) {
+      vk_frame_sync_stats_.rb_uma_bytes += run_length;
+      shared_memory_->ReadHostMapped(run_start, run_length,
+                                     memory_->TranslatePhysical(run_start));
+      shared_memory_->NoteGuestCopy(
+          run_start, run_length,
+          SharedMemory::GuestCopySource::kResolveReadback);
+      run_length = 0;
+    }
+  };
+  while (pos < end) {
+    const uint32_t page_end =
+        std::min(end, (pos + kPageBytes) & ~(kPageBytes - 1));
+    const uint32_t chunk_length = page_end - pos;
+    if (shared_memory_->IsRangeGpuWritten(pos, chunk_length)) {
+      if (!run_length) {
+        run_start = pos;
+      }
+      run_length += chunk_length;
+    } else {
+      flush();
+    }
+    pos = page_end;
+  }
+  flush();
+}
+
+void VulkanCommandProcessor::ServeGuestReadRequests() {
+  const uint64_t requested =
+      guest_read_requests_.load(std::memory_order_acquire);
+  std::vector<std::pair<uint32_t, uint32_t>> ranges;
+  {
+    std::lock_guard<std::mutex> lock(uma_exact_mutex_);
+    ranges.swap(uma_exact_requested_ranges_);
+  }
+  // The pending resolves the reads are of, oldest first so that where they
+  // overlap the newest is copied last.
+  uint64_t await_submission = 0;
+  std::vector<std::pair<uint64_t, uint64_t>> keys;
+  for (const auto& pending : uma_exact_pending_) {
+    for (const auto& range : ranges) {
+      if (pending.second.address < range.first + range.second &&
+          range.first < pending.second.address + pending.second.length) {
+        keys.emplace_back(pending.second.submission, pending.first);
+        await_submission =
+            std::max(await_submission, pending.second.submission);
+        break;
+      }
+    }
+  }
+  if (!keys.empty()) {
+    std::sort(keys.begin(), keys.end());
+    const uint64_t completed_before = GetCompletedSubmission();
+    const uint64_t wait_begin = FrameStatsNow();
+    bool complete = completed_before >= await_submission;
+    if (!complete && !device_lost_) {
+      if (submission_open_ && await_submission >= GetCurrentSubmission()) {
+        // As for the first resolve of a destination: make the resolve
+        // host-visible before the submission is ended and awaited.
+        PushBufferMemoryBarrier(
+            shared_memory_->buffer(), 0, VK_WHOLE_SIZE,
+            guest_shader_pipeline_stages_ |
+                VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
+                VK_PIPELINE_STAGE_TRANSFER_BIT,
+            VK_PIPELINE_STAGE_HOST_BIT,
+            VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT,
+            VK_ACCESS_HOST_READ_BIT, VK_QUEUE_FAMILY_IGNORED,
+            VK_QUEUE_FAMILY_IGNORED, false);
+        SubmitBarriers(true);
+      }
+      // Ends the submission if the resolve is in it, and awaits only up to it.
+      CheckSubmissionCompletionAndDeviceLoss(await_submission);
+      complete = !device_lost_ && GetCompletedSubmission() >= await_submission;
+    }
+    for (const auto& submission_and_key : keys) {
+      const uint64_t key = submission_and_key.second;
+      auto it = uma_exact_pending_.find(key);
+      if (it == uma_exact_pending_.end()) {
+        continue;
+      }
+      const UmaExactPending& pending = it->second;
+      if (complete) {
+        CopyUmaReadbackToGuest(pending.address, pending.length);
+      }
+      if (uma_exact_logs_left_) {
+        --uma_exact_logs_left_;
+        XELOGI(
+            "UmaExactRead: frame {}: CPU read of the frame {} resolve to "
+            "{:08X}+{} {} ({} submission {}, completed {} before, {:.2f} ms)",
+            frame_current_, pending.frame, pending.address, pending.length,
+            complete ? "copied" : "NOT copied (device lost)",
+            completed_before >= pending.submission ? "finished" : "awaited",
+            pending.submission, completed_before,
+            double(FrameStatsNow() - wait_begin) * 1e-6);
+      }
+      SetUmaExactPages(pending.address, pending.length, false);
+      uma_exact_pending_.erase(it);
+    }
+  }
+  const uint32_t timeouts = uma_exact_timeouts_.load(std::memory_order_relaxed);
+  if (timeouts != uma_exact_timeouts_logged_) {
+    uma_exact_timeouts_logged_ = timeouts;
+    XELOGW("UmaExactRead: {} CPU reads stopped waiting after {} ms", timeouts,
+           cvars::readback_resolve_uma_exact_wait_ms);
+  }
+  guest_read_requests_served_ = requested;
+  {
+    std::lock_guard<std::mutex> lock(uma_exact_mutex_);
+    if (uma_exact_done_ != UINT64_MAX) {
+      uma_exact_done_ = std::max(uma_exact_done_, requested);
+    }
+  }
+  uma_exact_cv_.notify_all();
+}
+
+void VulkanCommandProcessor::UmaExactPostReadHook(void* context) {
+  // In the fault handler of a guest read, with the global lock released.
+  if (!uma_exact_read_wait) {
+    return;
+  }
+  uma_exact_read_wait = false;
+  auto* command_processor = static_cast<VulkanCommandProcessor*>(context);
+  if (xe::threading::current_thread_system_id() ==
+      command_processor->uma_exact_cp_thread_id_) {
+    return;
+  }
+  const int32_t wait_ms = cvars::readback_resolve_uma_exact_wait_ms;
+  if (wait_ms <= 0) {
+    return;
+  }
+  uint64_t ticket;
+  {
+    std::lock_guard<std::mutex> lock(command_processor->uma_exact_mutex_);
+    if (command_processor->uma_exact_done_ == UINT64_MAX) {
+      return;
+    }
+    command_processor->uma_exact_requested_ranges_.emplace_back(
+        uma_exact_read_address, uma_exact_read_length);
+    ticket = command_processor->guest_read_requests_.fetch_add(
+                 1, std::memory_order_acq_rel) +
+             1;
+  }
+  command_processor->write_ptr_index_event_->Set();
+  std::unique_lock<std::mutex> lock(command_processor->uma_exact_mutex_);
+  if (!command_processor->uma_exact_cv_.wait_for(
+          lock, std::chrono::milliseconds(wait_ms),
+          [&] { return command_processor->uma_exact_done_ >= ticket; })) {
+    command_processor->uma_exact_timeouts_.fetch_add(1,
+                                                     std::memory_order_relaxed);
+  }
 }
 
 uint32_t VulkanCommandProcessor::GetMsaa4xDepthSurface() const {
@@ -9378,7 +9650,9 @@ bool VulkanCommandProcessor::IssueCopy() {
         }
       }
       bool do_read;
+      bool drained_for_read = false;
       if ((mapped_sync_readback && stall_after_copy) || !last_write) {
+        drained_for_read = true;
         if (!mapped_sync_readback) {
           ++vk_frame_sync_stats_.rb_uma_first_use;
         }
@@ -9475,6 +9749,56 @@ bool VulkanCommandProcessor::IssueCopy() {
           shared_memory_->NoteGuestCopy(
               written_address, written_length,
               SharedMemory::GuestCopySource::kResolveReadback);
+        }
+      }
+      // readback_resolve_uma_exact_reads: guest RAM now has the previous
+      // resolve (or nothing new yet). For a small destination resolved again,
+      // have the CPU's next read of it wait for this resolve and copy it.
+      if (!mapped_sync_readback && !drained_for_read &&
+          cvars::readback_resolve_uma_exact_reads &&
+          written_length <
+              uint32_t(std::max(cvars::readback_resolve_uma_exact_max_kb, 0)) *
+                  1024) {
+        if (uma_exact_pending_.size() >= kUmaExactPendingMax) {
+          // Unread destinations: copy the finished ones like the deferred
+          // copy would have, and stop waiting for them.
+          const uint64_t completed = GetCompletedSubmission();
+          for (auto it = uma_exact_pending_.begin();
+               it != uma_exact_pending_.end();) {
+            if (it->second.submission <= completed) {
+              CopyUmaReadbackToGuest(it->second.address, it->second.length);
+              SetUmaExactPages(it->second.address, it->second.length, false);
+              it = uma_exact_pending_.erase(it);
+            } else {
+              ++it;
+            }
+          }
+        }
+        auto [pending_it, pending_new] = uma_exact_pending_.try_emplace(
+            resolve_key, UmaExactPending{written_address, written_length,
+                                         resolve_submission, frame_current_});
+        if (!pending_new) {
+          pending_it->second.submission = resolve_submission;
+          pending_it->second.frame = frame_current_;
+        }
+        if (uma_exact_logged_keys_.size() < 16 &&
+            uma_exact_logged_keys_.insert(resolve_key).second) {
+          XELOGI(
+              "UmaExactRead: {:08X}+{} resolved again in frame {}, CPU reads "
+              "of it now wait for its resolves",
+              written_address, written_length, frame_current_);
+        }
+        SetUmaExactPages(written_address, written_length, true);
+        // Rearmed on every resolve: a CPU read or write since the last one
+        // has removed the watch.
+        memory_->EnablePhysicalMemoryAccessCallbacks(
+            written_address, written_length, false, true);
+      } else if (!uma_exact_pending_.empty()) {
+        auto pending_it = uma_exact_pending_.find(resolve_key);
+        if (pending_it != uma_exact_pending_.end()) {
+          // Drained and copied now, or the option was turned off.
+          SetUmaExactPages(written_address, written_length, false);
+          uma_exact_pending_.erase(pending_it);
         }
       }
       last_write = resolve_submission;

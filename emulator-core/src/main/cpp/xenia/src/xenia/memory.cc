@@ -781,8 +781,19 @@ bool Memory::AccessViolationCallback(
   // Will be rounded to physical page boundaries internally, so just pass 1 as
   // the length - guranteed not to cross page boundaries also.
   auto physical_heap = static_cast<PhysicalHeap*>(heap);
-  return physical_heap->TriggerCallbacks(std::move(global_lock_locked_once),
-                                         virtual_address, 1, is_write, false);
+  const bool handled =
+      physical_heap->TriggerCallbacks(std::move(global_lock_locked_once),
+                                      virtual_address, 1, is_write, false);
+  if (handled && !is_write) {
+    // The read callbacks ran and released the lock with it: let the post-read
+    // hook finish what the read needs before it runs again.
+    PhysicalMemoryPostReadHook hook =
+        post_read_hook_.load(std::memory_order_acquire);
+    if (hook) {
+      hook(post_read_hook_context_.load(std::memory_order_relaxed));
+    }
+  }
+  return handled;
 }
 
 bool Memory::AccessViolationCallbackThunk(

@@ -14,12 +14,14 @@
 #include <array>
 #include <atomic>
 #include <climits>
+#include <condition_variable>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -1819,6 +1821,41 @@ class VulkanCommandProcessor final : public CommandProcessor {
   // MarkResolvePagesRead.
   static void ResolveReadCallbackThunk(void* context, uint32_t physical_address,
                                        uint32_t length);
+
+  // readback_resolve_uma_exact_reads: a small destination resolved again
+  // (like glyphs drawn one by one into the same texture) has each later
+  // resolve copied into guest RAM when the CPU reads it, after the GPU has
+  // finished it, instead of the previous resolve's copy.
+  struct UmaExactPending {
+    uint32_t address;
+    uint32_t length;
+    uint64_t submission;
+    uint64_t frame;
+  };
+  // Command processor thread only.
+  std::unordered_map<uint64_t, UmaExactPending> uma_exact_pending_;
+  // Guest pages with a pending exact copy, read in the fault handler.
+  std::unique_ptr<std::atomic<uint64_t>[]> uma_exact_pages_;
+  // Guarded by uma_exact_mutex_: the ranges guest reads wait for, and the last
+  // guest_read_requests_ value served.
+  std::mutex uma_exact_mutex_;
+  std::condition_variable uma_exact_cv_;
+  std::vector<std::pair<uint32_t, uint32_t>> uma_exact_requested_ranges_;
+  uint64_t uma_exact_done_ = 0;
+  std::atomic<uint32_t> uma_exact_timeouts_{0};
+  uint32_t uma_exact_timeouts_logged_ = 0;
+  uint32_t uma_exact_cp_thread_id_ = UINT32_MAX;
+  uint32_t uma_exact_logs_left_ = 48;
+  // The first destinations logged as waited for.
+  std::unordered_set<uint64_t> uma_exact_logged_keys_;
+  static constexpr size_t kUmaExactPendingMax = 1024;
+  void SetUmaExactPages(uint32_t address, uint32_t length, bool set);
+  bool AnyUmaExactPage(uint32_t address, uint32_t length) const;
+  // Copies a resolved range from the host-mapped shared memory into guest RAM,
+  // skipping CPU-owned pages like the resolve readback.
+  void CopyUmaReadbackToGuest(uint32_t address, uint32_t length);
+  void ServeGuestReadRequests() override;
+  static void UmaExactPostReadHook(void* context);
 
   // Debug marker support for RenderDoc/debug tools.
   bool debug_markers_enabled_ = false;

@@ -105,6 +105,9 @@ void COMMAND_PROCESSOR::ExecuteIndirectBuffer(uint32_t ptr,
         COMMAND_PROCESSOR::GetCurrentRingReadCount());
     do {
       if (COMMAND_PROCESSOR::ExecutePacket()) {
+        if (XE_UNLIKELY(COMMAND_PROCESSOR::GuestReadRequested())) {
+          COMMAND_PROCESSOR::ServeGuestReadRequests();
+        }
         continue;
       } else {
         // Return up a level if we encounter a bad packet.
@@ -1028,6 +1031,11 @@ bool COMMAND_PROCESSOR::ExecutePacketType3_WAIT_REG_MEM(
                                                          ? "memory wait"
                                                          : "register wait")) {
         continue;
+      }
+      if (XE_UNLIKELY(COMMAND_PROCESSOR::GuestReadRequested())) {
+        // A guest read waiting for a resolve may be what this waits for
+        // (short waits spin without PrepareForWait).
+        COMMAND_PROCESSOR::ServeGuestReadRequests();
       }
       if (COMMAND_PROCESSOR::has_held_guest_signals()) {
         size_t held_before = held_guest_signals_.size();
@@ -2061,6 +2069,9 @@ uint32_t COMMAND_PROCESSOR::ExecutePrimaryBuffer(uint32_t read_index,
       COMMAND_PROCESSOR::LogUnexecutablePacket(true);
       assert_always();
       break;
+    }
+    if (XE_UNLIKELY(COMMAND_PROCESSOR::GuestReadRequested())) {
+      COMMAND_PROCESSOR::ServeGuestReadRequests();
     }
     remaining = GetCurrentRingReadCount();
     // remaining only grows back if a malformed packet ran the read offset past

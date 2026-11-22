@@ -695,6 +695,18 @@ class Memory {
                                             bool is_write, Exception* ex);
   void set_user_fault_hook(UserFaultHook hook) { user_fault_hook_.store(hook); }
 
+  // Runs on the faulting thread after the read callbacks of a read-watched
+  // page, once the fault handler released the global critical region (one
+  // level), and before the access runs again. It may wait briefly, for data
+  // the read needs that another thread is producing. nullptr removes it.
+  using PhysicalMemoryPostReadHook = void (*)(void* context);
+  void SetPhysicalMemoryPostReadHook(PhysicalMemoryPostReadHook hook,
+                                     void* context) {
+    post_read_hook_.store(nullptr, std::memory_order_release);
+    post_read_hook_context_.store(context, std::memory_order_relaxed);
+    post_read_hook_.store(hook, std::memory_order_release);
+  }
+
   // Claims the address space user mode code runs in, which starts empty.
   bool EnableUserModeViews();
 
@@ -957,6 +969,8 @@ class Memory {
   std::vector<uint64_t> user_piece_unchanged_;
   bool user_write_watches_ = false;
   std::atomic<UserFaultHook> user_fault_hook_{nullptr};
+  std::atomic<PhysicalMemoryPostReadHook> post_read_hook_{nullptr};
+  std::atomic<void*> post_read_hook_context_{nullptr};
 
   std::unique_ptr<cpu::MMIOHandler> mmio_handler_;
 

@@ -548,14 +548,6 @@ static const Quirk kQuirks[] = {
      "garbled character select and intro"},
     // FIFA 16: stadium shadow mask readback requires fast resolve copy to RAM.
     {0x454109EE, "readback_resolve", "fast", "half of the pitch black"},
-    // Left 4 Dead (GOTY): vgui draws each glyph on the GPU, resolves it to
-    // the same small texture and copies it out on the CPU right away. With
-    // 'uma' a repeated resolve to that address hands the CPU the previous
-    // glyph's copy, so every glyph became the first one ("PPPP PPP"). 'fast'
-    // waits for each copy: readable menu and HUD at the same 29.9 fps in
-    // gameplay on the Retroid Pocket 5; 'none' leaves the glyphs empty
-    // (2026-11-22).
-    {0x45410830, "readback_resolve", "fast", "unreadable menu and HUD text"},
     // FIFA Street (2012): indoor pitch surfaces render with green/black colors
     // unless all resolves are copied back to guest RAM (#114).
     {0x4541097B, "readback_resolve", "all",

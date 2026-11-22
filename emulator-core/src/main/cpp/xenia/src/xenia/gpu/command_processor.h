@@ -590,6 +590,22 @@ class CommandProcessor {
   virtual void PrepareForWait();
   virtual void ReturnFromWait();
 
+  // Guest reads waiting for the command processor (readback_resolve_uma_exact
+  // _reads in the Vulkan backend): a guest thread bumps guest_read_requests_
+  // and waits, and the command processor serves the requests between packets
+  // and while it waits itself.
+  bool GuestReadRequested() const {
+    return guest_read_requests_.load(std::memory_order_acquire) !=
+           guest_read_requests_served_;
+  }
+  virtual void ServeGuestReadRequests() {
+    guest_read_requests_served_ =
+        guest_read_requests_.load(std::memory_order_acquire);
+  }
+  std::atomic<uint64_t> guest_read_requests_{0};
+  // Command processor thread only.
+  uint64_t guest_read_requests_served_ = 0;
+
   virtual void PollCompletedSubmission() {}
 
   // Used by strict ZPD to distinguish normal in flight latency from a
