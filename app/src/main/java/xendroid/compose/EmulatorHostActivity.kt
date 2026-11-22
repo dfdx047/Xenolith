@@ -20,6 +20,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -59,7 +60,6 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.first
 import xendroid.compose.gamepad.atRect
 import android.content.res.Configuration
-import android.widget.Toast
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.preference.PreferenceManager
@@ -438,6 +438,10 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     private val hudScale = mutableStateOf<Float?>(null)
     /** Round 2: the in-game menu's own preferences (pause on open, keep changes for the game). */
     private val inGamePrefs by lazy { InGamePrefs(getSharedPreferences(InGamePrefs.FILE, MODE_PRIVATE)) }
+    /** The HUD's switches and metrics ("fps_overlay", the file [HudPreferences] keeps its place in). */
+    private val hudPrefs by lazy { getSharedPreferences("fps_overlay", MODE_PRIVATE) }
+    private val displayPrefs by lazy { getSharedPreferences(DISPLAY_SETTINGS_PREFS, MODE_PRIVATE) }
+    private val touchPrefs by lazy { getSharedPreferences("touch_options", MODE_PRIVATE) }
     private val pauseOnOpen = mutableStateOf(true)
     private val autoSave = mutableStateOf(true)
     /** Round 2: this session's changes for the running game; reads and writes on [changesThread]. */
@@ -571,10 +575,10 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 try {
                     val cache = LsfgAssets.import(applicationContext, uri)
                     lsfgCache.value = cache.path
-                    Toast.makeText(this@EmulatorHostActivity, "LSFG shaders imported locally", Toast.LENGTH_LONG).show()
+                    toast("LSFG shaders imported locally", long = true)
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    Toast.makeText(this@EmulatorHostActivity, "LSFG import failed: ${e.message}", Toast.LENGTH_LONG).show()
+                    toast("LSFG import failed: ${e.message}", long = true)
                 } finally { importingLsfg = false }
             }
         }
@@ -636,7 +640,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             developer = xendroid.compose.settings.UiModeStore.read(this) == xendroid.compose.settings.UiMode.DEVELOPER)
         // What the game starts with for input (the Controls area's values): older builds' at once,
         // then the shared store's as soon as it is read.
-        applyControlOptions(xendroid.compose.gamepad.ControlOptions.legacy(getSharedPreferences("touch_options", MODE_PRIVATE)))
+        applyControlOptions(xendroid.compose.gamepad.ControlOptions.legacy(touchPrefs))
         lifecycleScope.launch {
             runCatching { controlOptions.options.first() }
                 .onFailure { Log.w(TAG, "Reading the control options failed", it) }
@@ -662,22 +666,14 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 "No bootable game in launch intent; finishing"
             )
 
-            Toast.makeText(
-                this,
-                getString(R.string.host_no_game),
-                Toast.LENGTH_LONG
-            ).show()
+            toast(R.string.host_no_game, long = true)
 
             leave()
             return
         }
 
         if (!EmulatorRuntime.supportsVulkan) {
-            Toast.makeText(
-                this,
-                getString(R.string.host_no_vulkan),
-                Toast.LENGTH_LONG
-            ).show()
+            toast(R.string.host_no_vulkan, long = true)
 
             leave()
             return
@@ -707,25 +703,15 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                     readShowDebugOverlay()
                 }
 
-            performanceOverlayEnabled.value =
-                getSharedPreferences(
-                    "fps_overlay",
-                    MODE_PRIVATE
-                ).getBoolean(
-                    "performance_overlay_enabled",
-                    false
-                )
-
-            hudDetail.value = getSharedPreferences("fps_overlay", MODE_PRIVATE).let { prefs ->
-                xendroid.compose.core.HudDetail.parse(prefs.getString("performance_overlay_detail", null),
-                    prefs.getBoolean("performance_overlay_compact", false))
-            }
-            val overlayPrefs = getSharedPreferences("fps_overlay", MODE_PRIVATE)
+            val overlayPrefs = hudPrefs
+            performanceOverlayEnabled.value = overlayPrefs.getBoolean("performance_overlay_enabled", false)
+            hudDetail.value = xendroid.compose.core.HudDetail.parse(overlayPrefs.getString("performance_overlay_detail", null),
+                overlayPrefs.getBoolean("performance_overlay_compact", false))
             val savedMetrics = overlayPrefs.getStringSet("hud_metrics", null)?.let { saved ->
                 // The power row became three (power, charge, battery time): who had it keeps seeing all of it.
                 if (overlayPrefs.getBoolean("hud_power_split", false)) saved else {
                     val split = if (HudMetric.POWER.name in saved) saved + setOf(HudMetric.BATTERY_LEVEL.name, HudMetric.BATTERY_TIME.name) else saved
-                    overlayPrefs.edit().putStringSet("hud_metrics", split).putBoolean("hud_power_split", true).apply()
+                    overlayPrefs.edit { putStringSet("hud_metrics", split); putBoolean("hud_power_split", true) }
                     split
                 }
             }
@@ -736,25 +722,13 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             autoSave.value = inGamePrefs.autoSave
 
             fullscreenStretchEnabled.value =
-                getSharedPreferences(
-                    DISPLAY_SETTINGS_PREFS,
-                    MODE_PRIVATE
-                ).getBoolean(
-                    FULLSCREEN_STRETCH_KEY,
-                    withContext(Dispatchers.IO) {
-                        readFullscreenStretch()
-                    }
-                )
+                displayPrefs.getBoolean(FULLSCREEN_STRETCH_KEY, withContext(Dispatchers.IO) { readFullscreenStretch() })
 
             if (
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
                 !Environment.isExternalStorageManager()
             ) {
-                Toast.makeText(
-                    this@EmulatorHostActivity,
-                    getString(R.string.host_no_files_access),
-                    Toast.LENGTH_LONG
-                ).show()
+                toast(R.string.host_no_files_access, long = true)
 
                 leave()
                 return@launch
@@ -778,8 +752,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 runCatching {
                     session.prepareStorage(onWaiting = {
                         lifecycleScope.launch {
-                            Toast.makeText(this@EmulatorHostActivity,
-                                getString(R.string.host_waiting_storage), Toast.LENGTH_SHORT).show()
+                            toast(R.string.host_waiting_storage)
                         }
                     })
                 }.getOrElse {
@@ -878,8 +851,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         super.onNewIntent(intent)
         val requested = FrontendLaunch.resolveForHandOff(this, intent) ?: return
         if (requested != launchedGame) {
-            Toast.makeText(this, getString(R.string.host_already_running),
-                Toast.LENGTH_LONG).show()
+            toast(R.string.host_already_running, long = true)
         }
     }
 
@@ -967,8 +939,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         if (level != xendroid.compose.core.ThermalWatch.Level.OK && foregroundState.value &&
             (thermalNoticeAt == Long.MIN_VALUE || now - thermalNoticeAt >= xendroid.compose.core.ThermalWatch.NOTICE_EVERY_MS)) {
             thermalNoticeAt = now
-            Toast.makeText(this, getString(if (level == xendroid.compose.core.ThermalWatch.Level.THROTTLING)
-                R.string.host_thermal_throttling else R.string.host_thermal_near), Toast.LENGTH_LONG).show()
+            toast(if (level == xendroid.compose.core.ThermalWatch.Level.THROTTLING) R.string.host_thermal_throttling else R.string.host_thermal_near, long = true)
         }
     }
 
@@ -1089,11 +1060,10 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
 
     /** L06: P1's profile as the config names it (the core signed it in at boot); null = nobody. */
     private fun firstPlayerXuid(): String? {
-        val handle = xendroid.compose.settings.ConfigStore(applicationContext).openLiveSnapshot()
-        return try {
+        return ConfigStore(applicationContext).readLive { handle ->
             handle.getString(xendroid.compose.data.ProfileSlots.SECTION, xendroid.compose.data.ProfileSlots.key(0))
                 ?.trim()?.ifEmpty { null }
-        } finally { handle.closeDiscard() }
+        }
     }
 
     /** The player a device plays as; anything not assigned (keyboards, unknown devices) is P1, as before. */
@@ -1289,57 +1259,16 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     }
 
     private fun readShowDebugOverlay(): Boolean =
-        runCatching {
-            val handle =
-                ConfigStore(applicationContext)
-                    .openLiveSnapshot()
-
-            try {
-                handle.getBool(
-                    "Display",
-                    "show_debug_overlay",
-                    false
-                )
-            } finally {
-                handle.closeDiscard()
-            }
-        }.getOrDefault(false)
+        runCatching { ConfigStore(applicationContext).readLive { it.getBool("Display", "show_debug_overlay", false) } }
+            .getOrDefault(false)
 
     private fun readFullscreenStretch(): Boolean =
-        runCatching {
-            val handle =
-                ConfigStore(applicationContext)
-                    .openLiveSnapshot()
+        runCatching { ConfigStore(applicationContext).readLive { !it.getBool("Display", "present_letterbox", true) } }
+            .getOrDefault(false)
 
-            try {
-                !handle.getBool(
-                    "Display",
-                    "present_letterbox",
-                    true
-                )
-            } finally {
-                handle.closeDiscard()
-            }
-        }.getOrDefault(false)
-
-    private fun persistFullscreenStretchConfig(
-        enabled: Boolean
-    ): Boolean =
-        runCatching {
-            ConfigStore(applicationContext).editLiveConfig { handle ->
-                handle.putBool(
-                    "Display",
-                    "present_letterbox",
-                    !enabled
-                )
-            }
-        }.onFailure {
-            Log.w(
-                TAG,
-                "persisting fullscreen stretch failed",
-                it
-            )
-        }.isSuccess
+    private fun persistFullscreenStretchConfig(enabled: Boolean): Boolean =
+        runCatching { ConfigStore(applicationContext).editLiveConfig { it.putBool("Display", "present_letterbox", !enabled) } }
+            .onFailure { Log.w(TAG, "persisting fullscreen stretch failed", it) }.isSuccess
 
     private fun prepareNativeRealPath(
         absPath: String
@@ -1381,11 +1310,10 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     /** System link's address, broadcast and Ethernet address for the core, and the multicast lock
      *  when it is on. Read from the global config: the network is the device's, not a game's. */
     private fun systemLinkArgs(): List<String> = runCatching {
-        val handle = xendroid.compose.settings.ConfigStore(applicationContext).openLiveSnapshot()
-        val (enabled, peers) = try {
+        val (enabled, peers) = ConfigStore(applicationContext).readLive { handle ->
             handle.getBool(xendroid.compose.core.SystemLink.SECTION, xendroid.compose.core.SystemLink.ENABLED, false) to
                 handle.getString(xendroid.compose.core.SystemLink.SECTION, xendroid.compose.core.SystemLink.PEERS)
-        } finally { handle.closeDiscard() }
+        }
         if (enabled) {
             multicastLock = multicastLock ?: xendroid.compose.core.SystemLink.multicastLock(this)?.also { it.acquire() }
             recordEvent("system link", "on")
@@ -1397,9 +1325,9 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     /** Batch 2: what the loading screen says about the launch once the title is known. */
     private fun loadingDetailsOf(title: String): xendroid.compose.ui.ingame.LoadingDetails {
         val own = runCatching {
-            val handle = ConfigStore(applicationContext).openGameConfig(title)
-            try { xendroid.compose.settings.SettingsSchema.allSettings.count { handle.getString(it.section, it.name) != null } }
-            finally { handle.closeDiscard() }
+            ConfigStore(applicationContext).readGame(title) { handle ->
+                xendroid.compose.settings.SettingsSchema.allSettings.count { handle.getString(it.section, it.name) != null }
+            }
         }.getOrDefault(0)
         val driver = runCatching { xendroid.compose.ui.settings.driverName(this, inGameConfig.driverPath(title)) }.getOrNull()
         val limit = runCatching { session.fpsLimit() }.getOrNull()?.let {
@@ -1481,7 +1409,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         })
         dualScreenDashboard = runCatching { DualScreenDashboard(this) }.getOrNull()
         dualScreenDashboard?.setGameOutputDisplay(externalDisplay?.activeDisplay?.displayId)
-        tvMargin.floatValue = getSharedPreferences(DISPLAY_SETTINGS_PREFS, MODE_PRIVATE).getFloat("tv_margin_percent", 0f)
+        tvMargin.floatValue = displayPrefs.getFloat("tv_margin_percent", 0f)
             .coerceIn(0f, xendroid.compose.core.TvMargin.MAX)
         externalDisplay?.setMargin(tvMargin.floatValue)
 
@@ -1839,8 +1767,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                                             }
                                         }
                                         adaptiveSticks.value = activeTitle != null &&
-                                            getSharedPreferences("touch_options", MODE_PRIVATE)
-                                                .getBoolean("adaptive_$activeTitle", false)
+                                            touchPrefs.getBoolean("adaptive_$activeTitle", false)
                                     }
                                     // One sample per second for the run summary (C02); paused or
                                     // background seconds count as idle, never as FPS.
@@ -3165,7 +3092,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
 
     private fun chooseMenuQuit(quit: Boolean) {
         if (quit && fpsConfig.value.saving) {
-            Toast.makeText(this, getString(R.string.host_wait_config_save), Toast.LENGTH_SHORT).show()
+            toast(R.string.host_wait_config_save)
         } else if (quit) {
             runId?.let { id -> runCatching { xendroid.compose.sessions.SessionRuns.store().ending(id, "user exit") } }
             recordEvent("exit", "user exit")
@@ -3466,7 +3393,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             InGameAction.PHONE_CONTROLLERS -> {
                 // The native driver takes player slots only once the emulator runs a title.
                 if (phoneControllers.host == null && activeTitleState.value == null) {
-                    Toast.makeText(this, getString(R.string.host_phone_wait), Toast.LENGTH_SHORT).show()
+                    toast(R.string.host_phone_wait)
                     return
                 }
                 // On Android 12+ (SDK >= 31), Bluetooth RFCOMM fallback needs runtime BLUETOOTH_CONNECT when no LAN is up.
@@ -3510,7 +3437,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 lifecycleScope.launch {
                     val deleted = withContext(Dispatchers.IO) { runCatching { LsfgAssets.clear(applicationContext) } }
                     if (deleted.isSuccess) lsfgCache.value = null
-                    else Toast.makeText(this@EmulatorHostActivity, getString(R.string.host_cache_not_removed), Toast.LENGTH_LONG).show()
+                    else toast(R.string.host_cache_not_removed, long = true)
                     presentationState.value = session.presentationState()
                 }
             }
@@ -3543,10 +3470,9 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                     val saved = withContext(Dispatchers.IO) { persistFullscreenStretchConfig(enabled) }
                     if (saved) {
                         fullscreenStretchEnabled.value = enabled
-                        getSharedPreferences(DISPLAY_SETTINGS_PREFS, MODE_PRIVATE).edit()
-                            .putBoolean(FULLSCREEN_STRETCH_KEY, enabled).apply()
+                        displayPrefs.edit { putBoolean(FULLSCREEN_STRETCH_KEY, enabled) }
                     } else {
-                        Toast.makeText(this@EmulatorHostActivity, getString(R.string.host_display_not_saved), Toast.LENGTH_LONG).show()
+                        toast(R.string.host_display_not_saved, long = true)
                     }
                     fpsConfig.value = before
                 }
@@ -3554,8 +3480,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             InGameAction.PERFORMANCE_HUD -> {
                 val enabled = !performanceOverlayEnabled.value
                 performanceOverlayEnabled.value = enabled
-                getSharedPreferences("fps_overlay", MODE_PRIVATE).edit()
-                    .putBoolean("performance_overlay_enabled", enabled).apply()
+                hudPrefs.edit { putBoolean("performance_overlay_enabled", enabled) }
             }
             InGameAction.TOUCH_CONTROLS -> {
                 val before = showTouchOverlay.value == true
@@ -3570,14 +3495,13 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 val enabled = !adaptiveSticks.value
                 adaptiveSticks.value = enabled
                 controlsTitleId = title
-                getSharedPreferences("touch_options", MODE_PRIVATE).edit()
-                    .putBoolean("adaptive_$title", enabled).apply()
+                touchPrefs.edit { putBoolean("adaptive_$title", enabled) }
             }
-            InGameAction.DRIVER_INFO -> Toast.makeText(this, getString(R.string.menu_driver_note), Toast.LENGTH_LONG).show()
+            InGameAction.DRIVER_INFO -> toast(R.string.menu_driver_note, long = true)
             InGameAction.MARK_SCENE -> {
                 sceneMarkers.intValue++
                 recordEvent("marker", "scene ${sceneMarkers.intValue}", flush = true)
-                Toast.makeText(this, getString(R.string.host_scene_marked, sceneMarkers.intValue), Toast.LENGTH_SHORT).show()
+                toast(getString(R.string.host_scene_marked, sceneMarkers.intValue))
             }
             InGameAction.TOUCH_CAMERA -> {
                 touchCamera.value = !touchCamera.value
@@ -3741,7 +3665,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             InGameAction.TV_MARGIN -> {
                 val choices = xendroid.compose.core.TvMargin.CHOICES
                 tvMargin.floatValue = around(choices, choices.minByOrNull { kotlin.math.abs(it - tvMargin.floatValue) } ?: choices.first())
-                getSharedPreferences(DISPLAY_SETTINGS_PREFS, MODE_PRIVATE).edit().putFloat("tv_margin_percent", tvMargin.floatValue).apply()
+                displayPrefs.edit { putFloat("tv_margin_percent", tvMargin.floatValue) }
                 externalDisplay?.setMargin(tvMargin.floatValue)
             }
             InGameAction.REFRESH_RATE -> {
@@ -3926,7 +3850,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     private fun setHudDetail(detail: xendroid.compose.core.HudDetail) {
         hudDetail.value = detail
         if (detail != xendroid.compose.core.HudDetail.PANEL) panelSnapshot.value = null
-        getSharedPreferences("fps_overlay", MODE_PRIVATE).edit().putString("performance_overlay_detail", detail.key).apply()
+        hudPrefs.edit { putString("performance_overlay_detail", detail.key) }
     }
 
     private fun setHudLook(look: xendroid.compose.core.HudLook) {
@@ -3951,7 +3875,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         val nowEpoch = System.currentTimeMillis()
         recordEvent("glitch", "6s diagnostic snapshot captured (${snap.size} samples)", flush = true)
         maybeVibrate()
-        Toast.makeText(this, getString(R.string.host_glitch_saved), Toast.LENGTH_SHORT).show()
+        toast(R.string.host_glitch_saved)
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching {
                 GlitchRecorder.writeSnapshot(
@@ -3974,8 +3898,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         val enabled = hudMetrics.value.toMutableSet()
         if (!enabled.remove(metric)) enabled.add(metric)
         hudMetrics.value = enabled.toSet()
-        getSharedPreferences("fps_overlay", MODE_PRIVATE).edit()
-            .putStringSet("hud_metrics", enabled.map { it.name }.toSet()).apply()
+        hudPrefs.edit { putStringSet("hud_metrics", enabled.map { it.name }.toSet()) }
     }
 
     private fun setControlStyle(style: xendroid.compose.gamepad.ControlStyle) {
@@ -4027,7 +3950,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         }
         presentationState.value = session.presentationState()
         // The menu has no button over the game any more: how to open it, once per install.
-        if (inGamePrefs.firstOpenTip()) Toast.makeText(this, getString(R.string.menu_open_tip), Toast.LENGTH_LONG).show()
+        if (inGamePrefs.firstOpenTip()) toast(R.string.menu_open_tip, long = true)
     }
 
     /** Round 2: [key]'s live value before this session first changed it, for Undo. */
@@ -4044,7 +3967,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             withContext(Dispatchers.Main) {
                 count.onSuccess { sessionChanges.intValue = it }.onFailure {
                     Log.w(TAG, "Keeping $key for the game failed", it)
-                    Toast.makeText(this@EmulatorHostActivity, getString(R.string.host_changes_not_saved), Toast.LENGTH_SHORT).show()
+                    toast(R.string.host_changes_not_saved)
                 }
                 if (keep) refreshGameOwnKeys()
                 if (key == FPS_KEY) refreshFpsConfig()
@@ -4057,9 +3980,9 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         val title = activeTitleState.value ?: return
         changesScope.launch {
             val own = runCatching {
-                val handle = ConfigStore(applicationContext).openGameConfig(title)
-                try { MENU_CONFIG_KEYS.filter { key -> key.split('|', limit = 2).let { (s, n) -> handle.getString(s, n) != null } }.toSet() }
-                finally { handle.closeDiscard() }
+                ConfigStore(applicationContext).readGame(title) { handle ->
+                    MENU_CONFIG_KEYS.filter { key -> key.split('|', limit = 2).let { (s, n) -> handle.getString(s, n) != null } }.toSet()
+                }
             }.getOrDefault(emptySet()) + listOf(InGameChanges.DISPLAY_MODE, InGameChanges.COLOR_FILTER, InGameChanges.REFRESH_HZ)
                 .filter { inGamePrefs.gameValue(it, title) != null }
             withContext(Dispatchers.Main) { if (activeTitleState.value == title) gameOwnKeys.value = own }
@@ -4077,8 +4000,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 sessionChanges.intValue = 0
                 refreshGameOwnKeys()
                 refreshFpsConfig()
-                Toast.makeText(this@EmulatorHostActivity, getString(if (undone.isSuccess) R.string.host_changes_undone else R.string.host_config_not_saved),
-                    Toast.LENGTH_SHORT).show()
+                toast(if (undone.isSuccess) R.string.host_changes_undone else R.string.host_config_not_saved)
             }
         }
     }
@@ -4095,8 +4017,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 }
                 refreshGameOwnKeys()
                 refreshFpsConfig()
-                Toast.makeText(this@EmulatorHostActivity, getString(if (made.isSuccess) R.string.host_changes_global else R.string.host_config_not_saved),
-                    Toast.LENGTH_SHORT).show()
+                toast(if (made.isSuccess) R.string.host_changes_global else R.string.host_config_not_saved)
             }
         }
     }
@@ -4144,8 +4065,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 }
                 bitmap.recycle()
                 if (!saved) Log.w(TAG, "Screenshot not taken (PixelCopy result $result)")
-                Toast.makeText(this@EmulatorHostActivity,
-                    getString(if (saved) R.string.host_screenshot_saved else R.string.host_screenshot_failed), Toast.LENGTH_SHORT).show()
+                toast(if (saved) R.string.host_screenshot_saved else R.string.host_screenshot_failed)
             }
         }, android.os.Handler(mainLooper))
     }
@@ -4156,8 +4076,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         closeMenuAndResume()
         val requested = session.requestFrameTrace()
         recordEvent("trace", if (requested) "frame trace requested" else "frame trace refused")
-        Toast.makeText(this, getString(if (requested) R.string.host_frame_trace_requested else R.string.host_frame_trace_failed),
-            Toast.LENGTH_LONG).show()
+        toast(if (requested) R.string.host_frame_trace_requested else R.string.host_frame_trace_failed, long = true)
     }
 
     private fun saveScreenshot(bitmap: android.graphics.Bitmap) {
@@ -4238,7 +4157,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                         .onFailure { Log.w(TAG, "Sharing diagnostics failed", it) }.getOrNull()
                 }
                 if (file == null) {
-                    Toast.makeText(this@EmulatorHostActivity, getString(R.string.host_no_diagnostics), Toast.LENGTH_SHORT).show()
+                    toast(R.string.host_no_diagnostics)
                     return@launch
                 }
                 runCatching {
@@ -4254,7 +4173,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                     startActivity(Intent.createChooser(send, getString(R.string.host_share_diagnostics)))
                 }.onFailure {
                     Log.w(TAG, "Opening diagnostics share sheet failed", it)
-                    Toast.makeText(this@EmulatorHostActivity, getString(R.string.host_share_failed), Toast.LENGTH_SHORT).show()
+                    toast(R.string.host_share_failed)
                 }
             } finally {
                 sharingLogs = false

@@ -1,9 +1,9 @@
 package xendroid.compose.ui.settings
 
+import xendroid.compose.toast
 import xendroid.compose.R
 import androidx.compose.ui.res.stringResource
 import android.app.Activity
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -344,13 +344,7 @@ private fun ExportLogsRow(s: Setting.Action) {
                         }.getOrNull()
                     }
 
-                    Toast.makeText(
-                        context,
-                        dest?.let {
-                            context.getString(R.string.set_logs_exported, it.name)
-                        } ?: context.getString(R.string.set_logs_none),
-                        Toast.LENGTH_LONG
-                    ).show()
+                    context.toast(dest?.let { context.getString(R.string.set_logs_exported, it.name) } ?: context.getString(R.string.set_logs_none), long = true)
 
                     busy = false
                 }
@@ -437,10 +431,10 @@ private fun DriverActionRow(
                 try {
                     val installed = DriverPackageIO.import(context, uri)
                     selectDriver(installed.library.absolutePath)
-                    Toast.makeText(context, context.getString(R.string.drv_imported), Toast.LENGTH_SHORT).show()
+                    context.toast(R.string.drv_imported)
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    Toast.makeText(context, context.getString(R.string.drv_import_failed, e.message), Toast.LENGTH_LONG).show()
+                    context.toast(context.getString(R.string.drv_import_failed, e.message), long = true)
                 } finally { downloading = null }
             }
         }
@@ -457,14 +451,10 @@ private fun DriverActionRow(
             }.onSuccess { listing ->
                 drivers = listing.drivers
                 listing.failures.forEach { (source, reason) ->
-                    Toast.makeText(context, context.getString(R.string.drv_source_failed, source, reason), Toast.LENGTH_LONG).show()
+                    context.toast(context.getString(R.string.drv_source_failed, source, reason), long = true)
                 }
             }.onFailure {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.drv_load_failed, it.message),
-                    Toast.LENGTH_LONG
-                ).show()
+                context.toast(context.getString(R.string.drv_load_failed, it.message), long = true)
             }
 
             loading = false
@@ -647,16 +637,12 @@ private fun DriverActionRow(
                                                 if (installedPath != null) {
                                                     val valid = runCatching { DriverPackageInstaller.validateArm64Library(java.io.File(installedPath)) }.isSuccess
                                                     if (!valid) {
-                                                        Toast.makeText(context, context.getString(R.string.drv_damaged), Toast.LENGTH_LONG).show()
+                                                        context.toast(R.string.drv_damaged, long = true)
                                                         return@TextButton
                                                     }
                                                     selectDriver(installedPath)
 
-                                                    Toast.makeText(
-                                                        context,
-                                                        context.getString(R.string.drv_selected),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
+                                                    context.toast(R.string.drv_selected)
 
                                                     return@TextButton
                                                 }
@@ -681,21 +667,13 @@ private fun DriverActionRow(
                                                                 .putString("digest_${driver.url}", result.sha256)
                                                                 .apply()
                                                             selectDriver(result.library.absolutePath)
-                                                            Toast.makeText(
-                                                                context,
-                                                                if (result.verifiedDownload) context.getString(R.string.drv_installed_verified) else context.getString(R.string.drv_installed_unverified),
-                                                                Toast.LENGTH_SHORT
-                                                            ).show()
+                                                            context.toast(if (result.verifiedDownload) context.getString(R.string.drv_installed_verified) else context.getString(R.string.drv_installed_unverified))
                                                         }.onFailure { error ->
                                                             if (error is kotlinx.coroutines.CancellationException) throw error
-                                                            Toast.makeText(context, context.getString(R.string.drv_install_failed, error.message), Toast.LENGTH_LONG).show()
+                                                            context.toast(context.getString(R.string.drv_install_failed, error.message), long = true)
                                                         }
                                                     }.onFailure {
-                                                        Toast.makeText(
-                                                            context,
-                                                            context.getString(R.string.drv_download_failed, it.message),
-                                                            Toast.LENGTH_LONG
-                                                        ).show()
+                                                        context.toast(context.getString(R.string.drv_download_failed, it.message), long = true)
                                                     }
 
                                                     downloading = null

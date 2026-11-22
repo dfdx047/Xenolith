@@ -1,5 +1,6 @@
 package xendroid.compose.updater
 
+import xendroid.compose.toast
 import xendroid.compose.R
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -12,7 +13,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
 import java.io.File
 import java.security.MessageDigest
 
@@ -70,8 +70,7 @@ object UpdateInstaller {
     fun install(context: Context, apk: File) {
         val pm = context.packageManager
         if (!pm.canRequestPackageInstalls()) {
-            Toast.makeText(context, context.getString(R.string.upd_allow_install),
-                Toast.LENGTH_LONG).show()
+            context.toast(R.string.upd_allow_install, long = true)
             context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
@@ -116,7 +115,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             else -> {
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 UpdateInstaller.log("Update not installed: status $status ${message.orEmpty()}")
-                Toast.makeText(context, context.getString(R.string.upd_not_installed) + message?.let { ": $it" }.orEmpty(), Toast.LENGTH_LONG).show()
+                context.toast(context.getString(R.string.upd_not_installed) + message?.let { ": $it" }.orEmpty(), long = true)
             }
         }
     }

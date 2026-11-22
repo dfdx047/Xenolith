@@ -1,7 +1,7 @@
 package xendroid.compose.ui.settings
 
+import xendroid.compose.toast
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -572,8 +572,7 @@ internal fun ExportLogsButton() {
         busy = true
         scope.launch {
             val dest = withContext(Dispatchers.IO) { runCatching { SessionLogs.exportAll() }.getOrNull() }
-            Toast.makeText(context, dest?.let { context.getString(R.string.set_logs_exported, it.name) }
-                ?: context.getString(R.string.set_logs_none), Toast.LENGTH_LONG).show()
+            context.toast(dest?.let { context.getString(R.string.set_logs_exported, it.name) } ?: context.getString(R.string.set_logs_none), long = true)
             busy = false
         }
     }, size = XdButtonSize.SM, icon = XdIcons.download, enabled = !busy)
@@ -626,7 +625,7 @@ fun XdControllerSettingRow(s: Setting, editing: SettingsEditing, modifier: Modif
             }
             .clickable(role = Role.Button) {
                 when {
-                    dependency != null -> Toast.makeText(context, dependency, Toast.LENGTH_SHORT).show()
+                    dependency != null -> context.toast(dependency)
                     s is Setting.Action && s.name == "vulkan_lib_path" -> if (editing.customDrivers) picking = true
                     else -> step(1, true)
                 }

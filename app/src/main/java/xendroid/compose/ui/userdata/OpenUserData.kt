@@ -1,11 +1,11 @@
 package xendroid.compose.ui.userdata
 
+import xendroid.compose.toast
 import xendroid.compose.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
-import android.widget.Toast
 
 /** Opens the app-data dir in the system file UI. Primary route: deep-link to the app's
  *  own DocumentsProvider root (authority = "<applicationId>.DocumentsProvider", which
@@ -31,7 +31,7 @@ fun openUserData(context: Context) {
         }
         if (tryStart(context, files)) return
     }
-    Toast.makeText(context, context.getString(R.string.ud_no_file_manager), Toast.LENGTH_LONG).show()
+    context.toast(R.string.ud_no_file_manager, long = true)
 }
 
 private fun tryStart(context: Context, intent: Intent): Boolean =

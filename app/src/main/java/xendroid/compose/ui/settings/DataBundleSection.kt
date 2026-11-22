@@ -1,9 +1,9 @@
 package xendroid.compose.ui.settings
 
+import xendroid.compose.toast
 import xendroid.compose.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +69,7 @@ fun DataBundleSection(beforeImport: () -> Unit, afterImport: () -> Unit) {
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) run {
             val parts = DataBundleIo.export(context, uri)
-            Toast.makeText(context, context.resources.getQuantityString(R.plurals.bundle_exported, parts, parts), Toast.LENGTH_LONG).show()
+            context.toast(context.resources.getQuantityString(R.plurals.bundle_exported, parts, parts), long = true)
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -113,7 +113,7 @@ fun DataBundleSection(beforeImport: () -> Unit, afterImport: () -> Unit) {
                         val backup = DataBundleIo.import(context, bundle)
                         pending = null
                         afterImport()
-                        Toast.makeText(context, context.getString(R.string.bundle_imported, backup), Toast.LENGTH_LONG).show()
+                        context.toast(context.getString(R.string.bundle_imported, backup), long = true)
                     }
                 }) { Text(stringResource(R.string.bundle_import)) }
             },
