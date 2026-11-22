@@ -1,6 +1,5 @@
 package xendroid.compose.settings
 
-import java.io.File
 
 /** Snapshot of one setting's current persisted value (raw String) + modified flag. */
 data class SettingValue(val raw: String?, val modified: Boolean)
@@ -64,9 +63,6 @@ class SettingsRepository(private val store: ConfigStore) {
     // before the async open() (which waits on ensureLoaded off-main) completes, so a
     // not-yet-open repo returns schema defaults rather than crashing on handle().
     @Synchronized
-    fun rawValue(s: Setting): String? = live?.getString(s.section, s.name)
-
-    @Synchronized
     fun valueOf(s: Setting): SettingValue {
         val raw = live?.getString(s.section, s.name)
         return SettingValue(raw, modified = isModified(s, raw))
@@ -75,19 +71,11 @@ class SettingsRepository(private val store: ConfigStore) {
     /** Null-safe modified check: compare the effective live value (raw ?: schema default)
      *  against the template default (template ?: schema default). Never NPEs on absent keys. */
     private fun isModified(s: Setting, raw: String?): Boolean =
-        modified(raw, templateDefaults[s.key], schemaDefaultString(s))
-
-    private fun schemaDefaultString(s: Setting): String = when (s) {
-        is Setting.Bool      -> if (s.default) "true" else "false"
-        is Setting.IntRange  -> s.default.toString()
-        is Setting.ListChoice -> s.default
-        is Setting.Action    -> s.default
-        is Setting.Text      -> s.default
-    }
+        modified(raw, templateDefaults[s.key], s.defaultRaw)
 
     /** The default a setting goes back to: the bundled template's value, else the schema's. */
     @Synchronized
-    fun defaultRaw(s: Setting): String = templateDefaults[s.key] ?: schemaDefaultString(s)
+    fun defaultRaw(s: Setting): String = templateDefaults[s.key] ?: s.defaultRaw
 
     // ---- Typed reads with schema-default fallback (null-safe vs un-open()ed handle) ----
     @Synchronized
@@ -97,8 +85,6 @@ class SettingsRepository(private val store: ConfigStore) {
     @Synchronized
     fun listValueOf(s: Setting.ListChoice): String =
         ConfigValueShape.listOption(s.options.map { it.value }, live?.getString(s.section, s.name)) ?: s.default
-    @Synchronized
-    fun stringOf(s: Setting): String = live?.getString(s.section, s.name) ?: ""
 
     // ---- Writes (in-memory; persisted on close) ----
     @Synchronized

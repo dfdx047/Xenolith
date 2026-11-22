@@ -174,7 +174,6 @@ fun ControlsScreen(
     }
 
     var section by rememberSaveable { mutableStateOf(initialSection ?: ControlsSections.OVERVIEW) }
-    val groupControls = stringResource(R.string.xd_ctl_group_controls)
     val groupTools = stringResource(R.string.xd_ctl_group_tools)
     val pads = devices.pads
     val sections = listOf(
@@ -427,12 +426,8 @@ private fun Pads(devices: InputDevicesNow, rumble: PadRumbleState, default: Rumb
     }
 }
 
-private fun rumbleText(context: Context, intensity: RumbleIntensity): String = context.getString(when (intensity) {
-    RumbleIntensity.OFF -> R.string.rumble_off
-    RumbleIntensity.LOW -> R.string.rumble_low
-    RumbleIntensity.MEDIUM -> R.string.rumble_medium
-    RumbleIntensity.HIGH -> R.string.rumble_high
-}).lowercase()
+private fun rumbleText(context: Context, intensity: RumbleIntensity): String =
+    context.getString(xendroid.compose.ui.rumbleLabelRes(intensity)).lowercase()
 
 @Composable
 private fun Motion(options: ControlOptions, edit: ((ControlOptions) -> ControlOptions) -> Unit) {

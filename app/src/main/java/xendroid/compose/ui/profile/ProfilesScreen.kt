@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -62,6 +61,7 @@ import xendroid.compose.saves.ProfileContentSummary
 import xendroid.compose.saves.TrashedProfile
 import xendroid.compose.settings.Setting
 import xendroid.compose.settings.SettingsSchema
+import xendroid.compose.ui.design.XdField
 import xendroid.compose.ui.design.BadgeTone
 import xendroid.compose.ui.design.LocalXdToast
 import xendroid.compose.ui.design.NoteTone
@@ -582,11 +582,11 @@ private fun ProfileForm(
         BoxWithConstraints {
             val two = maxWidth >= 420.dp
             val fields: List<@Composable (Modifier) -> Unit> = listOf(
-                { m -> Field(stringResource(R.string.pf_language), m) {
+                { m -> XdField(stringResource(R.string.pf_language), m) {
                     LANGUAGE?.let { s -> XdSelect(s.options.map { it.value to optionText(context, s, it.value, it.label) }, language.toString(),
                         { v -> v.toIntOrNull()?.let { language = it } }, maxWidth = 400.dp) }
                 } },
-                { m -> Field(stringResource(R.string.pf_region), m) {
+                { m -> XdField(stringResource(R.string.pf_region), m) {
                     COUNTRY?.let { s -> XdSelect(s.options.map { it.value to optionText(context, s, it.value, it.label) }.sortedBy { it.second }, country.toString(),
                         { v -> v.toIntOrNull()?.let { country = it } }, maxWidth = 400.dp) }
                 } },
@@ -595,14 +595,6 @@ private fun ProfileForm(
             else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { fields.forEach { it(Modifier.fillMaxWidth()) } }
         }
         XdNote(stringResource(R.string.xd_pf_form_note))
-    }
-}
-
-@Composable
-private fun Field(label: String, modifier: Modifier, content: @Composable () -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = XdText.labelSm, color = Xd.colors.fg2)
-        content()
     }
 }
 

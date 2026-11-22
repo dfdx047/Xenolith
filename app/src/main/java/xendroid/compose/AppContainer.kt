@@ -52,16 +52,18 @@ class AppContainer(context: Context) {
     // settings VM closing its handle can never pull it out from under another.
     private val configStore = ConfigStore(appContext)
 
-    fun libraryViewModelFactory(): ViewModelProvider.Factory =
+    /** A factory of [VM] alone, built by [make]; any other class is a programming error. */
+    private inline fun <reified VM : ViewModel> factory(crossinline make: () -> VM): ViewModelProvider.Factory =
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == GameLibraryViewModel::class.java) {
-                    "Unknown ViewModel ${modelClass.name}"
-                }
-                return GameLibraryViewModel(repository, iconCache, covers, appContext) as T
+                require(modelClass == VM::class.java) { "Unknown ViewModel ${modelClass.name}" }
+                return make() as T
             }
         }
+
+    fun libraryViewModelFactory(): ViewModelProvider.Factory =
+        factory { GameLibraryViewModel(repository, iconCache, covers, appContext) }
 
     // C05: recommended settings per game. The app's own list ships as an asset; a vendor's or the
     // player's file goes in settings-profiles/ of the user data; what was applied is kept privately.
@@ -108,106 +110,40 @@ class AppContainer(context: Context) {
     }
 
     fun settingsViewModelFactory(): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == SettingsViewModel::class.java) { "Unknown ViewModel ${modelClass.name}" }
-                return SettingsViewModel(SettingsRepository(configStore), xendroid.compose.settings.GameOverridesIndex(configStore)) as T
-            }
-        }
+        factory { SettingsViewModel(SettingsRepository(configStore), xendroid.compose.settings.GameOverridesIndex(configStore)) }
 
     /** Per-game settings VM for one title id. Fresh repo per VM (it owns single-use
      *  ConfigHandles), shared stateless configStore — same rule as settingsViewModelFactory. */
     fun gameSettingsViewModelFactory(titleId: String): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == GameSettingsViewModel::class.java) { "Unknown ViewModel ${modelClass.name}" }
-                return GameSettingsViewModel(GameSettingsRepository(configStore, titleId), settingsProfiles,
-                    facts = { deviceFacts(titleId) }, community = communityService) as T
-            }
+        factory {
+            GameSettingsViewModel(GameSettingsRepository(configStore, titleId), settingsProfiles,
+                facts = { deviceFacts(titleId) }, community = communityService)
         }
 
     /** Per-game patches VM for one title id. Stateless asset reads + on-disk toggles; no native. */
     fun gamePatchesViewModelFactory(titleId: String): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == GamePatchesViewModel::class.java) { "Unknown ViewModel ${modelClass.name}" }
-                return GamePatchesViewModel(
-                    titleId,
-                    PatchStore(AssetPatchAssets(appContext), PatchPaths.patchesDir()),
-                    appContext,
-                ) as T
-            }
-        }
+        factory { GamePatchesViewModel(titleId, PatchStore(AssetPatchAssets(appContext), PatchPaths.patchesDir()), appContext) }
 
     /** Per-game ISO->.zar compressor. The launch path is passed into compress() at call
      *  time so the VM is reusable across games. */
     fun gameCompressViewModelFactory(): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == GameCompressViewModel::class.java) {
-                    "Unknown ViewModel ${modelClass.name}"
-                }
-                return GameCompressViewModel(appContext) as T
-            }
-        }
+        factory { GameCompressViewModel(appContext) }
 
     /** Per-game content/DLC manager (install + list + delete) for one title id. */
     /** One game's content ([titleId]), or every game's (null: the Content area). */
     fun gameContentManagerViewModelFactory(titleId: String?): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == ContentManagerViewModel::class.java) {
-                    "Unknown ViewModel ${modelClass.name}"
-                }
-                return ContentManagerViewModel(appContext, metadataSource, titleId) as T
-            }
-        }
+        factory { ContentManagerViewModel(appContext, metadataSource, titleId) }
 
     /** Global install-only content entrypoint (no title id, any content type). */
     fun installContentViewModelFactory(): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == InstallContentViewModel::class.java) {
-                    "Unknown ViewModel ${modelClass.name}"
-                }
-                return InstallContentViewModel(appContext, metadataSource, prefs) as T
-            }
-        }
+        factory { InstallContentViewModel(appContext, metadataSource, prefs) }
 
     fun profileManagerViewModelFactory(): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == ProfileManagerViewModel::class.java) {
-                    "Unknown ViewModel ${modelClass.name}"
-                }
-                return ProfileManagerViewModel(appContext, configStore) as T
-            }
-        }
+        factory { ProfileManagerViewModel(appContext, configStore) }
 
     fun saveManagerViewModelFactory(titleId: String): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == SaveManagerViewModel::class.java)
-                return SaveManagerViewModel(appContext, titleId) as T
-            }
-        }
+        factory { SaveManagerViewModel(appContext, titleId) }
 
     fun keymapViewModelFactory(): ViewModelProvider.Factory =
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                require(modelClass == KeymapViewModel::class.java) {
-                    "Unknown ViewModel ${modelClass.name}"
-                }
-                return KeymapViewModel(keymapStore) as T
-            }
-        }
+        factory { KeymapViewModel(keymapStore) }
 }

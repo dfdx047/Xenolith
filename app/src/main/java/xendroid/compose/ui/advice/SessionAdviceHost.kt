@@ -1,5 +1,7 @@
 package xendroid.compose.ui.advice
 
+import xendroid.compose.settings.defaultRaw
+import xendroid.compose.ioCatching
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,8 +31,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import xendroid.compose.R
 import xendroid.compose.settings.ConfigStore
-import xendroid.compose.settings.ConfigValueShape
-import xendroid.compose.settings.Setting
 import xendroid.compose.settings.SettingsSchema
 import xendroid.compose.sessions.RunState
 import xendroid.compose.sessions.SessionAdvice
@@ -90,7 +90,7 @@ fun SessionAdviceHost(gameName: suspend (titleId: String?, path: String) -> Pair
     DisposableEffect(owner) {
         val observer = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME && review == null) scope.launch {
-                review = withContext(Dispatchers.IO) { runCatching { SessionReviews.look(context, gameName) }.getOrNull() }
+                review = ioCatching { SessionReviews.look(context, gameName) }.getOrNull()
             }
         }
         owner.lifecycle.addObserver(observer)
@@ -135,7 +135,7 @@ object SessionReviews {
                 h?.getString(key.substringBefore('|'), key.substringAfter('|'))
             val own = SettingsSchema.allSettings.map { it.key }.filter { read(game, it) != null }.toSet()
             val events = runCatching { xendroid.compose.sessions.SessionRuns.store().events(run.runId) }.getOrNull()
-            return SessionAdvice.of(run, { key -> read(game, key) ?: read(global, key) ?: SettingsSchema.byKey[key]?.let(::defaultRaw) }, own,
+            return SessionAdvice.of(run, { key -> read(game, key) ?: read(global, key) ?: SettingsSchema.byKey[key]?.defaultRaw }, own,
                 events = events)
         } finally {
             game.closeDiscard()
@@ -164,13 +164,6 @@ object SessionReviews {
         }
     }
 
-    private fun defaultRaw(s: Setting): String = when (s) {
-        is Setting.Bool -> ConfigValueShape.bool(s.default)
-        is Setting.IntRange -> s.default.toString()
-        is Setting.ListChoice -> s.default
-        is Setting.Text -> s.default
-        is Setting.Action -> s.default
-    }
 }
 
 /** "How did <game> go": the session in a line, the suggestions, and the ways to keep them quiet. */

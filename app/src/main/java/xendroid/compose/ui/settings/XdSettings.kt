@@ -1,5 +1,7 @@
 package xendroid.compose.ui.settings
 
+import xendroid.compose.settings.defaultRaw
+import xendroid.compose.ioCatching
 import xendroid.compose.toast
 import android.content.Context
 import androidx.compose.foundation.background
@@ -48,9 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import xendroid.compose.R
 import xendroid.compose.core.SessionLogs
 import xendroid.compose.settings.ConfigValueShape
@@ -61,7 +61,6 @@ import xendroid.compose.settings.SettingCatalog
 import xendroid.compose.settings.SettingGroup
 import xendroid.compose.settings.SettingLevel
 import xendroid.compose.settings.SettingValue
-import xendroid.compose.settings.SettingsHost
 import xendroid.compose.settings.SettingsSchema
 import xendroid.compose.settings.SettingsViewModel
 import xendroid.compose.settings.Warning
@@ -119,14 +118,6 @@ interface SettingsEditing {
     fun gamesOverriding(s: Setting): List<String> = emptyList()
 }
 
-private fun schemaDefault(s: Setting): String = when (s) {
-    is Setting.Bool -> ConfigValueShape.bool(s.default)
-    is Setting.IntRange -> s.default.toString()
-    is Setting.ListChoice -> s.default
-    is Setting.Text -> s.default
-    is Setting.Action -> s.default
-}
-
 /** The global config, through the Settings screen's view model. */
 class GlobalSettingsEditing(
     private val vm: SettingsViewModel,
@@ -155,7 +146,7 @@ class GameSettingsEditing(
     override fun raw(s: Setting) = overrides[s.key] ?: vm.inheritedRaw(s)
     override fun changed(s: Setting) = s.key in overrides
     override fun globalRaw(s: Setting) = vm.inheritedRaw(s)
-    override fun defaultRaw(s: Setting) = schemaDefault(s)
+    override fun defaultRaw(s: Setting) = s.defaultRaw
     override fun set(s: Setting, raw: String) {
         if (s !is Setting.Action && s.key !in overrides) vm.setOverride(s, true)
         vm.setRaw(s, raw)
@@ -173,10 +164,10 @@ class MapSettingsEditing(
     private val overriding: Map<String, List<String>> = emptyMap(),
     private val onChange: () -> Unit = {},
 ) : SettingsEditing {
-    override fun raw(s: Setting) = (if (forGame) own[s.key] else null) ?: global[s.key] ?: schemaDefault(s)
-    override fun changed(s: Setting) = if (forGame) s.key in own else (global[s.key] ?: schemaDefault(s)) != schemaDefault(s)
-    override fun globalRaw(s: Setting) = global[s.key] ?: schemaDefault(s)
-    override fun defaultRaw(s: Setting) = schemaDefault(s)
+    override fun raw(s: Setting) = (if (forGame) own[s.key] else null) ?: global[s.key] ?: s.defaultRaw
+    override fun changed(s: Setting) = if (forGame) s.key in own else (global[s.key] ?: s.defaultRaw) != s.defaultRaw
+    override fun globalRaw(s: Setting) = global[s.key] ?: s.defaultRaw
+    override fun defaultRaw(s: Setting) = s.defaultRaw
     override fun set(s: Setting, raw: String) { if (forGame) own[s.key] = raw else global[s.key] = raw; onChange() }
     override fun reset(s: Setting) { if (forGame) own.remove(s.key) else global.remove(s.key); onChange() }
     override val changedCount get() = if (forGame) own.size else SettingsSchema.allSettings.count { changed(it) }
@@ -571,7 +562,7 @@ internal fun ExportLogsButton() {
     XdButton(stringResource(if (busy) R.string.set_logs_exporting else R.string.xd_set_export), {
         busy = true
         scope.launch {
-            val dest = withContext(Dispatchers.IO) { runCatching { SessionLogs.exportAll() }.getOrNull() }
+            val dest = ioCatching { SessionLogs.exportAll() }.getOrNull()
             context.toast(dest?.let { context.getString(R.string.set_logs_exported, it.name) } ?: context.getString(R.string.set_logs_none), long = true)
             busy = false
         }

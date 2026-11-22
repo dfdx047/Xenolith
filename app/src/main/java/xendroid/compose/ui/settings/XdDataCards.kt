@@ -132,7 +132,7 @@ private fun planIcon(item: ImportPlan.Item) = when (item) {
 
 /** One line of the import preview, in the shown language (as the older section said it). */
 @Composable
-private fun planText(item: ImportPlan.Item): String = when (item) {
+internal fun planText(item: ImportPlan.Item): String = when (item) {
     is ImportPlan.Item.Absent -> stringResource(
         if (item.part == ImportPlan.Item.Part.SETTINGS) R.string.bundle_plan_settings_absent else R.string.bundle_plan_touch_absent)
     is ImportPlan.Item.Unchanged -> stringResource(
@@ -154,7 +154,7 @@ private fun planText(item: ImportPlan.Item): String = when (item) {
     ImportPlan.Item.Kept -> stringResource(R.string.bundle_plan_kept)
 }
 
-private fun bundleRefusal(context: android.content.Context, e: BundleException): String = when (e.why) {
+internal fun bundleRefusal(context: android.content.Context, e: BundleException): String = when (e.why) {
     BundleException.Why.TOO_MANY_ENTRIES -> context.getString(R.string.bundle_why_too_many)
     BundleException.Why.UNEXPECTED_ENTRY -> context.getString(R.string.bundle_why_unexpected, e.detail)
     BundleException.Why.DUPLICATE_ENTRY -> context.getString(R.string.bundle_why_duplicate, e.detail)

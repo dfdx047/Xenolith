@@ -1,5 +1,6 @@
 package xendroid.compose.compatibility
 
+import xendroid.compose.settings.defaultRaw
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import xendroid.compose.settings.ConfigValueShape
@@ -303,7 +304,7 @@ object SettingsProfiles {
             val s = SettingsSchema.byKey[key] ?: continue
             val mine = overrides[key]
             expected[key] = mine
-            val global = inherited[key] ?: defaultRaw(s)
+            val global = inherited[key] ?: s.defaultRaw
             val kind = when {
                 mine == null && same(s, global, target) -> Kind.PIN
                 mine == null -> Kind.CHANGE
@@ -325,7 +326,7 @@ object SettingsProfiles {
         for ((key, wrote) in applied.written) {
             val s = SettingsSchema.byKey[key] ?: continue
             val mine = overrides[key]
-            val global = inherited[key] ?: defaultRaw(s)
+            val global = inherited[key] ?: s.defaultRaw
             val before = applied.previous[key]
             val beforeLabel = before?.let { label(s, it) } ?: "${label(s, global)} (global)"
             expected[key] = mine
@@ -356,11 +357,4 @@ object SettingsProfiles {
         else -> raw
     }
 
-    private fun defaultRaw(s: Setting): String = when (s) {
-        is Setting.Bool -> ConfigValueShape.bool(s.default)
-        is Setting.IntRange -> ConfigValueShape.int(s.default)
-        is Setting.ListChoice -> s.default
-        is Setting.Action -> s.default
-        is Setting.Text -> s.default
-    }
 }

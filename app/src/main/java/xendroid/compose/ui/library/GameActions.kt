@@ -460,6 +460,7 @@ fun compatShortText(status: CompatStatus?): String = when (status) {
     CompatStatus.NOTHING -> stringResource(R.string.xd_compat_nothing_short)
 }
 
+/** [b] bytes as "512 B", "1.5 MB"… (binary units, one decimal). */
 internal fun formatSize(b: Long): String {
     if (b < 1024) return "$b B"
     val u = arrayOf("KB", "MB", "GB", "TB")

@@ -1,5 +1,6 @@
 package xendroid.compose.ui.library
 
+import xendroid.compose.ioCatching
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,8 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import xendroid.compose.R
 import xendroid.compose.core.AllFilesAccess
 import xendroid.compose.data.FolderGames
@@ -170,7 +169,7 @@ fun gamesText(n: Int): String = if (n == 0) stringResource(R.string.xd_fd_no_gam
 @Composable
 fun folderGameCount(dir: File): FolderGames.Count? {
     val count by produceState<FolderGames.Count?>(null, dir.absolutePath) {
-        value = withContext(Dispatchers.IO) { runCatching { FolderGames.count(dir) }.getOrNull() }
+        value = ioCatching { FolderGames.count(dir) }.getOrNull()
     }
     return count
 }

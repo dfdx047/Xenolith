@@ -1,8 +1,6 @@
 package xendroid.compose.ui.settings
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import xendroid.compose.ui.findActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -30,12 +28,6 @@ import xendroid.compose.ui.design.XdStepper
 import xendroid.compose.ui.theme.UiScale
 import xendroid.compose.ui.theme.UiScaleStore
 import xendroid.compose.ui.theme.UiScaling
-
-private tailrec fun Context.activity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.activity()
-    else -> null
-}
 
 private fun percent(value: Float): String = NumberFormat.getPercentInstance().format(value.toDouble())
 
@@ -138,7 +130,7 @@ fun AppLanguageOption() {
         XdSelect(AppLanguage.entries.map { it to (it.autonym ?: system) }, current, { language ->
             if (language != current) {
                 current = language
-                context.activity()?.let { AppLanguageStore.set(it, language) }
+                context.findActivity()?.let { AppLanguageStore.set(it, language) }
             }
         })
     }

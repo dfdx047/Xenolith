@@ -1,6 +1,6 @@
 package dev.dfd.x360.profile
 
-import androidx.compose.animation.core.RepeatMode
+import xendroid.compose.ioCatching
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -39,8 +39,6 @@ import dev.dfd.x360.brand.Emblem
 import dev.dfd.x360.look.panel
 import dev.dfd.x360.meta.GameMeta
 import dev.dfd.x360.ui.FacetShape
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import xendroid.compose.R
 import xendroid.compose.sessions.SessionRuns
 import xendroid.compose.sessions.TitleActivity
@@ -60,7 +58,7 @@ import kotlin.math.sin
 fun GamerCard(xuid: String, gamertag: String, hasAvatar: Boolean, line: String?) {
     val c = Xd.colors
     val activity by produceState(emptyList<TitleActivity>()) {
-        value = withContext(Dispatchers.IO) { runCatching { SessionRuns.store().titleActivity() }.getOrDefault(emptyList()) }
+        value = ioCatching { SessionRuns.store().titleActivity() }.getOrDefault(emptyList())
     }
     val hours = activity.sumOf { it.playedMs } / 3_600_000.0
     val top = activity.maxByOrNull { it.playedMs }

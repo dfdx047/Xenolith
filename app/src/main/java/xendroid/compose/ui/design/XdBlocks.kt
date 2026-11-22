@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -161,15 +160,6 @@ fun XdListRow(
     }
 }
 
-/** A rounded square holding an icon (the lead of a list row). */
-@Composable
-fun XdLeadIcon(icon: ImageVector, tint: Color? = null, size: Dp = 34.dp) {
-    val c = Xd.colors
-    Box(Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(c.s2), contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(size * 0.55f), tint = tint ?: c.fg2)
-    }
-}
-
 enum class NoteTone { INFO, WARN, ERROR, OK, MUTED }
 
 /** One line of explanation with an icon: info, warning, error or success. */
@@ -237,11 +227,6 @@ fun XdStatusPill(text: String, tone: CompatTone, modifier: Modifier = Modifier) 
     }
 }
 
-@Composable
-fun XdDot(tone: CompatTone, size: Dp = 7.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(Xd.colors.status(tone)))
-}
-
 /** A thin progress bar; [warn] paints it yellow. */
 @Composable
 fun XdBar(progress: Float, modifier: Modifier = Modifier, warn: Boolean = false, height: Dp = 6.dp) {
@@ -275,16 +260,12 @@ fun XdKpi(value: String, unit: String, caption: String, modifier: Modifier = Mod
     }
 }
 
-/** IDs in small mono boxes (Title ID, Media ID…), selectable for copying. */
-@OptIn(ExperimentalLayoutApi::class)
+/** A small label over its input (forms of the profile and phone-controller screens). */
 @Composable
-fun XdIdRow(ids: List<String>, modifier: Modifier = Modifier) {
-    val c = Xd.colors
-    SelectionContainer(modifier) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (id in ids) Text(id, style = XdText.mono, color = c.fg2,
-                modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(Color.White.copy(alpha = 0.07f)).padding(horizontal = 8.dp, vertical = 6.dp))
-        }
+fun XdField(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = XdText.labelSm, color = Xd.colors.fg2)
+        content()
     }
 }
 
@@ -319,14 +300,6 @@ fun XdToml(text: String, modifier: Modifier = Modifier) {
                 .padding(horizontal = 16.dp, vertical = 14.dp))
     }
 }
-
-/** A vertical gap of [h]. */
-@Composable
-fun Gap(h: Dp) = Spacer(Modifier.height(h))
-
-/** The flexible gap of a row. */
-@Composable
-fun RowScope.Push() = Spacer(Modifier.weight(1f))
 
 /** Two columns on a wide screen, one on a narrow one (cards of the game sheet). */
 @Composable

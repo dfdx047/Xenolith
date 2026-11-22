@@ -1,9 +1,7 @@
 package xendroid.compose.ui.companion
 
+import xendroid.compose.ui.findActivity
 import android.Manifest
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.view.HapticFeedbackConstants
@@ -63,6 +61,7 @@ import xendroid.compose.gamepad.GamepadOverlay
 import xendroid.compose.gamepad.Kc
 import xendroid.compose.gamepad.OnScreenControl
 import xendroid.compose.gamepad.RumbleIntensity
+import xendroid.compose.ui.design.XdField
 import xendroid.compose.ui.design.NoteTone
 import xendroid.compose.ui.design.Xd
 import xendroid.compose.ui.design.XdArea
@@ -77,12 +76,6 @@ import xendroid.compose.ui.design.XdSingleScreen
 import xendroid.compose.ui.design.XdText
 import xendroid.compose.ui.design.controllerLeaves
 import xendroid.compose.ui.rumbleLabel
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 /** "Use this phone as a controller": a form to join, then the touch pad, full screen. */
 @Composable
@@ -141,7 +134,7 @@ fun PhoneControllerForm(
                 val btDevices = remember(btPermGranted) {
                     if (btPermGranted) CompanionBluetooth.pairedDevices(context) else emptyList()
                 }
-                Field(stringResource(R.string.pc_address)) {
+                XdField(stringResource(R.string.pc_address)) {
                     Input(address, onAddress, "192.168.1.20:41234 / bt://AA:BB:CC:DD:EE:FF", !connecting, KeyboardType.Uri, mono = true)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !btPermGranted) {
                         XdButton(
@@ -165,13 +158,13 @@ fun PhoneControllerForm(
                         }
                     }
                 }
-                Field(stringResource(R.string.pc_code)) {
+                XdField(stringResource(R.string.pc_code)) {
                     Input(code, onCode, "000000", !connecting, KeyboardType.NumberPassword, mono = true, big = true)
                 }
-                Field(stringResource(R.string.pc_name)) {
+                XdField(stringResource(R.string.pc_name)) {
                     Input(name, onName, "", !connecting, KeyboardType.Text, mono = false)
                 }
-                Field(stringResource(R.string.xd_pc_vibration)) {
+                XdField(stringResource(R.string.xd_pc_vibration)) {
                     XdSegmented(RumbleIntensity.entries.map { it to rumbleLabel(it) }, intensity, onIntensity, enabled = !connecting)
                 }
                 (state as? State.Idle)?.why?.let { XdNote(whyText(it), tone = NoteTone.ERROR, icon = XdIcons.warn) }
@@ -203,14 +196,6 @@ fun PhoneControllerForm(
             }
             XdNote(stringResource(R.string.pc_footer), icon = XdIcons.lock)
         }
-    }
-}
-
-@Composable
-private fun Field(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = XdText.labelSm, color = Xd.colors.fg2)
-        content()
     }
 }
 

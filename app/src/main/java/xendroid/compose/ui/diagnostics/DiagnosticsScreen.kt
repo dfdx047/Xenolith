@@ -1,5 +1,6 @@
 package xendroid.compose.ui.diagnostics
 
+import xendroid.compose.ioCatching
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -102,7 +103,7 @@ fun DiagnosticsScreen(
     var busy by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(if (titleId != null) DiagFilter.GAME else DiagFilter.ALL) }
     var openedId by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { sessions = withContext(Dispatchers.IO) { runCatching { load() }.getOrDefault(emptyList()) } }
+    LaunchedEffect(Unit) { sessions = ioCatching { load() }.getOrDefault(emptyList()) }
     fun share(id: String?) {
         if (busy) return
         busy = true

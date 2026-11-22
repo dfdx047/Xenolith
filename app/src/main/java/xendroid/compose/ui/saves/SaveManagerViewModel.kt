@@ -1,5 +1,6 @@
 package xendroid.compose.ui.saves
 
+import xendroid.compose.ioCatching
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -57,7 +58,7 @@ class SaveManagerViewModel(context: Context, val titleId: String) : ViewModel() 
                     val root = ContentPaths.contentRoot()
                     list.associate { it.xuid to runCatching { SaveHeaders.list(root, it.xuid, titleId) }.getOrDefault(emptyList()) }
                 }
-                _owners.value = withContext(Dispatchers.IO) { runCatching { owners() }.getOrDefault(emptyMap()) }
+                _owners.value = ioCatching { owners() }.getOrDefault(emptyMap())
             }.onFailure { error(it) }
     }
 

@@ -68,7 +68,7 @@ class GameSettingsRepository(private val store: ConfigStore, val titleId: String
     fun inheritedValue(s: Setting): String = inheritedRaw(s)
 
     private fun inheritedRaw(s: Setting): String =
-        globalValues[s.key] ?: schemaDefaultString(s)
+        globalValues[s.key] ?: s.defaultRaw
 
     // ---- typed reads: override value if present, else inherited ----
     @Synchronized
@@ -163,14 +163,6 @@ class GameSettingsRepository(private val store: ConfigStore, val titleId: String
         }
         opened = false
         ensureOpen()
-    }
-
-    private fun schemaDefaultString(s: Setting): String = when (s) {
-        is Setting.Bool       -> if (s.default) "true" else "false"
-        is Setting.IntRange   -> s.default.toString()
-        is Setting.ListChoice -> s.default
-        is Setting.Action     -> s.default
-        is Setting.Text       -> s.default
     }
 
     private fun labelFor(s: Setting, raw: String): String = when (s) {

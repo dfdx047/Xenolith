@@ -1,5 +1,6 @@
 package xendroid.compose.ui.content
 
+import xendroid.compose.ui.library.formatSize
 import android.content.Context
 import xendroid.compose.R
 import androidx.compose.ui.res.stringResource
@@ -60,21 +61,12 @@ fun storageShortfallOn(context: Context, target: File, requiredBytes: Long): Str
     val free = probe.usableSpace.takeIf { it > 0L } ?: return null
     val needed = (requiredBytes * 11) / 10
     if (free >= needed) return null
-    return context.getString(R.string.ci_shortfall, formatBytes(needed), formatBytes(free))
+    return context.getString(R.string.ci_shortfall, formatSize(needed), formatSize(free))
 }
 
 /** Free-space check for the content root (the native install volume), shared by both VMs. */
 fun storageShortfall(context: Context, requiredBytes: Long): String? =
     storageShortfallOn(context, ContentPaths.contentRoot(), requiredBytes)
-
-private fun formatBytes(b: Long): String {
-    if (b < 1024) return "$b B"
-    val u = arrayOf("KB", "MB", "GB", "TB")
-    var v = b.toDouble()
-    var i = -1
-    do { v /= 1024.0; i++ } while (v >= 1024.0 && i < u.lastIndex)
-    return "%.1f %s".format(v, u[i])
-}
 
 /** Busy / ConfirmOverwrite / Done / Failed sheets for the shared install flow. */
 @Composable

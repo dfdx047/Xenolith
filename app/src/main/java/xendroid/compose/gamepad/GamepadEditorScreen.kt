@@ -1,8 +1,6 @@
 package xendroid.compose.gamepad
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import xendroid.compose.ui.findActivity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.view.KeyEvent
@@ -92,12 +90,6 @@ const val EDITOR_GRID_STEPS = 20
 fun snapFrac(f: Float, steps: Int = EDITOR_GRID_STEPS): Float {
     if (steps <= 0) return f
     return (f * steps).roundToInt() / steps.toFloat()
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }
 
 @Composable

@@ -47,3 +47,13 @@ sealed interface Setting {
 }
 
 data class SettingsCategory(val title: String, val settings: List<Setting>)
+
+/** The schema default as the config stores it ("true"/"false", digits, or the text itself). */
+val Setting.defaultRaw: String
+    get() = when (this) {
+        is Setting.Bool -> ConfigValueShape.bool(default)
+        is Setting.IntRange -> ConfigValueShape.int(default)
+        is Setting.ListChoice -> default
+        is Setting.Action -> default
+        is Setting.Text -> default
+    }

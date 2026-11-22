@@ -1,5 +1,6 @@
 package xendroid.compose.ui.profile
 
+import xendroid.compose.ioCatching
 import xendroid.compose.R
 import android.content.Context
 import android.graphics.Bitmap
@@ -110,7 +111,7 @@ class ProfileManagerViewModel(
                 ListState.Error(t.message ?: appContext.getString(R.string.pf_read_failed))
             }
         }
-        _trash.value = withContext(Dispatchers.IO) { runCatching { profileTrash.list() }.getOrDefault(emptyList()) }
+        _trash.value = ioCatching { profileTrash.list() }.getOrDefault(emptyList())
         val listed = (_listState.value as? ListState.Loaded)?.profiles.orEmpty()
         _summaries.value = withContext(Dispatchers.IO) {
             listed.mapNotNull { p -> runCatching { profileTrash.summarize(p.xuid) }.getOrNull()?.let { p.xuid to it } }.toMap()
