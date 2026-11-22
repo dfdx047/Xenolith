@@ -28,6 +28,7 @@
 #include "xenia/cpu/backend/a64/a64_seq_util.h"
 #include "xenia/cpu/backend/a64/a64_stack_layout.h"
 #include "xenia/cpu/backend/a64/a64_tracers.h"
+#include "xenia/cpu/cpu_flags.h"
 #include "xenia/cpu/hir/instr.h"
 #include "xenia/cpu/ppc/ppc_context.h"
 
@@ -3862,10 +3863,15 @@ EMITTER_OPCODE_TABLE(OPCODE_MIN, MIN_I8, MIN_I16, MIN_I32, MIN_I64, MIN_F32,
 // ============================================================================
 // OPCODE_CONVERT
 // ============================================================================
+// Truncating to an integer needs no FPCR mode: fcvtzs rounds toward zero
+// whatever the rounding mode, and a denormal gives 0 whether FZ flushes it
+// first or not (edge e0e1e5877).
 struct CONVERT_I32_F32
     : Sequence<CONVERT_I32_F32, I<OPCODE_CONVERT, I32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.LeaveVmxFpcrMode();
+    if (i.instr->flags != ROUND_TO_ZERO) {
+      e.LeaveVmxFpcrMode();
+    }
     if (i.src1.is_constant) {
       union {
         float f;
@@ -3887,7 +3893,9 @@ struct CONVERT_I32_F32
 struct CONVERT_I32_F64
     : Sequence<CONVERT_I32_F64, I<OPCODE_CONVERT, I32Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.LeaveVmxFpcrMode();
+    if (i.instr->flags != ROUND_TO_ZERO) {
+      e.LeaveVmxFpcrMode();
+    }
     if (i.src1.is_constant) {
       union {
         double d;
@@ -3910,7 +3918,9 @@ struct CONVERT_I32_F64
 struct CONVERT_I64_F64
     : Sequence<CONVERT_I64_F64, I<OPCODE_CONVERT, I64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.LeaveVmxFpcrMode();
+    if (i.instr->flags != ROUND_TO_ZERO) {
+      e.LeaveVmxFpcrMode();
+    }
     if (i.src1.is_constant) {
       union {
         double d;
@@ -4142,9 +4152,10 @@ EMITTER_OPCODE_TABLE(OPCODE_SQRT, SQRT_F32, SQRT_F64, SQRT_V128);
 // ============================================================================
 // OPCODE_IS_NAN
 // ============================================================================
+// Any FPCR mode: FZ turns a denormal into a zero, never into a NaN or back
+// (edge e0e1e5877).
 struct IS_NAN_F32 : Sequence<IS_NAN_F32, I<OPCODE_IS_NAN, I8Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         float f;
@@ -4163,7 +4174,6 @@ struct IS_NAN_F32 : Sequence<IS_NAN_F32, I<OPCODE_IS_NAN, I8Op, F32Op>> {
 };
 struct IS_NAN_F64 : Sequence<IS_NAN_F64, I<OPCODE_IS_NAN, I8Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         double d;
@@ -4181,13 +4191,168 @@ struct IS_NAN_F64 : Sequence<IS_NAN_F64, I<OPCODE_IS_NAN, I8Op, F64Op>> {
 };
 EMITTER_OPCODE_TABLE(OPCODE_IS_NAN, IS_NAN_F32, IS_NAN_F64);
 
+// fcmpu and fcmpo become compares of the same two floats for lt, gt, eq and
+// unordered, each stored to its CR bit (XeniOS 380ba70e4). Every one of them
+// emits the same fcmp, and cset and the CR byte stores leave NZCV alone, so
+// when the previous compare had the same operands its flags are still live. A
+// compare that orders its operands runs in the FPCR mode its sequence picks,
+// which depends only on the operands, so it may take the flags of another
+// ordering compare; IS_UNORDERED picks no mode and needs none, so it may take
+// any compare's flags but hands none on to an ordering one.
+inline bool FloatCompareFlagsAlreadySet(const hir::Instr* instr) {
+  if (!cvars::fcmp_ordered_compares) {
+    return false;
+  }
+  const hir::Instr* prev = instr->prev;
+  for (; prev; prev = prev->prev) {
+    if (A64Emitter::PassesHandoffs(prev)) {
+      continue;
+    }
+    if (prev->GetOpcodeNum() == hir::OPCODE_STORE_CONTEXT &&
+        prev->src2.value->type == hir::INT8_TYPE) {
+      continue;
+    }
+    break;
+  }
+  if (!prev) {
+    return false;
+  }
+  switch (prev->GetOpcodeNum()) {
+    case hir::OPCODE_COMPARE_EQ:
+    case hir::OPCODE_COMPARE_NE:
+    case hir::OPCODE_COMPARE_SLT:
+    case hir::OPCODE_COMPARE_SLE:
+    case hir::OPCODE_COMPARE_SGT:
+    case hir::OPCODE_COMPARE_SGE:
+    case hir::OPCODE_COMPARE_ULT:
+    case hir::OPCODE_COMPARE_ULE:
+    case hir::OPCODE_COMPARE_UGT:
+    case hir::OPCODE_COMPARE_UGE:
+      break;
+    case hir::OPCODE_IS_UNORDERED:
+      if (instr->GetOpcodeNum() != hir::OPCODE_IS_UNORDERED) {
+        return false;
+      }
+      break;
+    default:
+      return false;
+  }
+  const hir::Value* a = instr->src1.value;
+  const hir::Value* b = instr->src2.value;
+  return (a->type == hir::FLOAT32_TYPE || a->type == hir::FLOAT64_TYPE) &&
+         !a->IsConstant() && !b->IsConstant() && prev->src1.value == a &&
+         prev->src2.value == b;
+}
+
+// The boolean of a float compare: as an integer compare's, handed to the
+// branch that is its only reader.
+template <typename DestOp>
+inline void EmitFloatCompareResult(A64Emitter& e, const hir::Instr* instr,
+                                   const DestOp& dest,
+                                   Xbyak_aarch64::Cond cond) {
+  if (cvars::fcmp_ordered_compares) {
+    EmitCompareResult(e, instr, dest, cond);
+  } else {
+    e.cset(dest, cond);
+  }
+}
+
+// ============================================================================
+// OPCODE_IS_UNORDERED
+// ============================================================================
+// VS after fcmp is "either operand is a NaN", in every FPCR mode: flushing a
+// denormal to zero makes no NaN and hides none.
+struct IS_UNORDERED_F32
+    : Sequence<IS_UNORDERED_F32, I<OPCODE_IS_UNORDERED, I8Op, F32Op, F32Op>> {
+  static void Emit(A64Emitter& e, const EmitArgType& i) {
+    if (!FloatCompareFlagsAlreadySet(i.instr)) {
+      if (i.src1.is_constant) {
+        e.mov(e.w0, static_cast<uint64_t>(
+                        xe::memory::Reinterpret<uint32_t>(i.src1.constant())));
+        e.fmov(e.s0, e.w0);
+      }
+      if (i.src2.is_constant) {
+        e.mov(e.w0, static_cast<uint64_t>(
+                        xe::memory::Reinterpret<uint32_t>(i.src2.constant())));
+        e.fmov(e.s1, e.w0);
+      }
+      e.fcmp(i.src1.is_constant ? e.s0 : SReg(i.src1.reg().getIdx()),
+             i.src2.is_constant ? e.s1 : SReg(i.src2.reg().getIdx()));
+    }
+    EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::VS);
+  }
+};
+struct IS_UNORDERED_F64
+    : Sequence<IS_UNORDERED_F64, I<OPCODE_IS_UNORDERED, I8Op, F64Op, F64Op>> {
+  static void Emit(A64Emitter& e, const EmitArgType& i) {
+    if (!FloatCompareFlagsAlreadySet(i.instr)) {
+      if (i.src1.is_constant) {
+        e.mov(e.x0, xe::memory::Reinterpret<uint64_t>(i.src1.constant()));
+        e.fmov(e.d0, e.x0);
+      }
+      if (i.src2.is_constant) {
+        e.mov(e.x0, xe::memory::Reinterpret<uint64_t>(i.src2.constant()));
+        e.fmov(e.d1, e.x0);
+      }
+      e.fcmp(i.src1.is_constant ? e.d0 : DReg(i.src1.reg().getIdx()),
+             i.src2.is_constant ? e.d1 : DReg(i.src2.reg().getIdx()));
+    }
+    EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::VS);
+  }
+};
+EMITTER_OPCODE_TABLE(OPCODE_IS_UNORDERED, IS_UNORDERED_F32, IS_UNORDERED_F64);
+
 // ============================================================================
 // OPCODE_COMPARE_EQ/NE for float
 // ============================================================================
+// Whether a double can never be a denormal: every single and every integer is
+// a normal double or zero, and negating, taking the absolute value or
+// selecting keeps that. FCMP reads such an operand the same whatever FZ, the
+// only FPCR control a comparison uses, so it needs no switch out of the VMX
+// mode (edge e0e1e5877).
+static bool IsNeverDenormalDouble(const hir::Value* v, int depth = 0) {
+  if (v->IsConstant()) {
+    const uint64_t bits = v->constant.u64;
+    return (bits & 0x7FF0000000000000ull) || !(bits & 0x000FFFFFFFFFFFFFull);
+  }
+  const hir::Instr* def = v->def;
+  if (!def || depth >= 4) {
+    return false;
+  }
+  switch (def->GetOpcodeNum()) {
+    case hir::OPCODE_SINGLE_BITS_TO_DOUBLE:
+    case hir::OPCODE_TO_SINGLE:
+      return true;
+    case hir::OPCODE_CONVERT:
+      return def->src1.value->type != hir::FLOAT64_TYPE;
+    case hir::OPCODE_ASSIGN:
+    case hir::OPCODE_NEG:
+    case hir::OPCODE_ABS:
+      return IsNeverDenormalDouble(def->src1.value, depth + 1);
+    case hir::OPCODE_SELECT:
+      return IsNeverDenormalDouble(def->src2.value, depth + 1) &&
+             IsNeverDenormalDouble(def->src3.value, depth + 1);
+    default:
+      return false;
+  }
+}
+
+static void LeaveVmxFpcrModeForDoubleCompare(A64Emitter& e,
+                                             const hir::Instr* instr) {
+  if (!IsNeverDenormalDouble(instr->src1.value) ||
+      !IsNeverDenormalDouble(instr->src2.value)) {
+    e.LeaveVmxFpcrMode();
+  }
+}
+
 struct COMPARE_EQ_F32
     : Sequence<COMPARE_EQ_F32, I<OPCODE_COMPARE_EQ, I8Op, F32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
     e.LeaveVmxFpcrMode();
+    if (FloatCompareFlagsAlreadySet(i.instr)) {
+      EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::EQ);
+      return;
+    }
     if (i.src1.is_constant) {
       union {
         float f;
@@ -4220,13 +4385,17 @@ struct COMPARE_EQ_F32
     } else {
       e.fcmp(i.src1, i.src2);
     }
-    e.cset(i.dest, Xbyak_aarch64::EQ);
+    EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::EQ);
   }
 };
 struct COMPARE_EQ_F64
     : Sequence<COMPARE_EQ_F64, I<OPCODE_COMPARE_EQ, I8Op, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.LeaveVmxFpcrMode();
+    LeaveVmxFpcrModeForDoubleCompare(e, i.instr);
+    if (FloatCompareFlagsAlreadySet(i.instr)) {
+      EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::EQ);
+      return;
+    }
     if (i.src1.is_constant) {
       union {
         double d;
@@ -4259,7 +4428,7 @@ struct COMPARE_EQ_F64
     } else {
       e.fcmp(i.src1, i.src2);
     }
-    e.cset(i.dest, Xbyak_aarch64::EQ);
+    EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::EQ);
   }
 };
 
@@ -4267,6 +4436,10 @@ struct COMPARE_NE_F32
     : Sequence<COMPARE_NE_F32, I<OPCODE_COMPARE_NE, I8Op, F32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
     e.LeaveVmxFpcrMode();
+    if (FloatCompareFlagsAlreadySet(i.instr)) {
+      EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::NE);
+      return;
+    }
     if (i.src1.is_constant) {
       union {
         float f;
@@ -4299,13 +4472,17 @@ struct COMPARE_NE_F32
     } else {
       e.fcmp(i.src1, i.src2);
     }
-    e.cset(i.dest, Xbyak_aarch64::NE);
+    EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::NE);
   }
 };
 struct COMPARE_NE_F64
     : Sequence<COMPARE_NE_F64, I<OPCODE_COMPARE_NE, I8Op, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.LeaveVmxFpcrMode();
+    LeaveVmxFpcrModeForDoubleCompare(e, i.instr);
+    if (FloatCompareFlagsAlreadySet(i.instr)) {
+      EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::NE);
+      return;
+    }
     if (i.src1.is_constant) {
       union {
         double d;
@@ -4338,89 +4515,97 @@ struct COMPARE_NE_F64
     } else {
       e.fcmp(i.src1, i.src2);
     }
-    e.cset(i.dest, Xbyak_aarch64::NE);
+    EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::NE);
   }
 };
 
 // Float compares for SLT/SLE/SGT/SGE (use MI/LS/GT/GE for ordered compares)
-#define DEFINE_FLOAT_COMPARE(NAME, COND_S, COND_D)                   \
-  struct NAME##_F32                                                  \
-      : Sequence<NAME##_F32, I<OPCODE_##NAME, I8Op, F32Op, F32Op>> { \
-    static void Emit(A64Emitter& e, const EmitArgType& i) {          \
-      e.LeaveVmxFpcrMode();                                          \
-      if (i.src1.is_constant) {                                      \
-        union {                                                      \
-          float f;                                                   \
-          uint32_t u;                                                \
-        } c;                                                         \
-        c.f = i.src1.constant();                                     \
-        e.mov(e.w0, static_cast<uint64_t>(c.u));                     \
-        e.fmov(e.s0, e.w0);                                          \
-        if (i.src2.is_constant) {                                    \
-          union {                                                    \
-            float f;                                                 \
-            uint32_t u;                                              \
-          } c2;                                                      \
-          c2.f = i.src2.constant();                                  \
-          e.mov(e.w0, static_cast<uint64_t>(c2.u));                  \
-          e.fmov(e.s1, e.w0);                                        \
-          e.fcmp(e.s0, e.s1);                                        \
-        } else {                                                     \
-          e.fcmp(e.s0, i.src2);                                      \
-        }                                                            \
-      } else if (i.src2.is_constant) {                               \
-        union {                                                      \
-          float f;                                                   \
-          uint32_t u;                                                \
-        } c;                                                         \
-        c.f = i.src2.constant();                                     \
-        e.mov(e.w0, static_cast<uint64_t>(c.u));                     \
-        e.fmov(e.s0, e.w0);                                          \
-        e.fcmp(i.src1, e.s0);                                        \
-      } else {                                                       \
-        e.fcmp(i.src1, i.src2);                                      \
-      }                                                              \
-      e.cset(i.dest, Xbyak_aarch64::COND_S);                         \
-    }                                                                \
-  };                                                                 \
-  struct NAME##_F64                                                  \
-      : Sequence<NAME##_F64, I<OPCODE_##NAME, I8Op, F64Op, F64Op>> { \
-    static void Emit(A64Emitter& e, const EmitArgType& i) {          \
-      e.LeaveVmxFpcrMode();                                          \
-      if (i.src1.is_constant) {                                      \
-        union {                                                      \
-          double d;                                                  \
-          uint64_t u;                                                \
-        } c;                                                         \
-        c.d = i.src1.constant();                                     \
-        e.mov(e.x0, c.u);                                            \
-        e.fmov(e.d0, e.x0);                                          \
-        if (i.src2.is_constant) {                                    \
-          union {                                                    \
-            double d;                                                \
-            uint64_t u;                                              \
-          } c2;                                                      \
-          c2.d = i.src2.constant();                                  \
-          e.mov(e.x0, c2.u);                                         \
-          e.fmov(e.d1, e.x0);                                        \
-          e.fcmp(e.d0, e.d1);                                        \
-        } else {                                                     \
-          e.fcmp(e.d0, i.src2);                                      \
-        }                                                            \
-      } else if (i.src2.is_constant) {                               \
-        union {                                                      \
-          double d;                                                  \
-          uint64_t u;                                                \
-        } c;                                                         \
-        c.d = i.src2.constant();                                     \
-        e.mov(e.x0, c.u);                                            \
-        e.fmov(e.d0, e.x0);                                          \
-        e.fcmp(i.src1, e.d0);                                        \
-      } else {                                                       \
-        e.fcmp(i.src1, i.src2);                                      \
-      }                                                              \
-      e.cset(i.dest, Xbyak_aarch64::COND_D);                         \
-    }                                                                \
+#define DEFINE_FLOAT_COMPARE(NAME, COND_S, COND_D)                         \
+  struct NAME##_F32                                                        \
+      : Sequence<NAME##_F32, I<OPCODE_##NAME, I8Op, F32Op, F32Op>> {       \
+    static void Emit(A64Emitter& e, const EmitArgType& i) {                \
+      e.LeaveVmxFpcrMode();                                                \
+      if (FloatCompareFlagsAlreadySet(i.instr)) {                          \
+        EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::COND_S); \
+        return;                                                            \
+      }                                                                    \
+      if (i.src1.is_constant) {                                            \
+        union {                                                            \
+          float f;                                                         \
+          uint32_t u;                                                      \
+        } c;                                                               \
+        c.f = i.src1.constant();                                           \
+        e.mov(e.w0, static_cast<uint64_t>(c.u));                           \
+        e.fmov(e.s0, e.w0);                                                \
+        if (i.src2.is_constant) {                                          \
+          union {                                                          \
+            float f;                                                       \
+            uint32_t u;                                                    \
+          } c2;                                                            \
+          c2.f = i.src2.constant();                                        \
+          e.mov(e.w0, static_cast<uint64_t>(c2.u));                        \
+          e.fmov(e.s1, e.w0);                                              \
+          e.fcmp(e.s0, e.s1);                                              \
+        } else {                                                           \
+          e.fcmp(e.s0, i.src2);                                            \
+        }                                                                  \
+      } else if (i.src2.is_constant) {                                     \
+        union {                                                            \
+          float f;                                                         \
+          uint32_t u;                                                      \
+        } c;                                                               \
+        c.f = i.src2.constant();                                           \
+        e.mov(e.w0, static_cast<uint64_t>(c.u));                           \
+        e.fmov(e.s0, e.w0);                                                \
+        e.fcmp(i.src1, e.s0);                                              \
+      } else {                                                             \
+        e.fcmp(i.src1, i.src2);                                            \
+      }                                                                    \
+      EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::COND_S);   \
+    }                                                                      \
+  };                                                                       \
+  struct NAME##_F64                                                        \
+      : Sequence<NAME##_F64, I<OPCODE_##NAME, I8Op, F64Op, F64Op>> {       \
+    static void Emit(A64Emitter& e, const EmitArgType& i) {                \
+      LeaveVmxFpcrModeForDoubleCompare(e, i.instr);                        \
+      if (FloatCompareFlagsAlreadySet(i.instr)) {                          \
+        EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::COND_D); \
+        return;                                                            \
+      }                                                                    \
+      if (i.src1.is_constant) {                                            \
+        union {                                                            \
+          double d;                                                        \
+          uint64_t u;                                                      \
+        } c;                                                               \
+        c.d = i.src1.constant();                                           \
+        e.mov(e.x0, c.u);                                                  \
+        e.fmov(e.d0, e.x0);                                                \
+        if (i.src2.is_constant) {                                          \
+          union {                                                          \
+            double d;                                                      \
+            uint64_t u;                                                    \
+          } c2;                                                            \
+          c2.d = i.src2.constant();                                        \
+          e.mov(e.x0, c2.u);                                               \
+          e.fmov(e.d1, e.x0);                                              \
+          e.fcmp(e.d0, e.d1);                                              \
+        } else {                                                           \
+          e.fcmp(e.d0, i.src2);                                            \
+        }                                                                  \
+      } else if (i.src2.is_constant) {                                     \
+        union {                                                            \
+          double d;                                                        \
+          uint64_t u;                                                      \
+        } c;                                                               \
+        c.d = i.src2.constant();                                           \
+        e.mov(e.x0, c.u);                                                  \
+        e.fmov(e.d0, e.x0);                                                \
+        e.fcmp(i.src1, e.d0);                                              \
+      } else {                                                             \
+        e.fcmp(i.src1, i.src2);                                            \
+      }                                                                    \
+      EmitFloatCompareResult(e, i.instr, i.dest, Xbyak_aarch64::COND_D);   \
+    }                                                                      \
   }
 
 DEFINE_FLOAT_COMPARE(COMPARE_SLT, MI, MI);
@@ -4990,22 +5175,6 @@ EMITTER_OPCODE_TABLE(OPCODE_DOT_PRODUCT_4, DOT_PRODUCT_4_V128);
 // ============================================================================
 // OPCODE_SET_ROUNDING_MODE
 // ============================================================================
-// PPC rounding mode (input bits 0-2) to ARM64 FPCR value table.
-// Bits 0-1: PPC RN (rounding mode), Bit 2: PPC NI (non-IEEE / flush-to-zero).
-//   PPC RN=0 (nearest) -> ARM64 RMode=00, PPC RN=1 (toward zero) -> RMode=11,
-//   PPC RN=2 (toward +inf) -> RMode=01, PPC RN=3 (toward -inf) -> RMode=10.
-// ARM64 FPCR RMode is bits 23:22, FZ is bit 24.
-// Index 0-3: NI=0 (IEEE), Index 4-7: NI=1 (non-IEEE, FZ set).
-static constexpr uint32_t fpcr_table[8] = {
-    (0b00 << 22),              // PPC 0: nearest, IEEE
-    (0b11 << 22),              // PPC 1: toward zero, IEEE
-    (0b01 << 22),              // PPC 2: toward +inf, IEEE
-    (0b10 << 22),              // PPC 3: toward -inf, IEEE
-    (0b00 << 22) | (1 << 24),  // PPC 4: nearest, flush-to-zero
-    (0b11 << 22) | (1 << 24),  // PPC 5: toward zero, flush-to-zero
-    (0b01 << 22) | (1 << 24),  // PPC 6: toward +inf, flush-to-zero
-    (0b10 << 22) | (1 << 24),  // PPC 7: toward -inf, flush-to-zero
-};
 struct SET_ROUNDING_MODE
     : Sequence<SET_ROUNDING_MODE, I<OPCODE_SET_ROUNDING_MODE, VoidOp, I32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
@@ -5014,7 +5183,7 @@ struct SET_ROUNDING_MODE
     auto bctx = e.GetBackendCtxReg();
 
     if (i.src1.is_constant) {
-      uint32_t fpcr_val = fpcr_table[i.src1.constant() & 7];
+      uint32_t fpcr_val = kGuestFpcrTable[i.src1.constant() & 7];
       e.mov(e.x0, static_cast<uint64_t>(fpcr_val));
       e.msr(3, 3, 4, 4, 0, e.x0);  // msr FPCR, x0
       // Cache in backend context.
@@ -5036,7 +5205,7 @@ struct SET_ROUNDING_MODE
           ptr(bctx, static_cast<uint32_t>(offsetof(A64BackendContext, flags))));
     } else {
       // Dynamic: look up FPCR value from table.
-      e.mov(e.x0, reinterpret_cast<uint64_t>(fpcr_table));
+      e.mov(e.x0, reinterpret_cast<uint64_t>(kGuestFpcrTable));
       e.and_(e.w1, i.src1, 7);
       e.ldr(e.w0, Xbyak_aarch64::ptr(e.x0, e.x1, Xbyak_aarch64::LSL, 2));
       // Write FPCR.
@@ -5246,6 +5415,51 @@ EMITTER_OPCODE_TABLE(OPCODE_RECIP, RECIP_F32, RECIP_F64, RECIP_V128);
 // ============================================================================
 // OPCODE_SINGLE_BITS_TO_DOUBLE / OPCODE_DOUBLE_TO_SINGLE_BITS
 // ============================================================================
+// lfs, stfs and frsp only move or narrow values, so they do not switch the
+// FPCR out of the VMX mode (edge e0e1e5877): a VMX mode differs from the Fpu
+// one in FZ and the rounding mode, and those change the result only for the
+// operands tested for below, which take a tail stub that does the work in the
+// Fpu mode. Switching instead costs two FPCR writes, each of which waits for
+// every older instruction, wherever such an op sits between VMX ops.
+
+// A tail stub that runs `op` with the Fpu mode in the FPCR, puts back the
+// FPCR it found and returns to `done`. Clobbers x0 and x17.
+template <typename Fn>
+static Xbyak_aarch64::Label& AddFpuModeTail(A64Emitter& e,
+                                            Xbyak_aarch64::Label& done, Fn op) {
+  return e.AddToTail([op, &done](A64Emitter& e, Xbyak_aarch64::Label&) {
+    e.mrs(e.x17, 3, 3, 4, 4, 0);  // mrs x17, FPCR
+    e.ldr(e.w0, e.BackendCtxPtr(offsetof(A64BackendContext, fpcr_fpu)));
+    e.msr(3, 3, 4, 4, 0, e.x0);  // msr FPCR, x0
+    op(e);
+    e.msr(3, 3, 4, 4, 0, e.x17);  // msr FPCR, x17
+    e.b(done);
+  });
+}
+
+// Branches to `target` if the single in `bits` is a denormal, and also for
+// the smallest normal, which costs nothing but a trip to the tail: of
+// (bits << 1) - 1, only those leave the top byte clear, a zero wrapping to
+// all ones. Clobbers w17.
+static void BranchIfDenormalSingle(A64Emitter& e, const WReg& bits,
+                                   Xbyak_aarch64::Label& target) {
+  e.lsl(e.w17, bits, 1);
+  e.sub(e.w17, e.w17, 1);
+  e.lsr(e.w17, e.w17, 24);
+  e.cbz(e.w17, target);
+}
+
+// Whether a double constant converts to single the same in every FPCR mode:
+// exactly, to a normal single or zero, or a NaN.
+static bool IsExactNormalSingle(double value) {
+  if (std::isnan(value) || value == 0.0) {
+    return true;
+  }
+  const float single = static_cast<float>(value);
+  return static_cast<double>(single) == value &&
+         std::fpclassify(single) == FP_NORMAL;
+}
+
 // lfs/stfs: the host's float<->double convert quiets a signaling NaN, which
 // the PowerPC leaves signaling. Only NaNs need the quiet bit put back, so that
 // is done out of line: 2 instructions in the common path instead of a
@@ -5254,17 +5468,27 @@ struct SINGLE_BITS_TO_DOUBLE
     : Sequence<SINGLE_BITS_TO_DOUBLE,
                I<OPCODE_SINGLE_BITS_TO_DOUBLE, F64Op, I32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.ChangeFpcrMode(FPCRMode::Fpu);
+    // Widening is exact, so the rounding mode does not matter, and FZ flushes
+    // only a denormal: outside the Fpu mode a denormal is widened in the tail.
     WReg src = e.w0;
+    auto& done = e.NewCachedLabel();
     if (i.src1.is_constant) {
+      e.ChangeFpcrMode(FPCRMode::Fpu);
       e.mov(e.w0, static_cast<uint64_t>(uint32_t(i.src1.constant())));
     } else {
       src = WReg(i.src1.reg().getIdx());
+      if (e.fpcr_mode() != FPCRMode::Fpu) {
+        const DReg dest = i.dest;
+        BranchIfDenormalSingle(
+            e, src, AddFpuModeTail(e, done, [src, dest](A64Emitter& e) {
+              e.fmov(e.s0, src);
+              e.fcvt(dest, e.s0);
+            }));
+      }
     }
     e.fmov(e.s0, src);
     e.fcvt(i.dest, e.s0);
     e.fcmp(e.s0, e.s0);
-    auto& done = e.NewCachedLabel();
     const uint32_t dest_index = i.dest.reg().getIdx();
     const uint32_t src_index = src.getIdx();
     auto& nan_fix = e.AddToTail([&done, dest_index, src_index](
@@ -5286,7 +5510,12 @@ struct DOUBLE_TO_SINGLE_BITS
     : Sequence<DOUBLE_TO_SINGLE_BITS,
                I<OPCODE_DOUBLE_TO_SINGLE_BITS, I32Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.ChangeFpcrMode(FPCRMode::Fpu);
+    // A NaN converts the same in every FPCR mode; outside the Fpu mode any
+    // other value must convert exactly to a normal single or zero, or is
+    // converted again in the tail in the Fpu mode.
+    if (i.src1.is_constant && !IsExactNormalSingle(i.src1.constant())) {
+      e.ChangeFpcrMode(FPCRMode::Fpu);
+    }
     DReg src = e.d1;
     if (i.src1.is_constant) {
       union {
@@ -5314,6 +5543,19 @@ struct DOUBLE_TO_SINGLE_BITS
       e.b(done);
     });
     e.b(VS, nan_fix);
+    if (!i.src1.is_constant && e.fpcr_mode() != FPCRMode::Fpu) {
+      const WReg dest = i.dest;
+      auto& in_fpu = AddFpuModeTail(e, done, [src, dest](A64Emitter& e) {
+        e.fcvt(e.s0, src);
+        e.fmov(dest, e.s0);
+      });
+      // s0 still holds the narrowed value.
+      e.fcvt(e.d0, e.s0);
+      e.cmeq(e.d0, e.d0, src);
+      e.fmov(e.x17, e.d0);
+      e.cbz(e.x17, in_fpu);
+      BranchIfDenormalSingle(e, dest, in_fpu);
+    }
     e.L(done);
   }
 };
@@ -5322,9 +5564,15 @@ EMITTER_OPCODE_TABLE(OPCODE_DOUBLE_TO_SINGLE_BITS, DOUBLE_TO_SINGLE_BITS);
 // ============================================================================
 // OPCODE_TO_SINGLE
 // ============================================================================
+// Outside the Fpu mode the result stands when it is the source unchanged and
+// a normal single or zero: neither rounding nor FZ applies to such a value in
+// any mode. Anything else, a NaN included, takes the tail and converts in the
+// Fpu mode (edge e0e1e5877).
 struct TOSINGLE : Sequence<TOSINGLE, I<OPCODE_TO_SINGLE, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    e.ChangeFpcrMode(FPCRMode::Fpu);
+    if (i.src1.is_constant && !IsExactNormalSingle(i.src1.constant())) {
+      e.ChangeFpcrMode(FPCRMode::Fpu);
+    }
     DReg src = i.src1.is_constant ? e.d0 : DReg(i.src1.reg().getIdx());
     if (i.src1.is_constant) {
       union {
@@ -5339,7 +5587,24 @@ struct TOSINGLE : Sequence<TOSINGLE, I<OPCODE_TO_SINGLE, F64Op, F64Op>> {
     // NaN sign is already correct from upstream arithmetic (EmitFmaWithPpcNan
     // etc.) or fneg.  fcvt with DN=0 preserves NaN sign, so no fixup needed.
     e.fcvt(e.s0, src);
-    e.fcvt(i.dest, e.s0);
+    if (i.src1.is_constant || e.fpcr_mode() == FPCRMode::Fpu) {
+      e.fcvt(i.dest, e.s0);
+      return;
+    }
+    const DReg dest = i.dest;
+    auto& done = e.NewCachedLabel();
+    auto& in_fpu = AddFpuModeTail(e, done, [src, dest](A64Emitter& e) {
+      e.fcvt(e.s0, src);
+      e.fcvt(dest, e.s0);
+    });
+    e.fcvt(e.d1, e.s0);
+    e.cmeq(e.d2, e.d1, src);
+    e.fmov(e.x17, e.d2);
+    e.cbz(e.x17, in_fpu);
+    e.fmov(e.w16, e.s0);
+    BranchIfDenormalSingle(e, e.w16, in_fpu);
+    e.fmov(dest, e.d1);
+    e.L(done);
   }
 };
 EMITTER_OPCODE_TABLE(OPCODE_TO_SINGLE, TOSINGLE);

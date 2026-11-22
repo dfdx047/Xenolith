@@ -313,6 +313,9 @@ enum Opcode {
   // of its byte of src2, taking bits from the byte next to it (edge bed6b18e7)
   OPCODE_VECTOR_SHL_BITS,
   OPCODE_VECTOR_SHR_BITS,
+  // Either float operand is a NaN. Only on backends with
+  // MachineInfo::supports_ordered_float_compare (XeniOS 380ba70e4).
+  OPCODE_IS_UNORDERED,
 
   __OPCODE_MAX_VALUE,  // Keep at end.
 };

@@ -142,7 +142,8 @@ bool A64Emitter::Emit(GuestFunction* function, hir::HIRBuilder* builder,
     stack_size_ = StackLayout::GUEST_STACK_SIZE;
     source_map_arena_.Reset();
     tail_code_.clear();
-    fpcr_mode_ = FPCRMode::Unknown;
+    // Every guest function is entered in the Fpu mode (edge fc0ed6e81).
+    fpcr_mode_ = FPCRMode::Fpu;
     func_info = {};
     try {
       emitted = Emit(builder, stack_size, func_info);
@@ -257,6 +258,8 @@ bool A64Emitter::Emit(hir::HIRBuilder* builder, size_t stack_size,
     CallNative(reinterpret_cast<void*>(LogGuestCallEntry));
   }
 
+  ScanFpcrEdges(builder);
+
   // Allocate the epilog label (owned by label_cache_ for cleanup).
   auto epilog_label_ptr = new Label();
   label_cache_.push_back(epilog_label_ptr);
@@ -266,9 +269,21 @@ bool A64Emitter::Emit(hir::HIRBuilder* builder, size_t stack_size,
   auto block = builder->first_block();
   synchronize_stack_on_next_instruction_ = false;
   while (block) {
-    // Reset FPCR tracking on each block entry (we don't know which
-    // predecessor ran, so mode is unknown).
-    ForgetFpcrMode();
+    // Start in the meet of the incoming FPCR modes once every incoming edge
+    // has been emitted (edge fc0ed6e81). A loop header's back edge has not
+    // been, so it starts untracked (Unknown in a function with VMX code, Fpu
+    // in any other, edge df7d6d95d).
+    {
+      FPCRMode incoming = FPCRMode::Unknown;
+      auto exp_it = expected_preds_.find(block);
+      auto in_it = incoming_fpcr_.find(block);
+      if (exp_it != expected_preds_.end() && in_it != incoming_fpcr_.end() &&
+          in_it->second.count == exp_it->second) {
+        incoming = in_it->second.meet;
+      }
+      fpcr_mode_ =
+          incoming == FPCRMode::Unknown ? UntrackedFpcrMode() : incoming;
+    }
 
     // Bind all labels targeting this block.
     auto label = block->label_head;
@@ -311,6 +326,16 @@ bool A64Emitter::Emit(hir::HIRBuilder* builder, size_t stack_size,
       }
       try {
         selected = SelectSequence(this, instr, &new_tail);
+        // Record the mode each branch the sequence covered leaves for its
+        // target.
+        if (selected) {
+          for (const hir::Instr* covered = instr; covered && covered != new_tail;
+               covered = covered->next) {
+            if (const hir::Block* target = BranchTargetBlock(covered)) {
+              RecordIncomingFpcr(target, fpcr_mode_);
+            }
+          }
+        }
       } catch (const Xbyak_aarch64::Error& e) {
         if (IsNearBranchOutOfRange(e)) {
           throw;  // Emitted again with long-range branches.
@@ -352,12 +377,20 @@ bool A64Emitter::Emit(hir::HIRBuilder* builder, size_t stack_size,
       return false;
     }
 
+    // The fall-through edge, counted the same way in ScanFpcrEdges.
+    const hir::Instr* last = block->instr_tail;
+    if (block->next && !(last && last->opcode == &hir::OPCODE_BRANCH_info)) {
+      RecordIncomingFpcr(block->next, fpcr_mode_);
+    }
     block = block->next;
   }
 
   // ========================================================================
   // EPILOG
   // ========================================================================
+  // Falling into the epilog skips RETURN, which leaves the Fpu mode callers
+  // assume (edge 8f2154246).
+  EnsureFpuFpcrModeForTransition();
   L(*epilog_label_);
   epilog_label_ = nullptr;
   // A call as the last instruction leaves the check unconsumed.
@@ -399,6 +432,9 @@ bool A64Emitter::Emit(hir::HIRBuilder* builder, size_t stack_size,
     // ARM64 instructions are always 4-byte aligned, so alignment is mostly
     // a no-op unless we want cache-line alignment for hot paths.
     L(tail_item.label);
+    // Tail code runs in whatever mode its branch site held, not the mode the
+    // last block ended in; it must not change the mode it returns in.
+    fpcr_mode_ = UntrackedFpcrMode();
     try {
       tail_item.func(*this, tail_item.label);
     } catch (const Xbyak_aarch64::Error& e) {
@@ -594,7 +630,7 @@ void A64Emitter::UnimplementedInstr(const hir::Instr* i) {
 
 void A64Emitter::Call(const hir::Instr* instr, GuestFunction* function) {
   assert_not_null(function);
-  ForgetFpcrMode();
+  EnsureFpuFpcrModeForTransition();
   auto fn = static_cast<A64Function*>(function);
 
   // Calls to dynamic code look the target up every time, since a direct call
@@ -694,7 +730,7 @@ void A64Emitter::Call(const hir::Instr* instr, GuestFunction* function) {
 }
 
 void A64Emitter::CallIndirect(const hir::Instr* instr, int reg_index) {
-  ForgetFpcrMode();
+  EnsureFpuFpcrModeForTransition();
   auto target_w = WReg(reg_index);
 
   // Check if this is a possible return (e.g., PPC blr).
@@ -864,7 +900,8 @@ static bool FpValueLiveAcross(const hir::Instr* call) {
 }
 
 void A64Emitter::CallExtern(const hir::Instr* instr, const Function* function) {
-  ForgetFpcrMode();
+  // The guest-to-host thunk enters the host FPCR itself and returns in the
+  // Fpu mode, so no switch is needed before the call.
   // The no-vec thunk skips the q4-q31 save, which is right as long as no value
   // lives in a vector register across the call (the thunk addresses are in
   // the backend context: one ldr each).
@@ -902,6 +939,7 @@ void A64Emitter::CallExtern(const hir::Instr* instr, const Function* function) {
     mov(x1, reinterpret_cast<uint64_t>(function));
     CallNativeSafe(reinterpret_cast<void*>(&UndefinedCallExtern));
   }
+  fpcr_mode_ = FPCRMode::Fpu;
 }
 
 void A64Emitter::EmitDynamicCallLookup(bool tail, bool direct) {
@@ -1017,13 +1055,18 @@ void A64Emitter::EmitDropCallingFrame() {
 void A64Emitter::CallNative(void* fn) { CallNativeSafe(fn); }
 
 void A64Emitter::CallNativeSafe(void* fn) {
-  ForgetFpcrMode();
+  // The thunk enters the host FPCR itself and returns in the Fpu mode.
+  // Sequences may emit this on a conditional path, so the mode after it is the
+  // meet of the call path (Fpu) and the mode on entry (edge fc0ed6e81).
+  const FPCRMode entry_mode = fpcr_mode_;
   // GuestToHostThunk: x0=target function, x1/x2=args (set by caller).
   // The thunk rearranges: saves x0 in x9, sets x0=context, calls x9.
   mov(x0, reinterpret_cast<uint64_t>(fn));
   ldr(x9, ptr(x19, static_cast<uint32_t>(offsetof(
                        A64BackendContext, guest_to_host_thunk_address))));
   blr(x9);
+  fpcr_mode_ = FPCRMode::Fpu;
+  MergeFpcrModeAfterConditional(entry_mode);
 }
 
 void A64Emitter::SetReturnAddress(uint64_t value) {
@@ -1035,6 +1078,67 @@ void A64Emitter::ReloadMembase() {
   // Reload x21 from context->virtual_membase.
   ldr(x21, ptr(x20, static_cast<int32_t>(
                         offsetof(ppc::PPCContext, virtual_membase))));
+}
+
+const hir::Block* A64Emitter::BranchTargetBlock(
+    const hir::Instr* instr) const {
+  const hir::Label* label = instr->BranchLabel();
+  if (!label) {
+    return nullptr;
+  }
+  auto it = label_blocks_.find(label);
+  return it != label_blocks_.end() ? it->second : nullptr;
+}
+
+void A64Emitter::ScanFpcrEdges(hir::HIRBuilder* builder) {
+  // Count each block's incoming edges for the FPCR tracker, and note whether
+  // the function touches VEC128 at all (edge fc0ed6e81). A branch lands on
+  // the block whose label list holds its label - where Emit binds it - which
+  // keeps this right even if a pass left Label::block stale.
+  function_has_vmx_ = false;
+  expected_preds_.clear();
+  incoming_fpcr_.clear();
+  label_blocks_.clear();
+  for (auto* b = builder->first_block(); b; b = b->next) {
+    for (auto* label = b->label_head; label; label = label->next) {
+      label_blocks_[label] = b;
+    }
+  }
+  for (auto* b = builder->first_block(); b; b = b->next) {
+    // Branches can sit mid-block, so every instruction is scanned.
+    for (auto* i = b->instr_head; i; i = i->next) {
+      if (const hir::Block* target = BranchTargetBlock(i)) {
+        ++expected_preds_[target];
+      }
+      if (function_has_vmx_) {
+        continue;
+      }
+      if (i->dest && i->dest->type == hir::VEC128_TYPE) {
+        function_has_vmx_ = true;
+        continue;
+      }
+      const uint32_t sig = i->opcode->signature;
+      const hir::Instr::Op* ops[3] = {&i->src1, &i->src2, &i->src3};
+      for (int k = 0; k < 3; ++k) {
+        auto t = static_cast<hir::OpcodeSignatureType>((sig >> (3 * (k + 1))) &
+                                                       0x7);
+        if (t == hir::OPCODE_SIG_TYPE_V && ops[k]->value &&
+            ops[k]->value->type == hir::VEC128_TYPE) {
+          function_has_vmx_ = true;
+          break;
+        }
+      }
+    }
+    const hir::Instr* last = b->instr_tail;
+    if (b->next && !(last && last->opcode == &hir::OPCODE_BRANCH_info)) {
+      ++expected_preds_[b->next];
+    }
+  }
+  // The function entry is an edge too, and every function is entered in Fpu.
+  if (auto* first = builder->first_block()) {
+    ++expected_preds_[first];
+    RecordIncomingFpcr(first, FPCRMode::Fpu);
+  }
 }
 
 bool A64Emitter::ChangeFpcrMode(FPCRMode new_mode, bool already_set) {
@@ -1093,8 +1197,9 @@ uint32_t A64Emitter::MapReg(const hir::Value* v, const uint32_t* map, int count,
 
 void A64Emitter::EmitPreemptCheck(uint32_t guest_address) {
   // Only safe at a block head, where the per-block register allocator leaves no
-  // guest value live and ForgetFpcrMode has already run, so the unannounced
-  // guest->host call cannot lose a register or desync the mode tracking.
+  // guest value live, so the unannounced guest->host call cannot lose a
+  // register. The thunk returns in the Fpu mode, while the hot path may hold
+  // the VMX one (edge fc0ed6e81).
   //
   // Tests the preempt flag other threads raise. The cold path clears it, a
   // deferred yield re-sets it.
@@ -1103,7 +1208,9 @@ void A64Emitter::EmitPreemptCheck(uint32_t guest_address) {
   static_assert(offsetof(ppc::PPCContext, preempt_requested) < 4096);
   const uint32_t flag_offset =
       static_cast<uint32_t>(offsetof(ppc::PPCContext, preempt_requested));
-  Label& do_yield = AddToTail([&after, flag_offset](A64Emitter& e, Label&) {
+  const FPCRMode held_mode = fpcr_mode_;
+  Label& do_yield = AddToTail([&after, flag_offset, held_mode](A64Emitter& e,
+                                                               Label&) {
     e.strb(e.wzr, ptr(e.x20, flag_offset));
     // Null until the scheduler starts, and a stale flag can reach here after
     // it shuts down, so check before calling.
@@ -1114,6 +1221,9 @@ void A64Emitter::EmitPreemptCheck(uint32_t guest_address) {
     e.ldr(e.x9, ptr(e.x19, static_cast<uint32_t>(offsetof(
                                A64BackendContext, guest_to_host_thunk_address))));
     e.blr(e.x9);
+    if (held_mode == FPCRMode::Vmx) {
+      e.ReloadFpcrMode(held_mode);
+    }
     e.b(after);
   });
   if (cvars::log_safepoint_pc && guest_address) {

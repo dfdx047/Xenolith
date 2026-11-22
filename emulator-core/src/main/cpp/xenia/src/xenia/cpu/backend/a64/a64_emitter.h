@@ -157,26 +157,60 @@ class A64Emitter : public Xbyak_aarch64::CodeGenerator {
 
   static void HandleStackpointOverflowError(ppc::PPCContext* context);
 
+  // FPCR mode tracking across blocks and host transitions (edge fc0ed6e81,
+  // 8f2154246, df7d6d95d). Contract: every guest function is entered and left,
+  // and every guest call made, in the scalar (Fpu) mode; the guest-to-host
+  // thunk returns in it too. Within a function the lattice is {Unknown, Fpu,
+  // Vmx} with meet(a, b) = a if a == b else Unknown; a block starts in the
+  // meet of its incoming edges once all of them were emitted (see Emit).
+  FPCRMode fpcr_mode() const { return fpcr_mode_; }
+  // After a region that only runs on some paths (a conditional call, or a
+  // host call a sequence emits on a conditional path), the mode is the meet
+  // of the mode on the skipping path and the one the region left.
+  void MergeFpcrModeAfterConditional(FPCRMode skip_path_mode) {
+    if (fpcr_mode_ != skip_path_mode) {
+      fpcr_mode_ = UntrackedFpcrMode();
+    }
+  }
+  // After a helper that may wait in host code through the guest-to-host
+  // thunk, which returns in the Fpu mode.
+  void MergeFpcrModeAfterPossibleHostCall() {
+    const FPCRMode entry_mode = fpcr_mode_;
+    fpcr_mode_ = FPCRMode::Fpu;
+    MergeFpcrModeAfterConditional(entry_mode);
+  }
+  // Only for SET_NJM, which rewrites the VMX FPCR image.
   void ForgetFpcrMode() {
     if (fpcr_mode_ == FPCRMode::Vmx) {
       ChangeFpcrMode(FPCRMode::Fpu);
     }
+    fpcr_mode_ = UntrackedFpcrMode();
+  }
+  // The mode to assume where the tracker cannot follow the paths in, such as
+  // a loop header. Only a function that touches VEC128 ever enters the VMX
+  // mode, so in any other the FPCR holds the Fpu mode throughout.
+  FPCRMode UntrackedFpcrMode() const {
+    return function_has_vmx_ ? FPCRMode::Unknown : FPCRMode::Fpu;
+  }
+  // For cold paths whose host call clobbered the mode the tracker still holds.
+  void ReloadFpcrMode(FPCRMode mode) {
     fpcr_mode_ = FPCRMode::Unknown;
+    ChangeFpcrMode(mode);
+  }
+  // Before a guest call, a tail call, a return or the epilog. Unknown may be
+  // Vmx at run time only in a function that touches VEC128.
+  void EnsureFpuFpcrModeForTransition() {
+    if (fpcr_mode_ != FPCRMode::Fpu) {
+      ChangeFpcrMode(FPCRMode::Fpu);
+    }
   }
   bool ChangeFpcrMode(FPCRMode new_mode, bool already_set = false);
   // For scalar sequences whose result depends on FPCR (FZ, rounding): fcmp,
   // fmin/fmax, conversions, rounding, frsqrte. A vector op earlier in the
-  // block leaves the VMX mode (FZ, round to nearest), which would flush a
-  // denormal operand or round in the wrong mode (edge fc0ed6e81 found this).
-  // Only the tracked VMX mode is left, so no msr is added where the tracker
-  // doesn't know the mode; that case (a block entered by a branch from VMX
-  // code) is still open and needs the full tracker, see
-  // build/lab/pesquisa/ports-a64-ppc.md. Clobbers w0 when it switches.
-  void LeaveVmxFpcrMode() {
-    if (fpcr_mode_ == FPCRMode::Vmx) {
-      ChangeFpcrMode(FPCRMode::Fpu);
-    }
-  }
+  // block, or on a path into it, leaves the VMX mode (FZ, round to nearest),
+  // which would flush a denormal operand or round in the wrong mode (edge
+  // fc0ed6e81). Clobbers w0 when it switches.
+  void LeaveVmxFpcrMode() { ChangeFpcrMode(FPCRMode::Fpu); }
   bool IsFeatureEnabled(uint64_t feature_flag) const {
     return (feature_flags_ & feature_flag) == feature_flag;
   }
@@ -406,6 +440,28 @@ class A64Emitter : public Xbyak_aarch64::CodeGenerator {
   uint64_t x0_constant_ = 0;
 
   FPCRMode fpcr_mode_ = FPCRMode::Unknown;
+  bool function_has_vmx_ = false;
+  // Per-block incoming edges for the FPCR tracker (edge fc0ed6e81): the edges
+  // counted by the pre-scan, and the meet of those recorded so far.
+  struct IncomingFpcr {
+    FPCRMode meet = FPCRMode::Unknown;
+    uint32_t count = 0;
+  };
+  std::unordered_map<const hir::Block*, uint32_t> expected_preds_;
+  std::unordered_map<const hir::Block*, IncomingFpcr> incoming_fpcr_;
+  // The block whose label list holds a label: where a branch to it lands.
+  std::unordered_map<const hir::Label*, const hir::Block*> label_blocks_;
+  void RecordIncomingFpcr(const hir::Block* target, FPCRMode mode) {
+    auto& in = incoming_fpcr_[target];
+    if (in.count == 0) {
+      in.meet = mode;
+    } else if (in.meet != mode) {
+      in.meet = FPCRMode::Unknown;
+    }
+    ++in.count;
+  }
+  const hir::Block* BranchTargetBlock(const hir::Instr* instr) const;
+  void ScanFpcrEdges(hir::HIRBuilder* builder);
   bool synchronize_stack_on_next_instruction_ = false;
   // Set per attempt while a guest function is emitted (the helper thunks keep
   // the long-range form).

@@ -773,3 +773,9 @@ DEFINE_OPCODE(
     "vector_shr_bits",
     OPCODE_SIG_V_V_V,
     0)
+
+DEFINE_OPCODE(
+    OPCODE_IS_UNORDERED,
+    "is_unordered",
+    OPCODE_SIG_V_V_V,
+    0)
