@@ -2,6 +2,9 @@
 
 include(CMakeParseArguments)
 
+# Suffixed files are left out of the glob; only *_posix and *_arm64 are added
+# back. The other suffixes stay listed so stray upstream platform files (and
+# the unused upstream *_android ones) are never compiled.
 set(XE_PLATFORM_SUFFIXES
   _win _linux _posix _gnulinux _x11 _gtk _android _mac _amd64 _x64 _arm64
 )
@@ -9,9 +12,8 @@ set(XE_PLATFORM_SUFFIXES
 # xe_platform_sources(target base_path [RECURSIVE])
 #
 # Globs source files from base_path and adds them to target. Excludes
-# *_main.cc / *_test.cc / *_demo.cc, and any file with a platform suffix
-# that doesn't match the current platform. RECURSIVE descends into
-# subdirectories.
+# *_main.cc / *_test.cc / *_demo.cc, and any platform-suffixed file except
+# *_posix and *_arm64. RECURSIVE descends into subdirectories.
 function(xe_platform_sources target base_path)
   set(options RECURSIVE)
   cmake_parse_arguments(ARG "${options}" "" "" ${ARGN})
@@ -50,50 +52,13 @@ function(xe_platform_sources target base_path)
     list(REMOVE_ITEM _sources ${_excluded})
   endif()
 
-  if(WIN32)
-    file(${glob_mode} _plat_sources CONFIGURE_DEPENDS
-      "${base_path}/*_win.h"
-      "${base_path}/*_win.cc"
-    )
-  elseif(ANDROID)
-    file(${glob_mode} _plat_sources CONFIGURE_DEPENDS
-      "${base_path}/*_posix.h"
-      "${base_path}/*_posix.cc"
-    )
-  elseif(APPLE)
-    file(${glob_mode} _plat_sources CONFIGURE_DEPENDS
-      "${base_path}/*_posix.h"
-      "${base_path}/*_posix.cc"
-      "${base_path}/*_mac.h"
-      "${base_path}/*_mac.cc"
-    )
-  elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    file(${glob_mode} _plat_sources CONFIGURE_DEPENDS
-      "${base_path}/*_posix.h"
-      "${base_path}/*_posix.cc"
-      "${base_path}/*_linux.h"
-      "${base_path}/*_linux.cc"
-      "${base_path}/*_gnulinux.h"
-      "${base_path}/*_gnulinux.cc"
-      "${base_path}/*_x11.h"
-      "${base_path}/*_x11.cc"
-      "${base_path}/*_gtk.h"
-      "${base_path}/*_gtk.cc"
-    )
-  endif()
-
+  file(${glob_mode} _plat_sources CONFIGURE_DEPENDS
+    "${base_path}/*_posix.h"
+    "${base_path}/*_posix.cc"
+    "${base_path}/*_arm64.h"
+    "${base_path}/*_arm64.cc"
+  )
   list(APPEND _sources ${_plat_sources})
-
-  # Add back architecture-specific files
-  if(XE_TARGET_X86_64)
-    file(${glob_mode} _arch_sources CONFIGURE_DEPENDS "${base_path}/*_amd64.h" "${base_path}/*_amd64.cc"
-      "${base_path}/*_x64.h" "${base_path}/*_x64.cc")
-  elseif(XE_TARGET_AARCH64)
-    file(${glob_mode} _arch_sources CONFIGURE_DEPENDS "${base_path}/*_arm64.h" "${base_path}/*_arm64.cc")
-  endif()
-  if(_arch_sources)
-    list(APPEND _sources ${_arch_sources})
-  endif()
 
   target_sources(${target} PRIVATE ${_sources})
 endfunction()
@@ -101,19 +66,14 @@ endfunction()
 # xe_target_defaults(target)
 #
 # Applies xenia-wide compile defaults to a target: project-root include
-# directories and warnings-as-errors. GCC is excluded from -Werror because
-# it's too noisy to keep clean across the codebase.
+# directories and warnings-as-errors.
 function(xe_target_defaults target)
   target_include_directories(${target} PRIVATE
     ${PROJECT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/third_party
   )
-  if(MSVC)
-    target_compile_options(${target} PRIVATE /WX)
-  elseif(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    target_compile_options(${target} PRIVATE -Werror)
-  endif()
+  target_compile_options(${target} PRIVATE -Werror)
 endfunction()
 
 # xe_embed_binary_assets(target source_dir output_namespace)

@@ -100,12 +100,11 @@ foreach(_tool glslangValidator spirv-opt spirv-dis)
     endif()
 endforeach()
 
-# Regenerate the Vulkan SPIR-V shader bytecode at configure time. Edge's in-tree
-# shader pipeline (xenia-shader-cc + slangc) can't run in the arm64 NDK cross
-# build, so gpu/vulkan and ui/vulkan have their edge shader rules guarded off on
-# Android (see those CMakeLists) and consume bytecode produced here by the host
-# Python + system glslang toolchain validated just above. Incremental, so it is
-# a near no-op once generated. Output dirs are git-ignored generated headers.
+# Regenerate the Vulkan SPIR-V shader bytecode at configure time with the host
+# Python + system glslang toolchain validated just above (upstream's desktop
+# xenia-shader-cc/slangc pipeline is gone). gpu/vulkan and ui/vulkan consume the
+# headers. Incremental, so it is a near no-op once generated. Output dirs are
+# git-ignored generated headers.
 find_program(XE_PYTHON3 NAMES python3 python)
 if(NOT XE_PYTHON3)
     message(FATAL_ERROR "python3 not found; required to generate SPIR-V shader bytecode.")
