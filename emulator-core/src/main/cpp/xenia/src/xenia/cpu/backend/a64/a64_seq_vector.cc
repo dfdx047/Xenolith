@@ -1307,10 +1307,7 @@ struct LOAD_VECTOR_SHL_I8
     // Build base pattern in PPC byte order (byte-swapped within 32-bit words):
     // PPC indices {0,1,2,...,15} stored as vec128b would give:
     //   {3,2,1,0, 7,6,5,4, 11,10,9,8, 15,14,13,12}
-    e.mov(e.x0, static_cast<uint64_t>(0x0405060700010203ull));
-    e.mov(e.x1, static_cast<uint64_t>(0x0C0D0E0F08090A0Bull));
-    e.fmov(Xbyak_aarch64::DReg(d), e.x0);
-    e.ins(VReg(d).d2[1], e.x1);
+    LoadV128Const(e, d, V128FromU64(0x0405060700010203ull, 0x0C0D0E0F08090A0Bull));
     // Add shift amount (splatted).
     if (i.src1.is_constant) {
       if (i.src1.constant() != 0) {
@@ -1335,10 +1332,7 @@ struct LOAD_VECTOR_SHR_I8
     // Build base pattern in PPC byte order (byte-swapped within 32-bit words):
     // PPC indices {16,17,...,31} stored as vec128b would give:
     //   {19,18,17,16, 23,22,21,20, 27,26,25,24, 31,30,29,28}
-    e.mov(e.x0, static_cast<uint64_t>(0x1415161710111213ull));
-    e.mov(e.x1, static_cast<uint64_t>(0x1C1D1E1F18191A1Bull));
-    e.fmov(Xbyak_aarch64::DReg(d), e.x0);
-    e.ins(VReg(d).d2[1], e.x1);
+    LoadV128Const(e, d, V128FromU64(0x1415161710111213ull, 0x1C1D1E1F18191A1Bull));
     // Subtract shift amount (splatted).
     if (i.src1.is_constant) {
       if (i.src1.constant() != 0) {
@@ -1542,30 +1536,22 @@ struct PACK : Sequence<PACK, I<OPCODE_PACK, V128Op, V128Op, V128Op>> {
     // fmaxnm clamps NaN to min (NaN packs as the minimum value).
     // XYZ min=0x403FFE01 (-511), max=0x404001FF (+511)
     // W   min=0x40400000 (0),    max=0x40400003 (+3)
-    e.mov(e.x0, 0x403FFE01403FFE01ull);
-    e.fmov(DReg(0), e.x0);
-    e.mov(e.x0, 0x40400000403FFE01ull);
-    e.ins(VReg(0).d2[1], e.x0);
+    LoadV128Const(e, 0, V128FromU64(0x403FFE01403FFE01ull,
+                                    0x40400000403FFE01ull));
     e.fmaxnm(VReg(d).s4, VReg(s).s4, VReg(0).s4);
 
-    e.mov(e.x0, 0x404001FF404001FFull);
-    e.fmov(DReg(0), e.x0);
-    e.mov(e.x0, 0x40400003404001FFull);
-    e.ins(VReg(0).d2[1], e.x0);
+    LoadV128Const(e, 0, V128FromU64(0x404001FF404001FFull,
+                                    0x40400003404001FFull));
     e.fminnm(VReg(d).s4, VReg(d).s4, VReg(0).s4);
 
     // Mask to extract encoded integer bits: {0x3FF, 0x3FF, 0x3FF, 0x3}
-    e.mov(e.x0, 0x000003FF000003FFull);
-    e.fmov(DReg(0), e.x0);
-    e.mov(e.x0, 0x00000003000003FFull);
-    e.ins(VReg(0).d2[1], e.x0);
+    LoadV128Const(e, 0, V128FromU64(0x000003FF000003FFull,
+                                    0x00000003000003FFull));
     e.and_(VReg(d).b16, VReg(d).b16, VReg(0).b16);
 
     // Variable left-shift to position each field: {<<0, <<10, <<20, <<30}
-    e.mov(e.x0, 0x0000000A00000000ull);  // {0, 10}
-    e.fmov(DReg(0), e.x0);
-    e.mov(e.x0, 0x0000001E00000014ull);  // {20, 30}
-    e.ins(VReg(0).d2[1], e.x0);
+    LoadV128Const(e, 0, V128FromU64(0x0000000A00000000ull,
+                                    0x0000001E00000014ull));
     e.ushl(VReg(d).s4, VReg(d).s4, VReg(0).s4);
 
     // OR-fold all 4 lanes into one packed value.
@@ -1584,16 +1570,12 @@ struct PACK : Sequence<PACK, I<OPCODE_PACK, V128Op, V128Op, V128Op>> {
     // Clamp: fmaxnm(src, min) then fminnm(result, max).
     // XYZ min=0x40400000+(-524287)=0x40380001, max=0x40400000+524287=0x4047FFFF
     // W   min=0x40400000+0=0x40400000, max=0x40400000+15=0x4040000F
-    e.mov(e.x0, 0x4038000140380001ull);
-    e.fmov(DReg(0), e.x0);
-    e.mov(e.x0, 0x4040000040380001ull);
-    e.ins(VReg(0).d2[1], e.x0);
+    LoadV128Const(e, 0, V128FromU64(0x4038000140380001ull,
+                                    0x4040000040380001ull));
     e.fmaxnm(VReg(d).s4, VReg(s).s4, VReg(0).s4);
 
-    e.mov(e.x0, 0x4047FFFF4047FFFFull);
-    e.fmov(DReg(0), e.x0);
-    e.mov(e.x0, 0x4040000F4047FFFFull);
-    e.ins(VReg(0).d2[1], e.x0);
+    LoadV128Const(e, 0, V128FromU64(0x4047FFFF4047FFFFull,
+                                    0x4040000F4047FFFFull));
     e.fminnm(VReg(d).s4, VReg(d).s4, VReg(0).s4);
 
     // Extract clamped values to GPRs: mask low bits from magic float encoding.
@@ -1908,18 +1890,14 @@ struct UNPACK : Sequence<UNPACK, I<OPCODE_UNPACK, V128Op, V128Op>> {
     e.dup(VReg(0).s4, VReg(s).s4[3]);
 
     // Mask per-lane bit fields: {0x3FF, 0xFFC00, 0x3FF00000, 0xC0000000}
-    e.mov(e.x0, 0x000FFC00000003FFull);
-    e.fmov(DReg(1), e.x0);
-    e.mov(e.x0, 0xC00000003FF00000ull);
-    e.ins(VReg(1).d2[1], e.x0);
+    LoadV128Const(e, 1, V128FromU64(0x000FFC00000003FFull,
+                                    0xC00000003FF00000ull));
     e.and_(VReg(0).b16, VReg(0).b16, VReg(1).b16);
 
     // Variable right-shift to align each field to bit 0.
     // Shift counts: {0, -10, -20, -30} (negative = right shift for ushl).
-    e.mov(e.x0, 0xFFFFFFF600000000ull);  // {0, -10}
-    e.fmov(DReg(1), e.x0);
-    e.mov(e.x0, 0xFFFFFFE2FFFFFFECull);  // {-20, -30}
-    e.ins(VReg(1).d2[1], e.x0);
+    LoadV128Const(e, 1, V128FromU64(0xFFFFFFF600000000ull,
+                                    0xFFFFFFE2FFFFFFECull));
     e.ushl(VReg(0).s4, VReg(0).s4, VReg(1).s4);
 
     // Sign-extend XYZ from 10-bit via shl 22 + sshr 22.
@@ -1929,10 +1907,8 @@ struct UNPACK : Sequence<UNPACK, I<OPCODE_UNPACK, V128Op, V128Op>> {
     e.sshr(VReg(0).s4, VReg(0).s4, 22);
 
     // Add magic constants: {3.0, 3.0, 3.0, 1.0}
-    e.mov(e.x0, 0x4040000040400000ull);
-    e.fmov(DReg(1), e.x0);
-    e.mov(e.x0, 0x3F80000040400000ull);
-    e.ins(VReg(1).d2[1], e.x0);
+    LoadV128Const(e, 1, V128FromU64(0x4040000040400000ull,
+                                    0x3F80000040400000ull));
     e.add(VReg(0).s4, VReg(0).s4, VReg(1).s4);
 
     // Overflow check: XYZ == 0x403FFE00 → QNaN (0x7FC00000).

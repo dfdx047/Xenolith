@@ -275,6 +275,16 @@ inline void LoadV128Const(A64Emitter& e, int vreg_idx, const vec128_t& val) {
   e.ldr(QReg(vreg_idx), e.GetV128ConstLabel(val));
 }
 
+// A 128-bit constant from its two doublewords (low lane 0 first), for
+// LoadV128Const: one literal-pool ldr or movi instead of movz/movk chains
+// through x0, fmov and ins (neon-arm.md #9).
+inline vec128_t V128FromU64(uint64_t lo, uint64_t hi) {
+  vec128_t v;
+  v.u64[0] = lo;
+  v.u64[1] = hi;
+  return v;
+}
+
 // Resolve a V128 operand to a register index, loading constants into
 // scratch_idx if needed.
 template <typename T>
