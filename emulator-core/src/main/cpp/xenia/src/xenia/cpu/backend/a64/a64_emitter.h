@@ -316,6 +316,9 @@ class A64Emitter : public Xbyak_aarch64::CodeGenerator {
     fused_addr_mask_src_reg_ = src_reg;
     fused_addr_mask_imm_ = mask;
   }
+  bool HasFusedAddressMask(int dest_reg) const {
+    return dest_reg >= 0 && fused_addr_mask_dest_reg_ == dest_reg;
+  }
   bool ConsumeFusedAddressMask(int dest_reg, int* out_src_reg,
                                uint32_t* out_mask) {
     if (dest_reg < 0 || fused_addr_mask_dest_reg_ != dest_reg) {
