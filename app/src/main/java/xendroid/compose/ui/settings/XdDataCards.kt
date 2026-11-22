@@ -80,7 +80,7 @@ fun XdDataBundleCard(beforeImport: () -> Unit, afterImport: () -> Unit) {
         Text(stringResource(R.string.bundle_note), style = XdText.note, color = Xd.colors.fg3)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             XdButton(stringResource(R.string.bundle_export), {
-                exportLauncher.launch("xendroid-settings-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".zip")
+                exportLauncher.launch(dev.dfd.x360.brand.Brand.NAME.lowercase() + "-settings-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".zip")
             }, size = XdButtonSize.SM, icon = XdIcons.upload, enabled = !busy)
             XdButton(stringResource(R.string.bundle_import), { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
                 size = XdButtonSize.SM, kind = XdButtonKind.GHOST, icon = XdIcons.download, enabled = !busy)

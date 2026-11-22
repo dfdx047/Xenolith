@@ -84,7 +84,7 @@ object AspectRatioPatchHelper {
                 appendLine("[[patch]]")
                 appendLine("    name = \"$ratioLabel Ultrawide Aspect Ratio\"")
                 appendLine("    desc = \"Overrides aspect ratio float to $ratioLabel ($floatLiteral / $hexValue).\"")
-                appendLine("    author = \"Xendroid+ Aspect Helper\"")
+                appendLine("    author = \"${dev.dfd.x360.brand.Brand.NAME} Aspect Helper\"")
                 appendLine("    is_enabled = false")
                 appendLine()
                 appendLine("    [[patch.be32]]")

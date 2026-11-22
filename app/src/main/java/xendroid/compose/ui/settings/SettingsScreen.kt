@@ -75,13 +75,16 @@ class SettingsLinks(
     val onCompare: () -> Unit = {},
     val onControllerTest: () -> Unit = {},
     val onAbout: () -> Unit = {},
+    /** dfd.x360: the Controls area and the first setup again. */
+    val onControls: (() -> Unit)? = null,
+    val onSetup: (() -> Unit)? = null,
     /** The library's name and art of a Title ID (null: not in the library). */
     val gameName: (String) -> String? = { null },
     val gameArt: (String) -> Any? = { null },
 )
 
 private object Ids {
-    const val SUMMARY = "resumo"
+    const val SUMMARY = xendroid.compose.ui.design.XD_HUB
     const val UI = "app:ui"
     const val LANGUAGE = "app:lang"
     const val DATA = "app:data"
@@ -97,6 +100,7 @@ private object Ids {
  * settings as the game sheet, now global (each says how many games use another value); and the
  * app's own options (interface, language, data and backup, updates, community, diagnostics).
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLinks = SettingsLinks(), initialSection: String? = null) {
     val context = LocalContext.current
@@ -140,7 +144,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
     val panel = remember { SettingsPanelState(SettingLevelStore.read(context)) }
     var pinned by remember { mutableStateOf(PinnedSettings.read(context)) }
     val onPinned: (List<String>) -> Unit = { pinned = it; PinnedSettings.write(context, it) }
-    var section by rememberSaveable { mutableStateOf(initialSection ?: Ids.SUMMARY) }
+    var section by rememberSaveable { mutableStateOf(initialSection?.takeIf { it != "resumo" } ?: Ids.SUMMARY) }
     var overridingOf by remember { mutableStateOf<Setting?>(null) }
     var tomlOpen by remember { mutableStateOf(false) }
 
@@ -152,36 +156,39 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
         XdSettingsPanel(editing, panel, pinned, onPinned, group = group, onToml = { tomlOpen = true },
             onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it }, onJump = jump)
     }
-    val sections = buildList {
-        add(XdSection(Ids.SUMMARY, stringResource(R.string.xd_set_summary), XdIcons.home, group = groupGeneral) {
-            // Round 2: the Summary searches every tab, the results by tab.
-            XdSearchField(panel.query, { panel.query = it }, stringResource(R.string.xd_set_search_everywhere),
-                Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(bottom = 4.dp))
-            if (panel.query.isBlank()) Summary(vm, editing, gameValues, links, onToml = { tomlOpen = true }, onSection = { section = it }, panelLevel = panel)
-            else XdSettingsPanel(editing, panel, pinned, onPinned, onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it },
-                onJump = jump, header = false)
-        })
-        for (g in SettingCatalog.groups) {
-            val changed = SettingCatalog.settings(g).count { editing.changed(it) }
-            add(XdSection("set:${g.name}", groupTitle(g), groupIcon(g), group = groupEmulation, badge = changed.takeIf { it > 0 }?.toString()) {
-                panelFor(g)
+    // dfd.x360: few sections with plain names (the core's hundreds of options under Advanced).
+    var allGroup by rememberSaveable { mutableStateOf<String?>(initialSection?.takeIf { it.startsWith("set:") }?.removePrefix("set:")) }
+    LaunchedEffect(section) { if (section.startsWith("set:")) { allGroup = section.removePrefix("set:"); section = "x360:all" } }
+    val simple = remember { SettingsPanelState(xendroid.compose.settings.SettingLevel.ESSENTIAL) }
+    val simplePage: @Composable (List<xendroid.compose.settings.SettingGroup>) -> Unit = { groups ->
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            for (g in groups) {
+                if (groups.size > 1) dev.dfd.x360.ui.XTitle(groupTitle(g))
+                XdSettingsPanel(editing, simple, pinned, onPinned, group = g, header = false, onOpenDrivers = links.onDrivers,
+                    onShowOverriding = { overridingOf = it }, onJump = jump)
+            }
+            dev.dfd.x360.ui.XRow(stringResource(R.string.x_set_more), note = stringResource(R.string.x_set_more_note), trailing = {
+                xendroid.compose.ui.design.XdSwitch(simple.level != xendroid.compose.settings.SettingLevel.ESSENTIAL, { on: Boolean ->
+                    simple.level = if (on) xendroid.compose.settings.SettingLevel.ADVANCED else xendroid.compose.settings.SettingLevel.ESSENTIAL
+                })
             })
         }
-        add(XdSection(Ids.UI, stringResource(R.string.xd_set_interface), XdIcons.monitor, group = groupApp,
-            lead = stringResource(R.string.xd_set_interface_lead)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                InputModeOption()
-                SettingLevelOption(panel.level) { panel.level = it }
-                MenuButtonsOption()
-                SessionAdviceOption()
-                UiScaleOptions()
-            }
+    }
+    val groupMain = stringResource(R.string.x_set_group_main)
+    val groupGo = stringResource(R.string.x_set_group_go)
+    val groupAdv = stringResource(R.string.x_set_group_adv)
+    val sections = buildList {
+        add(XdSection("x360:look", stringResource(R.string.x_set_look), XdIcons.spark, group = groupMain, lead = stringResource(R.string.x_set_look_note)) { dev.dfd.x360.ui.LookSettings() })
+        add(XdSection("x360:graphics", stringResource(R.string.x_set_graphics), XdIcons.monitor, lead = stringResource(R.string.x_set_graphics_note)) {
+            simplePage(listOf(xendroid.compose.settings.SettingGroup.IMAGE, xendroid.compose.settings.SettingGroup.PERFORMANCE))
         })
-        add(XdSection(Ids.LANGUAGE, stringResource(R.string.xd_set_language), XdIcons.globe) {
+        add(XdSection("x360:system", stringResource(R.string.x_set_system), XdIcons.globe, lead = stringResource(R.string.x_set_system_note)) {
+            dev.dfd.x360.ui.XTitle(stringResource(R.string.x_set_app_language))
             AppLanguageOption()
-            XdLink(stringResource(R.string.xd_set_language_console), { section = "set:${xendroid.compose.settings.SettingGroup.SYSTEM.name}" })
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 14.dp))
+            simplePage(listOf(xendroid.compose.settings.SettingGroup.SYSTEM, xendroid.compose.settings.SettingGroup.AUDIO))
         })
-        add(XdSection(Ids.DATA, stringResource(R.string.xd_set_data), XdIcons.save) {
+        add(XdSection(Ids.DATA, stringResource(R.string.xd_set_data), XdIcons.folder, lead = stringResource(R.string.x_set_data_note)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (links.onGameFolders != null && xendroid.compose.core.AllFilesAccess.isSupported) {
                     XdCard(title = stringResource(R.string.lib_menu_folders), icon = XdIcons.folder) {
@@ -193,14 +200,47 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
                 XdUserDataCard()
             }
         })
-        if (xendroid.compose.updater.updateRepository() != null) add(XdSection(Ids.UPDATES, stringResource(R.string.xd_set_updates), XdIcons.download) {
+        if (links.onControls != null) add(XdSection("go:controls", stringResource(R.string.xd_area_controls), XdIcons.gamepad, group = groupGo, lead = stringResource(R.string.x_set_controls_note), goTo = links.onControls))
+        if (links.onDrivers != null) add(XdSection("go:drivers", stringResource(R.string.xd_area_drivers), XdIcons.chip, lead = stringResource(R.string.x_set_drivers_note), goTo = links.onDrivers))
+        if (links.onSetup != null) add(XdSection("go:setup", stringResource(R.string.x_set_setup), XdIcons.wand, lead = stringResource(R.string.x_set_setup_note), goTo = links.onSetup))
+        add(XdSection("x360:all", stringResource(R.string.x_set_all), XdIcons.sliders, group = groupAdv, lead = stringResource(R.string.x_set_all_note)) {
+            // Every group as a chip, then that group's full panel (search, levels, filters).
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(bottom = 10.dp)) {
+                xendroid.compose.ui.design.XdChip(stringResource(R.string.xd_set_filter_all), allGroup == null, { allGroup = null })
+                for (g in SettingCatalog.groups) {
+                    val changed = SettingCatalog.settings(g).count { editing.changed(it) }
+                    xendroid.compose.ui.design.XdChip(groupTitle(g), allGroup == g.name, { allGroup = g.name }, count = changed.takeIf { it > 0 })
+                }
+            }
+            val g = SettingCatalog.groups.firstOrNull { it.name == allGroup }
+            androidx.compose.runtime.CompositionLocalProvider(dev.dfd.x360.ui.LocalHelpBehindButton provides false) {
+            if (g == null) {
+                XdSearchField(panel.query, { panel.query = it }, stringResource(R.string.xd_set_search_everywhere),
+                    Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(bottom = 4.dp))
+                if (panel.query.isBlank()) Summary(vm, editing, gameValues, links, onToml = { tomlOpen = true }, onSection = { section = it }, panelLevel = panel)
+                else XdSettingsPanel(editing, panel, pinned, onPinned, onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it },
+                    onJump = jump, header = false)
+            } else panelFor(g)
+            }
+        })
+        add(XdSection(Ids.UI, stringResource(R.string.xd_set_interface), XdIcons.monitor, lead = stringResource(R.string.xd_set_interface_lead)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                InputModeOption()
+                SettingLevelOption(panel.level) { panel.level = it }
+                MenuButtonsOption()
+                SessionAdviceOption()
+                UiScaleOptions()
+            }
+        })
+        if (xendroid.compose.updater.updateRepository() != null) add(XdSection(Ids.UPDATES, stringResource(R.string.xd_set_updates), XdIcons.download, lead = stringResource(R.string.x_set_updates_note)) {
             UpdatesBody()
         })
-        add(XdSection(Ids.COMMUNITY, stringResource(R.string.xd_set_community), XdIcons.share) { CommunityBody() })
-        add(XdSection(Ids.DIAGNOSTICS, stringResource(R.string.xd_set_diagnostics), XdIcons.bug) {
-            DiagnosticsBody(links, onLogLevel = { section = "set:${xendroid.compose.settings.SettingGroup.DEBUG.name}" })
+        add(XdSection(Ids.DIAGNOSTICS, stringResource(R.string.xd_set_diagnostics), XdIcons.bug, lead = stringResource(R.string.x_set_diag_note)) {
+            DiagnosticsBody(links, onLogLevel = { allGroup = xendroid.compose.settings.SettingGroup.DEBUG.name; section = "x360:all" })
         })
-        add(XdSection(Ids.ABOUT, stringResource(R.string.xd_guide_about), XdIcons.info) {
+        add(XdSection(Ids.COMMUNITY, stringResource(R.string.xd_set_community), XdIcons.share, lead = stringResource(R.string.x_set_community_note)) { CommunityBody() })
+        add(XdSection(Ids.ABOUT, stringResource(R.string.xd_guide_about), XdIcons.info, lead = stringResource(R.string.x_set_about_note)) {
             XdCard {
                 XdListRow("${stringResource(R.string.app_name)} ${xendroid.compose.BuildConfig.VERSION_NAME}", icon = XdIcons.info,
                     subtitle = xendroid.compose.core.EmulatorRuntime.gpuDeviceName ?: "", divider = false) {
@@ -209,16 +249,26 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
             }
         })
     }
+    @Suppress("UNUSED_VARIABLE") val unusedGroups = listOf(groupGeneral, groupEmulation, groupApp, groupGo)
+    // dfd.x360: the basics first, one under the other; the rest under Advanced.
+    val order = listOf("x360:graphics", "x360:look", "x360:system", "go:controls", "go:drivers", Ids.DATA,
+        "go:setup", "x360:all", Ids.UI, Ids.UPDATES, Ids.DIAGNOSTICS, Ids.COMMUNITY, Ids.ABOUT)
+    val basics = setOf("x360:graphics", "x360:look", "x360:system", "go:controls", "go:drivers", Ids.DATA)
+    val cards = sections.sortedBy { order.indexOf(it.id).let { i -> if (i < 0) 99 else i } }.map { sec ->
+        XdSection(sec.id, sec.title, sec.icon, group = if (sec.id in basics) groupMain else groupAdv, badge = sec.badge, heading = sec.heading,
+            lead = sec.lead, goTo = sec.goTo, play = sec.play, scroll = sec.scroll, content = sec.content)
+    }
 
     XdSectionedScreen(
         title = stringResource(R.string.xd_set_title),
-        sections = sections,
+        sections = cards,
         selected = section,
         onSelect = { section = it },
         area = XdArea.SETTINGS,
         subtitle = stringResource(R.string.xd_set_subtitle),
         onBack = onBack,
         headIcon = XdIcons.gear,
+        layout = xendroid.compose.ui.design.XdLayout.HUB,
     )
 
     overridingOf?.let { s -> OverridingSheet(s, gameValues, links) { overridingOf = null } }

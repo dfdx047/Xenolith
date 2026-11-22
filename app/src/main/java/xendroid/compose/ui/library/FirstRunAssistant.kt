@@ -248,14 +248,14 @@ private fun StepStrip(current: FirstRunStep, onStep: (FirstRunStep) -> Unit) {
 }
 
 @Composable
-private fun StepHead(title: String, note: String? = null) {
+internal fun StepHead(title: String, note: String? = null) {
     val c = Xd.colors
     Text(title, style = XdText.h1, color = c.fg)
     if (note != null) Text(note, style = XdText.body, color = c.fg2)
 }
 
 @Composable
-private fun PhoneStep(folderReady: Boolean) {
+internal fun PhoneStep(folderReady: Boolean) {
     val checks = remember(folderReady) {
         FirstRun.deviceChecks(EmulatorRuntime.gpuDeviceName, Build.SUPPORTED_ABIS.toList(), Build.VERSION.SDK_INT) +
             FirstRun.folderCheck(folderReady, AllFilesAccess.isSupported)
@@ -266,7 +266,7 @@ private fun PhoneStep(folderReady: Boolean) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GamesStep(folderReady: Boolean, folders: List<String>, gamesFound: Int?, scanning: Boolean, covers: List<Any>, onChooseFolder: () -> Unit,
+internal fun GamesStep(folderReady: Boolean, folders: List<String>, gamesFound: Int?, scanning: Boolean, covers: List<Any>, onChooseFolder: () -> Unit,
                       onCreateStandard: (() -> Unit)?, onChangeFolder: ((String) -> Unit)? = null, onRemoveFolder: ((String) -> Unit)? = null) {
     val c = Xd.colors
     StepHead(stringResource(R.string.fr_your_games))
@@ -321,7 +321,7 @@ private fun GamesStep(folderReady: Boolean, folders: List<String>, gamesFound: I
 }
 
 @Composable
-private fun LocaleStep() {
+internal fun LocaleStep() {
     val context = LocalContext.current
     val c = Xd.colors
     val scope = rememberCoroutineScope()
@@ -367,7 +367,7 @@ private fun LocaleStep() {
 }
 
 @Composable
-private fun ProfileStep(activeProfile: String?, onCreateProfile: ((String) -> Unit)?, onOpenProfiles: () -> Unit) {
+internal fun ProfileStep(activeProfile: String?, onCreateProfile: ((String) -> Unit)?, onOpenProfiles: () -> Unit) {
     val c = Xd.colors
     var tag by rememberSaveable { mutableStateOf("") }
     var made by rememberSaveable { mutableStateOf<String?>(null) }
@@ -408,7 +408,7 @@ private fun ProfileStep(activeProfile: String?, onCreateProfile: ((String) -> Un
 }
 
 @Composable
-private fun UseStep() {
+internal fun UseStep() {
     val context = LocalContext.current
     val c = Xd.colors
     var level by remember { mutableStateOf(SettingLevelStore.read(context)) }

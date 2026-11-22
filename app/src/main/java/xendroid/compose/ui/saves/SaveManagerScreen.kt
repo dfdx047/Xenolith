@@ -134,7 +134,7 @@ fun SaveManagerScreen(vm: SaveManagerViewModel, gameName: String, onBack: () -> 
                     XdChip(stringResource(R.string.sv_include_profile), includeProfiles, { includeProfiles = !includeProfiles },
                         icon = if (includeProfiles) XdIcons.check else XdIcons.plus)
                     XdButton(if (selectedIds.isEmpty()) stringResource(R.string.sv_export) else stringResource(R.string.xd_sv_export_n, selectedIds.size),
-                        { create.launch("xendroid-saves-${vm.titleId}.zip") }, kind = XdButtonKind.PRIMARY, size = XdButtonSize.SM, icon = XdIcons.upload,
+                        { create.launch("${dev.dfd.x360.brand.Brand.NAME.lowercase()}-saves-${vm.titleId}.zip") }, kind = XdButtonKind.PRIMARY, size = XdButtonSize.SM, icon = XdIcons.upload,
                         enabled = selectedIds.isNotEmpty() && !busy)
                     XdButton(stringResource(R.string.sv_import), { pick.launch(arrayOf("application/zip", "application/octet-stream")) },
                         kind = XdButtonKind.GHOST, size = XdButtonSize.SM, icon = XdIcons.download, enabled = !busy)

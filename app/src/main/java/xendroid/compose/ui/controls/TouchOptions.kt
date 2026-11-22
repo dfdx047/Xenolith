@@ -1,5 +1,7 @@
 package xendroid.compose.ui.controls
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,10 +46,15 @@ internal fun OptionRow(title: String, desc: String?, modifier: Modifier = Modifi
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val below = stack && maxWidth < 560.dp
         val shape = RoundedCornerShape(12.dp)
+        // dfd.x360: the explanation waits behind "?", so a page of options stays short.
+        var help by androidx.compose.runtime.saveable.rememberSaveable(title) { androidx.compose.runtime.mutableStateOf(false) }
         val text: @Composable (Modifier) -> Unit = { m ->
             Column(m) {
-                Text(title, style = XdText.label, color = c.fg)
-                if (desc != null) Text(desc, style = XdText.small, color = c.fg3, modifier = Modifier.padding(top = 2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, style = XdText.label, color = c.fg, modifier = Modifier.weight(1f, fill = false))
+                    if (!desc.isNullOrBlank()) dev.dfd.x360.ui.HelpButton(help) { help = !help }
+                }
+                dev.dfd.x360.ui.HelpText(help, desc)
             }
         }
         if (below) Column(Modifier.fillMaxWidth().clip(shape).background(c.s1).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -94,6 +101,12 @@ fun TouchOptionRows(
         OptionRow(stringResource(R.string.xd_tg_style), stringResource(R.string.xd_tg_style_desc), stack = true) {
             XdSegmented(ControlStyle.entries.map { it to stringResource(if (it == ControlStyle.MODERN) R.string.menu_opt_modern else R.string.menu_opt_classic) },
                 ControlStyle.parse(globals.style), { style -> onGlobals { it.copy(style = style.key) } })
+        }
+        // dfd.x360: the modern controls take the theme's look, or the one chosen here.
+        if (ControlStyle.parse(globals.style) == ControlStyle.MODERN) {
+            val look = dev.dfd.x360.ui.rememberLook()
+            dev.dfd.x360.ui.ControlSkinPicker(look, dev.dfd.x360.ui.lookEditor())
+            dev.dfd.x360.controls.SkinPreview(look)
         }
         val opacity = (globals.opacity * 100).roundToInt()
         OptionRow(stringResource(R.string.xd_tg_opacity), stringResource(R.string.xd_tg_opacity_desc)) {

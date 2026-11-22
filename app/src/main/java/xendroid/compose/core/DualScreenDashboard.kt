@@ -33,7 +33,7 @@ class DualScreenDashboard(
 ) : DisplayManager.DisplayListener, AutoCloseable {
 
     data class DashboardSnapshot(
-        val gameName: String = "XenDroid+",
+        val gameName: String = dev.dfd.x360.brand.Brand.NAME,
         val titleId: String? = null,
         val driverLabel: String? = null,
         val fps: Double = 0.0,

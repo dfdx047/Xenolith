@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles, Play as and a game's saves (redesign, lote 4) -->
+    <string name="xd_pf_active_is">activo: %1$s</string>
+    <string name="xd_pf_no_active">ningún perfil activo</string>
+    <string name="xd_pf_sec_list">Perfiles</string>
+    <string name="xd_pf_sec_players">Quién juega</string>
+    <string name="xd_pf_players_lead">El perfil activo es P1. Los demás jugadores inician sesión con el perfil elegido aquí.</string>
+    <string name="xd_pf_sec_trash">Papelera</string>
+    <string name="xd_pf_trash_heading">Papelera de perfiles</string>
+    <string name="xd_pf_lang_region">Idioma · región</string>
+    <string name="xd_pf_saves">Partidas guardadas</string>
+    <string name="xd_pf_no_saves">ninguna en este dispositivo</string>
+    <string name="xd_pf_make_active">Activar</string>
+    <string name="xd_pf_make_active_sub">Inicia sesión como P1 en el próximo juego</string>
+    <string name="xd_pf_edit_sub">Gamertag, avatar, idioma y región</string>
+    <string name="xd_pf_to_trash_cd">Enviar %1$s a la papelera</string>
+    <string name="xd_pf_note">Cada perfil tiene sus propias partidas guardadas. El activo inicia sesión como P1 en todos los juegos.</string>
+    <string name="xd_pf_c_note">A abre las opciones del perfil. Cada perfil tiene sus propias partidas guardadas.</string>
+    <string name="xd_pf_new_sub">Gamertag y avatar</string>
+    <string name="xd_pf_change_active">Cambiar el activo</string>
+    <string name="xd_pf_change">Cambiar</string>
+    <string name="xd_pf_choose">Elegir</string>
+    <string name="xd_pf_slot_p1_title">Quién está activo (P1)</string>
+    <string name="xd_pf_slot_p1_note">El perfil activo inicia sesión como P1. Si era de otro jugador, ese jugador se queda sin perfil.</string>
+    <string name="xd_pf_trash_empty">La papelera está vacía.</string>
+    <string name="xd_pf_trash_note">Todo queda en la papelera de este dispositivo hasta que lo elimines definitivamente, y se puede restaurar con sus partidas guardadas.</string>
+    <string name="xd_pf_form_note">De 1 a 15 letras o dígitos, empezando por una letra. El idioma y la región de este perfil se aplican en los juegos en los que inicia sesión.</string>
+    <string name="xd_pf_avatar_new">Nuevo avatar elegido</string>
+    <string name="xd_pf_saves_of">Partidas guardadas de %1$s</string>
+    <string name="xd_pf_busy">Procesando…</string>
+    <string name="xd_sv_sec_here">En este dispositivo</string>
+    <string name="xd_sv_here_title">Partidas guardadas en este dispositivo</string>
+    <string name="xd_sv_sec_sync">Sincronización</string>
+    <string name="xd_sv_unknown_profile">Un perfil que no está en este dispositivo</string>
+    <string name="xd_sv_in_trash">en la papelera</string>
+    <string name="xd_sv_last_save">último guardado %1$s</string>
+    <string name="xd_sv_show">Ver partidas</string>
+    <string name="xd_sv_hide">Cerrar</string>
+    <string name="xd_sv_choose">Elegir %1$s</string>
+    <string name="xd_sv_export_n">Exportar (%1$d)</string>
+    <string name="xd_sv_folder">Carpeta</string>
+    <string name="xd_sv_no_folder">No se eligió ninguna carpeta.</string>
+    <string name="xd_sv_last_sync">Última sincronización</string>
+    <string name="xd_sv_never">nunca</string>
+    <string name="xd_sv_change_folder">Cambiar la carpeta</string>
+    <string name="xd_sv_auto">Copia al volver a la biblioteca</string>
+    <string name="xd_sv_auto_desc">Con el juego cerrado, una copia verificada va a la carpeta.</string>
+    <string name="xd_sv_backups">Copias en la carpeta</string>
+    <string name="xd_sv_list_backups">Ver las copias</string>
+    <string name="xd_sv_restore_ellipsis">Restaurar…</string>
+    <string name="xd_sv_restore_from">¿Restaurar partidas guardadas de %1$s?</string>
+    <string name="xd_sv_folder_chosen">Carpeta elegida.</string>
+    <string name="xd_sv_kb">%1$s KB</string>
+    <string name="xd_playas_sub">%1$s · quién inicia sesión en este inicio</string>
+    <plurals name="xd_pf_count">
+        <item quantity="one">%1$d perfil</item>
+        <item quantity="other">%1$d perfiles</item>
+    </plurals>
+    <plurals name="xd_pf_games">
+        <item quantity="one">%1$d juego</item>
+        <item quantity="other">%1$d juegos</item>
+    </plurals>
+    <plurals name="xd_pf_files">
+        <item quantity="one">%1$d archivo</item>
+        <item quantity="other">%1$d archivos</item>
+    </plurals>
+    <plurals name="xd_pf_games_here">
+        <item quantity="one">%1$d juego en este dispositivo</item>
+        <item quantity="other">%1$d juegos en este dispositivo</item>
+    </plurals>
+    <plurals name="xd_sv_profiles">
+        <item quantity="one">%1$d perfil con partidas guardadas</item>
+        <item quantity="other">%1$d perfiles con partidas guardadas</item>
+    </plurals>
+    <string name="xd_sv_trashed_profile">Perfil en la papelera</string>
+</resources>

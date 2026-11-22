@@ -1,5 +1,7 @@
 package xendroid.compose.ui.game
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -112,10 +114,15 @@ private fun controllerSection(id: String): String = when {
     else -> id
 }
 
+// dfd.x360: touch mode shows cards (the hub) that open a few plain pages.
 private fun touchSection(id: String): String = when (id) {
-    "play", "launch", "quick", "compat" -> GameSections.OVERVIEW
+    "play", "launch", "quick", GameSections.OVERVIEW -> xendroid.compose.ui.design.XD_HUB
+    "compat" -> "x360:compat"
     "set" -> GameSections.SETTINGS
-    else -> id
+    "set:IMAGE", "set:PERFORMANCE" -> "x360:graphics"
+    "set:COMPAT", "set:DRIVER" -> "x360:compat"
+    "set:AUDIO", "set:INPUT" -> "x360:sound"
+    else -> if (id.startsWith("set:")) GameSections.SETTINGS else id
 }
 
 /**
@@ -196,7 +203,7 @@ fun GameScreen(
 
     var section by rememberSaveable { mutableStateOf(initialSection ?: GameSections.OVERVIEW) }
     val controller = Xd.controller
-    val shown = if (controller) controllerSection(section) else touchSection(section)
+    val shown = touchSection(section)
     val launchState = remember(game.identityKey) { LaunchFormState() }
     var launchOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -247,10 +254,18 @@ fun GameScreen(
     val subtitle = listOfNotNull(game.titleId, game.mediaId?.let { stringResource(R.string.xd_game_media, it) }, formatLabel(game.format))
         .joinToString(" · ")
     val favorite = data.favorite(game)
-    val cover: @Composable () -> Unit = { GameCover(art.model, game.name, art.smart, radius = 6.dp) }
-    val colors = rememberCoverColors(art.model)
+    // dfd.x360: the real box art and the game's background art (x360db), fetched if missing.
+    LaunchedEffect(game.identityKey) { dev.dfd.x360.meta.GameMeta.ensureArt(game) }
+    val artRev by dev.dfd.x360.meta.GameMeta.artRevision.collectAsStateWithLifecycle()
+    val coverModel = remember(artRev, art.model) { dev.dfd.x360.home.coverModelOf(game, art.model, !art.smart) }
+    val backdrop: Any = remember(artRev, art.model) { dev.dfd.x360.meta.GameMeta.background(game) ?: dev.dfd.x360.meta.GameMeta.boxart(game) ?: art.model }
+    val cover: @Composable () -> Unit = {
+        dev.dfd.x360.home.GameCoverArt(game, coverModel, dev.dfd.x360.ui.FacetShape(5.dp, 6.dp),
+            Modifier.width(48.dp).aspectRatio(0.75f), title = false)
+    }
+    val colors = rememberCoverColors(backdrop)
 
-    val sections: List<XdSection> = if (controller) {
+    val sections: List<XdSection> = if (false) {
         listOf(
             XdSection("play", stringResource(R.string.lib_play), XdIcons.play, heading = null, play = true) {
                 cards.Hero(onPlay = play)
@@ -272,24 +287,59 @@ fun GameScreen(
             XdSection("compat", stringResource(R.string.xd_game_sec_compat), XdIcons.shield) { cards.Compatibility() },
         )
     } else {
-        val groupGame = stringResource(R.string.xd_game_group_game)
-        val groupSettings = stringResource(R.string.xd_game_group_settings)
-        val groupMore = stringResource(R.string.xd_game_group_more)
-        buildList {
-            add(XdSection(GameSections.OVERVIEW, stringResource(R.string.xd_game_sec_overview), XdIcons.home, group = groupGame, heading = null) {
-                cards.Overview()
-            })
-            // Round 2: "All settings" (the overview's link) lists every group, each a tap from its tab.
-            add(XdSection(GameSections.SETTINGS, stringResource(R.string.xd_game_sec_all), XdIcons.gear, group = groupSettings,
-                badge = overrides.size.takeIf { it > 0 }?.toString()) { settingsPanel(null) })
-            for (g in SettingCatalog.groups) {
-                val own = overrides.keys.count { key -> SettingsSchema.byKey[key]?.let { SettingCatalog.meta(it).group == g } == true }
-                add(XdSection(GameSections.group(g), groupTitle(g), groupIcon(g), group = groupSettings,
-                    badge = own.takeIf { it > 0 }?.toString()) { settingsPanel(g) })
+        val groupSettings = stringResource(R.string.x_game_group_settings)
+        val groupMore = stringResource(R.string.x_game_group_game)
+        val groupAdv = stringResource(R.string.x_set_group_adv)
+        val simple = remember { SettingsPanelState(xendroid.compose.settings.SettingLevel.ESSENTIAL) }
+        // A plain page of this game's own values: the main options of [groups], more on request.
+        val simplePage: @Composable (List<xendroid.compose.settings.SettingGroup>) -> Unit = { groups ->
+            val e = gameEditing
+            if (e == null) NoSettings(settings == null)
+            else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (overrides.isNotEmpty()) dev.dfd.x360.ui.XRow(
+                    pluralStringResource(R.plurals.xd_set_changed_count, overrides.size, overrides.size),
+                    note = stringResource(R.string.x_game_own_note), icon = XdIcons.reset,
+                    trailing = { XdButton(stringResource(R.string.x_game_reset_all), resetAll, size = XdButtonSize.SM, kind = XdButtonKind.GHOST) })
+                else androidx.compose.material3.Text(stringResource(R.string.x_game_inherit_note), style = xendroid.compose.ui.design.XdText.small, color = Xd.colors.fg3)
+                for (g in groups) {
+                    if (groups.size > 1) dev.dfd.x360.ui.XTitle(groupTitle(g))
+                    XdSettingsPanel(e, simple, pinned, onPinned, group = g, gameName = game.name, header = false, onOpenDrivers = links.onDrivers)
+                }
+                dev.dfd.x360.ui.XRow(stringResource(R.string.x_set_more), note = stringResource(R.string.x_set_more_note), trailing = {
+                    xendroid.compose.ui.design.XdSwitch(simple.level != xendroid.compose.settings.SettingLevel.ESSENTIAL, { on: Boolean ->
+                        simple.level = if (on) xendroid.compose.settings.SettingLevel.ADVANCED else xendroid.compose.settings.SettingLevel.ESSENTIAL
+                    })
+                })
             }
-            add(XdSection(GameSections.PERF, stringResource(R.string.xd_game_sec_perf), XdIcons.chart, group = groupMore) { cards.Performance() })
-            add(XdSection(GameSections.CONTENT, stringResource(R.string.xd_game_sec_content), XdIcons.patch, group = groupMore) { cards.Content() })
-            add(XdSection(GameSections.DATA, stringResource(R.string.xd_game_sec_data), XdIcons.save, group = groupMore) { cards.Data() })
+        }
+        val ownIn: (List<xendroid.compose.settings.SettingGroup>) -> String? = { gs ->
+            overrides.keys.count { key -> SettingsSchema.byKey[key]?.let { SettingCatalog.meta(it).group in gs } == true }.takeIf { it > 0 }?.toString()
+        }
+        buildList {
+            add(XdSection("x360:graphics", stringResource(R.string.x_set_graphics), XdIcons.monitor, group = groupSettings,
+                lead = stringResource(R.string.x_set_graphics_note), badge = ownIn(listOf(xendroid.compose.settings.SettingGroup.IMAGE, xendroid.compose.settings.SettingGroup.PERFORMANCE))) {
+                simplePage(listOf(xendroid.compose.settings.SettingGroup.IMAGE, xendroid.compose.settings.SettingGroup.PERFORMANCE))
+            })
+            add(XdSection("x360:compat", stringResource(R.string.x_game_compat), XdIcons.shield,
+                lead = stringResource(R.string.x_game_compat_note), badge = ownIn(listOf(xendroid.compose.settings.SettingGroup.COMPAT, xendroid.compose.settings.SettingGroup.DRIVER))) {
+                xendroid.compose.ui.design.XdCard(title = stringResource(R.string.xd_game_sec_compat), icon = XdIcons.shield) { cards.Compatibility() }
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 6.dp))
+                simplePage(listOf(xendroid.compose.settings.SettingGroup.COMPAT, xendroid.compose.settings.SettingGroup.DRIVER))
+            })
+            add(XdSection("x360:sound", stringResource(R.string.x_game_sound), XdIcons.gamepad,
+                lead = stringResource(R.string.x_game_sound_note), badge = ownIn(listOf(xendroid.compose.settings.SettingGroup.AUDIO, xendroid.compose.settings.SettingGroup.INPUT))) {
+                simplePage(listOf(xendroid.compose.settings.SettingGroup.AUDIO, xendroid.compose.settings.SettingGroup.INPUT))
+            })
+            add(XdSection(GameSections.CONTENT, stringResource(R.string.x_game_content), XdIcons.patch, group = groupMore,
+                lead = stringResource(R.string.x_game_content_note), badge = patchCounts?.let { (on, total) -> "$on/$total" }) { cards.Content() })
+            add(XdSection(GameSections.PERF, stringResource(R.string.xd_game_sec_perf), XdIcons.chart,
+                lead = stringResource(R.string.x_game_perf_note)) { cards.Performance() })
+            add(XdSection(GameSections.DATA, stringResource(R.string.xd_game_sec_data), XdIcons.save,
+                lead = stringResource(R.string.x_game_data_note)) { cards.Data() })
+            add(XdSection(GameSections.SETTINGS, stringResource(R.string.x_set_all), XdIcons.sliders, group = groupAdv,
+                lead = stringResource(R.string.x_game_all_note), badge = overrides.size.takeIf { it > 0 }?.toString()) {
+                androidx.compose.runtime.CompositionLocalProvider(dev.dfd.x360.ui.LocalHelpBehindButton provides false) { settingsPanel(null) }
+            })
         }
     }
 
@@ -299,28 +349,28 @@ fun GameScreen(
             title = game.name,
             sections = sections,
             selected = shown,
-            onSelect = { id -> if (controller && id == "play" && shown == "play") play() else section = id },
+            onSelect = { id -> section = id },
             area = XdArea.GAMES,
             subtitle = subtitle,
             subtitleMono = true,
             onBack = links.onBack,
-            lead = if (controller && shown == "play") null else cover,
-            art = art.model,
+            lead = null,
+            art = backdrop,
             actions = if (controller) null else ({
                 XdIconButton(if (favorite) XdIcons.starFilled else XdIcons.star, stringResource(R.string.lib_favorites),
                     { actions.toggleFavorite(game) }, on = favorite)
                 XdIconButton(XdIcons.more, stringResource(R.string.lib_more), { moreOpen = true })
                 XdButton(stringResource(R.string.xd_game_sec_launch), { launchOpen = true }, enabled = !actions.preparing)
-                XdButton(stringResource(R.string.lib_play), play, kind = XdButtonKind.PRIMARY, icon = XdIcons.play, enabled = !actions.preparing)
             }),
             hints = if (!controller) null else listOf(
                 XdHint(if (swap) "B" else "A", stringResource(R.string.xd_hint_select)),
                 XdHint(if (swap) "A" else "B", stringResource(R.string.xd_hint_back), links.onBack),
                 XdHint("Y", stringResource(if (favorite) R.string.xd_lib_unfavorite else R.string.xd_lib_favorite)) { actions.toggleFavorite(game) },
-                XdHint("LB/RB", stringResource(R.string.xd_hint_sections)),
                 XdHint("≡", stringResource(R.string.xd_hint_menu)),
             ),
             onPad = { b -> if (b == PadButton.Y) { actions.toggleFavorite(game); true } else false },
+            layout = xendroid.compose.ui.design.XdLayout.HUB,
+            hubHeader = { cards.Hero(onPlay = play) },
         )
     }
 

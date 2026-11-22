@@ -83,6 +83,8 @@ object Routes {
     const val DRIVERS = "drivers"
     /** The Controls area (lote 3): its tools are the routes above. */
     const val CONTROLS = "controls"
+    /** dfd.x360: Xbox Live and achievements. */
+    const val LIVE = "live"
     /** Lote 6: app updates (channel, version, the offered update and its steps). */
     const val UPDATES = "updates"
     /** Game folders screen reachable from Settings and the controller Start menu (#133). */
@@ -129,6 +131,7 @@ fun AppNavHost(container: AppContainer) {
                     Unit
                 }
                 XdArea.CONTENT -> top(Routes.CONTENT)
+                XdArea.LIVE -> top(Routes.LIVE)
                 XdArea.PROFILES -> top(Routes.PROFILES)
                 XdArea.CONTROLS -> top(Routes.CONTROLS)
                 XdArea.DRIVERS -> top(Routes.DRIVERS)
@@ -152,7 +155,23 @@ fun AppNavHost(container: AppContainer) {
         val game = games.firstOrNull { titleId != null && it.titleId.equals(titleId, ignoreCase = true) } ?: games.firstOrNull { it.launchUri == path }
         game?.titleId to game?.name
     }
-    NavHost(navController = nav, startDestination = Routes.LIBRARY) {
+    // dfd.x360: short, layer-only transitions (the default is a 700 ms cross-fade of two whole
+    // screens): the new screen rises in slightly scaled, the old one fades out quickly.
+    NavHost(navController = nav, startDestination = Routes.LIBRARY,
+        enterTransition = {
+            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(230, delayMillis = 40, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) +
+                androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing), initialScale = 0.965f)
+        },
+        exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) },
+        popEnterTransition = {
+            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 30)) +
+                androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing), initialScale = 1.03f)
+        },
+        popExitTransition = {
+            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) +
+                androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(180), targetScale = 0.97f)
+        },
+    ) {
         composable(Routes.LIBRARY) { libraryEntry ->
             val vm: GameLibraryViewModel =
                 viewModel(factory = container.libraryViewModelFactory())
@@ -292,10 +311,16 @@ fun AppNavHost(container: AppContainer) {
                 onCompare = { go(Routes.BENCHMARK) },
                 onControllerTest = { go(Routes.CONTROLLER_TEST) },
                 onAbout = { go(Routes.ABOUT) },
+                onControls = { go(Routes.CONTROLS) },
+                onSetup = {
+                    assistantRequested = true
+                    nav.popBackStack(Routes.LIBRARY, inclusive = false)
+                },
                 gameName = { games.byTitle[it]?.name },
                 gameArt = { title -> games.byTitle[title]?.let { games.art(it) } },
             ))
         }
+        composable(Routes.LIVE) { dev.dfd.x360.live.LiveScreen() }
         composable(Routes.DRIVERS) { entry ->
             val vm: SettingsViewModel = viewModel(factory = container.settingsViewModelFactory())
             val games = libraryGames(nav, entry, container)

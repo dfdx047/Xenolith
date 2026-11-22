@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The panels the game asks for: a message, a text, another disc (UI redesign, lote 7). -->
+    <string name="xd_gp_waiting">está esperando tu respuesta</string>
+    <string name="xd_gp_asks_text">pide un texto</string>
+    <string name="xd_gp_asks_disc">pide otro disco</string>
+    <string name="xd_gp_paused">El juego queda en pausa hasta que elijas.</string>
+    <string name="xd_gp_choose">Elegir</string>
+    <string name="xd_kb_type">Escribir</string>
+    <string name="xd_kb_shift">Mayús</string>
+    <string name="xd_kb_space">Espacio</string>
+    <string name="xd_kb_done">Listo</string>
+    <string name="xd_kb_cancel">Cancelar</string>
+    <string name="xd_kb_delete">Borrar</string>
+    <string name="xd_kb_cursor">Cursor</string>
+    <string name="xd_kb_symbols">Símbolos</string>
+    <string name="xd_ds_cancel_note">El juego ya expulsó su disco: cancelar lo deja sin ninguno.</string>
+    <string name="xd_ds_before">%1$s · el anterior</string>
+</resources>

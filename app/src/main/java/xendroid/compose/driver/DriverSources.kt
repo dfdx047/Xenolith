@@ -16,7 +16,13 @@ import kotlinx.serialization.json.booleanOrNull
  */
 object DriverSources {
     const val DEFAULT = "K11MCH1/AdrenoToolsDrivers"
-    const val MAX = 8
+    const val MAX = 16
+
+    /** dfd.x360: the curated sources for this GPU (set by the app once the GPU is known). */
+    @Volatile var curated: () -> List<String> = { listOf(DEFAULT) }
+
+    /** dfd.x360: which release assets of a source are packages for this GPU. */
+    @Volatile var keepsAsset: (source: String, asset: String) -> Boolean = { _, _ -> true }
 
     private val OWNER = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
     private val REPO = Regex("[A-Za-z0-9._-]{1,100}")
@@ -46,7 +52,7 @@ object DriverSources {
 
     /** The saved list (one per line); the usual source when nothing was saved. */
     fun decode(saved: String?): List<String> {
-        if (saved == null) return listOf(DEFAULT)
+        if (saved == null) return curated().ifEmpty { listOf(DEFAULT) }
         return saved.lines().mapNotNull { parse(it) }.distinctBy { it.lowercase() }.take(MAX)
     }
 
@@ -85,6 +91,7 @@ object DriverReleases {
                 val assetName = asset.string("name")
                 val url = asset.string("browser_download_url")
                 if (!assetName.endsWith(".zip", ignoreCase = true) || url.isBlank()) return@mapNotNull null
+                if (!DriverSources.keepsAsset(source, assetName)) return@mapNotNull null
                 DriverInfo(
                     name = assetName,
                     version = "$name ($tag)",

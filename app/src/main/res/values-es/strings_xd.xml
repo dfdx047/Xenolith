@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI redesign (docs/ui-redesign/bc): the frame, areas and shared pieces. pt-BR in values-pt-rBR. -->
+    <string name="xd_area_games">Juegos</string>
+    <string name="xd_area_collections">Colecciones</string>
+    <string name="xd_area_content">Contenido</string>
+    <string name="xd_area_profiles">Perfiles</string>
+    <string name="xd_area_controls">Controles</string>
+    <string name="xd_area_drivers">Controladores</string>
+    <string name="xd_area_settings">Ajustes</string>
+    <string name="xd_back">Atrás</string>
+    <string name="xd_close">Cerrar</string>
+    <string name="xd_hint_select">Seleccionar</string>
+    <string name="xd_hint_back">Atrás</string>
+    <string name="xd_hint_sections">Secciones</string>
+    <string name="xd_hint_menu">Menú</string>
+    <string name="xd_guide_no_profile">Sin perfil</string>
+    <string name="xd_guide_active">Activo · P1</string>
+    <string name="xd_guide_library">Biblioteca</string>
+    <string name="xd_guide_settings">Configuración</string>
+    <string name="xd_guide_diagnostics">Diagnóstico</string>
+    <string name="xd_guide_compare">Comparar ejecuciones</string>
+    <string name="xd_guide_about">Acerca de</string>
+    <string name="xd_guide_use_touch">Usar modo táctil</string>
+    <string name="xd_undo">Deshacer</string>
+    <string name="xd_hint_page">Página</string>
+    <string name="xd_hint_jump">Saltar 5</string>
+    <!-- %1$s: the controller button that goes back, A or B. -->
+    <string name="xd_exit_again">Pulsa %1$s otra vez para salir</string>
+</resources>

@@ -1,5 +1,7 @@
 package xendroid.compose.ui.drivers
 
+import androidx.compose.foundation.layout.height
+
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +32,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -287,35 +298,48 @@ fun DriversScreen(
     LaunchedEffect(state) { state.refresh() }
     val current = values[KEY]?.raw.orEmpty()
     var section by rememberSaveable { mutableStateOf(initialSection) }
-    LaunchedEffect(section) { if (section == "drv:avail") state.loadAvailable() }
     val probeLauncher = rememberLauncherForActivityResult(DriverProbeActivity.Contract()) { state.onProbeFinished(it) }
     state.launchProbe = { path -> probeLauncher.launch(path) }
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) state.import(uri, current) }
     var removing by remember { mutableStateOf<InstalledDriverPackage?>(null) }
     val gamesWithDriver = gameValues.filterValues { KEY in it }
 
-    val sections = listOf(
-        XdSection("drv:now", stringResource(R.string.xd_drv_now), XdIcons.chip, group = stringResource(R.string.xd_drv_group_driver)) {
-            NowBody(state, current, gamesWithDriver, onGameSettings, gameName, gameArt, onSection = { section = it })
-        },
-        XdSection("drv:inst", stringResource(R.string.xd_drv_installed), XdIcons.check, badge = state.installed?.let { (it.size + 1).toString() }) {
-            InstalledBody(state, current, gamesWithDriver, onImport = { pickZip.launch(arrayOf("application/zip")) }, onRemove = { removing = it })
-        },
-        XdSection("drv:avail", stringResource(R.string.xd_drv_available), XdIcons.download,
-            badge = state.available?.count { state.installedPath(it) == null }?.takeIf { it > 0 }?.toString()) {
-            AvailableBody(state, current)
-        },
-        XdSection("drv:src", stringResource(R.string.xd_drv_sources), XdIcons.cloud, group = stringResource(R.string.xd_drv_group_advanced),
-            badge = state.sources.size.toString()) { SourcesBody(state) },
-        XdSection("drv:tu", stringResource(R.string.xd_drv_turnip), XdIcons.flask) { TurnipBody(global, values[TURNIP]?.raw ?: "sysmem") },
-    )
-    XdSectionedScreen(
+    // dfd.x360: one page. On top the drivers on the device (tap one to use it), under them the
+    // developers to download from; what few need (sources, Turnip, per-game) folds away below.
+    @Suppress("UNUSED_VARIABLE") val unused = section
+    var more by rememberSaveable { mutableStateOf(initialSection == "drv:src" || initialSection == "drv:tu") }
+    xendroid.compose.ui.design.XdSingleScreen(
         title = stringResource(R.string.xd_drv_title),
-        sections = sections, selected = section, onSelect = { section = it },
         area = XdArea.DRIVERS,
-        subtitle = state.gpu?.let { stringResource(R.string.xd_drv_subtitle, it) },
+        subtitle = state.gpu,
         onBack = onBack, headIcon = XdIcons.chip,
-    )
+    ) {
+        if (!xendroid.compose.driver.CustomDrivers.supported) XdNote(stringResource(R.string.xd_drv_unsupported), tone = NoteTone.WARN)
+        dev.dfd.x360.ui.XTitle(stringResource(R.string.x_drv_on_device), note = stringResource(R.string.x_drv_on_device_note))
+        InstalledStrip(state, current, gamesWithDriver, onImport = { pickZip.launch(arrayOf("application/zip")) }, onRemove = { removing = it })
+        EffectiveNote(state, current)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(18.dp))
+        dev.dfd.x360.ui.XTitle(stringResource(R.string.x_drv_get))
+        dev.dfd.x360.drivers.DriverDownloads(state.gpu, state.sources, current, state::installedPath, state.downloading, state.progress,
+            download = { state.download(it, current) })
+        androidx.compose.foundation.layout.Spacer(Modifier.height(18.dp))
+        dev.dfd.x360.ui.XRow(stringResource(R.string.x_drv_more), note = stringResource(R.string.x_drv_more_note), icon = XdIcons.sliders,
+            onClick = { more = !more }, trailing = {
+                androidx.compose.material3.Icon(if (more) XdIcons.chevD else XdIcons.chevR, null, Modifier.size(16.dp), tint = Xd.colors.fg3)
+            })
+        androidx.compose.animation.AnimatedVisibility(more) {
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                dev.dfd.x360.ui.XTitle(stringResource(R.string.xd_drv_games))
+                GamesWithDriver(gamesWithDriver, onGameSettings, gameName, gameArt)
+                dev.dfd.x360.ui.XTitle(stringResource(R.string.xd_drv_sources))
+                SourcesBody(state)
+                if (dev.dfd.x360.drivers.GpuFamily.of(state.gpu) == dev.dfd.x360.drivers.GpuFamily.ADRENO) {
+                    dev.dfd.x360.ui.XTitle(stringResource(R.string.xd_drv_turnip))
+                    TurnipBody(global, values[TURNIP]?.raw ?: "sysmem")
+                }
+            }
+        }
+    }
     removing?.let { pkg ->
         val users = gamesWithDriver.filterValues { it[KEY] == pkg.library.absolutePath }.keys
         XdSheet(onDismiss = { removing = null }, title = stringResource(R.string.xd_drv_remove_title, pkg.name),
@@ -582,4 +606,91 @@ private fun turnipHelp(flag: String): String? = when (flag) {
     "flushall" -> stringResource(R.string.xd_tu_flushall)
     "syncdraw" -> stringResource(R.string.xd_tu_syncdraw)
     else -> null
+}
+
+
+// ---------------------------------------------------------------- dfd.x360: the one-page drivers
+
+/** The drivers on the device side by side, the one in use lit; a tap uses one, × removes it. */
+@Composable
+private fun InstalledStrip(state: DriversState, current: String, games: Map<String, Map<String, String>>,
+                           onImport: () -> Unit, onRemove: (InstalledDriverPackage) -> Unit) {
+    val context = LocalContext.current
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        DriverTile(stringResource(R.string.drv_system), stringResource(R.string.x_drv_system_note), current.isBlank(), XdIcons.cpu,
+            onUse = { state.select("", current) }, onRemove = null)
+        state.installed?.forEach { d ->
+            val path = d.library.absolutePath
+            val usedByGames = games.values.count { it[KEY] == path }
+            DriverTile(listOfNotNull(d.name, d.version).joinToString(" "),
+                listOfNotNull(formatSize(d.bytes), usedByGames.takeIf { it > 0 }?.let { context.getString(R.string.x_drv_games_n, it) })
+                    .joinToString(" · "),
+                path == current, XdIcons.chip, onUse = { state.probeAndSelect(path, current) }, onRemove = { onRemove(d) })
+        }
+        DriverTile(stringResource(R.string.x_drv_import), stringResource(R.string.x_drv_import_note), false, XdIcons.upload,
+            onUse = onImport, onRemove = null, dashed = true, enabled = state.downloading == null)
+    }
+    if (state.downloading == "import") XdBar(0.3f)
+}
+
+@Composable
+private fun DriverTile(title: String, note: String, inUse: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector,
+                       onUse: () -> Unit, onRemove: (() -> Unit)?, dashed: Boolean = false, enabled: Boolean = true) {
+    val c = Xd.colors
+    val shape = dev.dfd.x360.ui.FacetShape(12.dp, 12.dp)
+    Box(Modifier.width(196.dp)) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 104.dp)
+                .clip(shape)
+                .background(if (inUse) c.acc.copy(alpha = 0.16f) else c.s1)
+                .border(if (inUse) 2.dp else 1.dp, if (inUse) c.acc else c.line.copy(alpha = if (dashed) 0.9f else 0.5f), shape)
+                .clickable(enabled = enabled && !inUse) { dev.dfd.x360.sound.MenuSounds.play(dev.dfd.x360.sound.Sfx.SWAP); onUse() }
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                androidx.compose.material3.Icon(if (inUse) XdIcons.check else icon, null, Modifier.size(18.dp), tint = if (inUse) c.acc else c.fg2)
+                Text(stringResource(if (inUse) R.string.x_drv_in_use else if (dashed) R.string.x_drv_add else R.string.x_drv_tap_use).uppercase(),
+                    style = XdText.eyebrow.copy(fontSize = 9.5.sp), color = if (inUse) c.acc else c.fg3, maxLines = 1)
+            }
+            Text(title, style = XdText.labelSm, color = c.fg, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(note, style = XdText.tiny, color = c.fg3, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        if (onRemove != null && !inUse) Box(
+            Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(c.s2).clickable { onRemove() }, contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(XdIcons.x, stringResource(R.string.common_remove), Modifier.size(14.dp), tint = c.fg2)
+        }
+    }
+}
+
+/** Only when it matters: the chosen driver did not load, or another one ran. */
+@Composable
+private fun EffectiveNote(state: DriversState, current: String) {
+    val last = state.lastRun ?: return
+    val note = when (xendroid.compose.driver.DriverIdentity.effective(current, last.driver, last.startedAt, state.selectedAt)) {
+        xendroid.compose.driver.DriverIdentity.Companion.Effective.CUSTOM_DID_NOT_LOAD -> stringResource(R.string.xd_drv_eff_not_loaded)
+        xendroid.compose.driver.DriverIdentity.Companion.Effective.OTHER_LIBRARY -> stringResource(R.string.xd_drv_eff_other, current.substringAfterLast('/'))
+        else -> null
+    } ?: return
+    XdNote(note, tone = NoteTone.WARN, modifier = Modifier.padding(top = 8.dp))
+}
+
+@Composable
+private fun GamesWithDriver(games: Map<String, Map<String, String>>, onGameSettings: ((String) -> Unit)?, gameName: (String) -> String?,
+                            gameArt: (String) -> Any?) {
+    val c = Xd.colors
+    val context = LocalContext.current
+    XdCard {
+        if (games.isEmpty()) Text(stringResource(R.string.xd_drv_games_none), style = XdText.note, color = c.fg3)
+        games.entries.forEachIndexed { i, (title, own) ->
+            XdListRow(gameName(title) ?: title, divider = i < games.size - 1, subtitle = driverName(context, own.getValue(KEY)),
+                lead = { Box(Modifier.width(30.dp)) { GameCover(gameArt(title) ?: xendroid.compose.core.R.drawable.app_icon, gameName(title) ?: title, true, radius = 4.dp) } }) {
+                if (onGameSettings != null && gameName(title) != null) XdButton(stringResource(R.string.xd_set_overriding_open), { onGameSettings(title) },
+                    size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
+            }
+        }
+    }
 }

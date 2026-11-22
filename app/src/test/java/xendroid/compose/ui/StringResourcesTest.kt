@@ -47,7 +47,7 @@ class StringResourcesTest {
 
     @Test fun portugueseHasEveryTextWithTheSamePlaceholders() {
         val english = strings("values")
-        val portuguese = strings("values-pt-rBR")
+        val portuguese = strings("values-pt")
         assertEquals(english.keys, portuguese.keys)
         for ((name, en) in english) {
             val pt = portuguese.getValue(name)
@@ -58,7 +58,7 @@ class StringResourcesTest {
     }
 
     @Test fun formattedTextsUsePositionalPlaceholdersAndEscapes() {
-        for (dir in listOf("values", "values-pt-rBR")) {
+        for (dir in listOf("values", "values-pt")) {
             for ((name, value) in strings(dir)) {
                 val (text, formatted) = value
                 if (!formatted) continue
@@ -75,7 +75,7 @@ class StringResourcesTest {
 
     /** aapt drops spaces at either end of a text, so a separator there silently disappears. */
     @Test fun noTextStartsOrEndsWithASpace() {
-        for (dir in listOf("values", "values-pt-rBR")) {
+        for (dir in listOf("values", "values-pt")) {
             for ((name, value) in strings(dir)) {
                 assertTrue("$dir/$name starts or ends with a space", value.first == value.first.trim())
             }
@@ -84,7 +84,7 @@ class StringResourcesTest {
 
     /** aapt folds a line break typed inside a text into a space; a new line is written \n. */
     @Test fun noTextHasARawLineBreak() {
-        for (dir in listOf("values", "values-pt-rBR")) {
+        for (dir in listOf("values", "values-pt")) {
             for ((name, value) in strings(dir)) {
                 assertTrue("$dir/$name has a raw line break (write \\n)", !value.first.contains('\n'))
             }
@@ -95,7 +95,7 @@ class StringResourcesTest {
      *  has the same placeholders, so whatever form Android picks formats the same arguments. */
     @Test fun pluralsHaveTheFormsEachLanguageNeeds() {
         val english = plurals("values")
-        val portuguese = plurals("values-pt-rBR")
+        val portuguese = plurals("values-pt")
         assertTrue("there are plurals", english.isNotEmpty())
         assertEquals(english.keys, portuguese.keys)
         for ((name, forms) in english) {
@@ -103,7 +103,7 @@ class StringResourcesTest {
             assertTrue("$name: en needs one and other", forms.keys.containsAll(listOf("one", "other")))
             assertTrue("$name: pt-BR needs one and other", pt.keys.containsAll(listOf("one", "other")))
             val expected = placeholders(forms.getValue("other"))
-            for ((dir, items) in listOf("values" to forms, "values-pt-rBR" to pt)) {
+            for ((dir, items) in listOf("values" to forms, "values-pt" to pt)) {
                 for ((quantity, text) in items) {
                     val where = "$dir/$name[$quantity]"
                     assertTrue("$where is empty", text.isNotBlank())
@@ -121,6 +121,6 @@ class StringResourcesTest {
     @Test fun theAppDeclaresTheLanguagesItShips() {
         val config = File(res, "xml/locales_config.xml").readText()
         assertTrue(config.contains("android:name=\"en\"") && config.contains("android:name=\"pt-BR\""))
-        assertTrue(File(res, "values-pt-rBR/strings.xml").isFile)
+        assertTrue(File(res, "values-pt/strings.xml").isFile)
     }
 }

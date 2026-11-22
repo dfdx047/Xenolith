@@ -83,12 +83,33 @@ class MainActivity : ComponentActivity() {
         AppLanguageStore.overrideFor(newBase)?.let { applyOverrideConfiguration(it) }
     }
 
+    /** dfd.x360: the look, the menu sounds and the curated driver sources. */
+    private fun dfdSetup() {
+        dev.dfd.x360.look.LookStore.init(this)
+        dev.dfd.x360.sound.MenuSounds.init(this)
+        dev.dfd.x360.meta.GameMeta.init(this)
+        dev.dfd.x360.sound.MenuSounds.apply(dev.dfd.x360.look.LookStore.look.value)
+        lifecycleScope.launch { dev.dfd.x360.look.LookStore.look.collect { dev.dfd.x360.sound.MenuSounds.apply(it) } }
+        xendroid.compose.driver.DriverSources.curated = {
+            dev.dfd.x360.drivers.DriverCatalog.forGpu(xendroid.compose.core.EmulatorRuntime.gpuDeviceName).map { it.key }
+        }
+        xendroid.compose.driver.DriverSources.keepsAsset = { source, asset ->
+            dev.dfd.x360.drivers.DriverCatalog.keeps(source, asset, xendroid.compose.core.EmulatorRuntime.gpuDeviceName)
+        }
+    }
+
+    override fun onStop() {
+        dev.dfd.x360.sound.MenuSounds.onStopped()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         UiScaleStore.prefs(this).unregisterOnSharedPreferenceChangeListener(uiScaleListener)
         super.onDestroy()
     }
     override fun onStart() {
         super.onStart()
+        dev.dfd.x360.sound.MenuSounds.onStarted()
         if (backupSyncJob?.isActive != true) backupSyncJob = lifecycleScope.launch {
             BackupSync.publishAutomatic(applicationContext)
         }
@@ -107,6 +128,8 @@ class MainActivity : ComponentActivity() {
     // This is the public Activity/Window callback. AndroidX annotates its internal
     // implementation class RestrictTo, but overriding the platform callback is valid.
     @SuppressLint("RestrictedApi")
+    private val DPAD_KEYS = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // #76: who has played, before any screen takes the event (the controller test does).
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
@@ -123,6 +146,21 @@ class MainActivity : ComponentActivity() {
         // A controller's Back: its B (A when swapped) turned into one, or a pad's own Back key.
         val padBack = translated.keyCode == KeyEvent.KEYCODE_BACK &&
             (code != null || event.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD))
+        // dfd.x360: the menu sounds for a controller (a screen's own sound wins).
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 || event.action == KeyEvent.ACTION_DOWN &&
+            translated.keyCode in DPAD_KEYS) {
+            val before = dev.dfd.x360.sound.MenuSounds.lastPlayed
+            val handled = if (!padBack) super.dispatchKeyEvent(translated) else null
+            val sfx = when (translated.keyCode) {
+                in DPAD_KEYS -> dev.dfd.x360.sound.Sfx.NAVIGATE
+                KeyEvent.KEYCODE_BACK -> dev.dfd.x360.sound.Sfx.BACK
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A -> dev.dfd.x360.sound.Sfx.CONFIRM
+                else -> null
+            }
+            if (sfx == dev.dfd.x360.sound.Sfx.BACK) dev.dfd.x360.sound.MenuSounds.play(sfx)
+            else if (sfx != null && handled == true) dev.dfd.x360.sound.MenuSounds.afterKey(sfx, before)
+            if (handled != null) return handled
+        }
         if (!padBack) return super.dispatchKeyEvent(translated)
         exitGuard.arm(if (event.keyCode == KeyEvent.KEYCODE_BUTTON_A) "A" else "B")
         try {
@@ -232,6 +270,7 @@ class MainActivity : ComponentActivity() {
         UiScaleStore.prefs(this).registerOnSharedPreferenceChangeListener(uiScaleListener)
 
         val container = AppContainer(applicationContext)
+        dfdSetup()
 
         enableEdgeToEdge()
 
@@ -239,11 +278,18 @@ class MainActivity : ComponentActivity() {
             // Controller mode follows a controller connecting and disconnecting (Automatic).
             val mode = inputPref.resolve(rememberControllerConnected())
             CompositionLocalProvider(LocalInputMode provides mode, LocalXdToast provides toast) {
-            xendroidTheme(scale = uiScale, mode = mode) {
+            xendroidTheme(scale = uiScale, mode = mode, backdrop = true) {
 
+                // dfd.x360: the look's opening animation over the app as it loads, once per start.
+                var introOn by androidx.compose.runtime.saveable.rememberSaveable {
+                    androidx.compose.runtime.mutableStateOf(savedInstanceState == null && frontendGame == null &&
+                        dev.dfd.x360.look.LookStore.current(this@MainActivity).intro)
+                }
                 Box(Modifier.fillMaxSize()) {
                     AppNavHost(container)
                     XdToastHost(toast, Modifier.align(Alignment.BottomCenter))
+                    if (introOn) dev.dfd.x360.brand.Intro(dev.dfd.x360.look.LocalLook.current.style,
+                        xendroid.compose.ui.design.Xd.colors) { introOn = false }
                 }
 
                 LaunchedEffect(Unit) {

@@ -18,7 +18,8 @@ import java.util.Locale
 enum class AppLanguage(val tag: String?, val autonym: String?) {
     SYSTEM(null, null),
     ENGLISH("en", "English"),
-    PORTUGUESE_BR("pt-BR", "Português (Brasil)");
+    PORTUGUESE_BR("pt-BR", "Português (Brasil)"),
+    SPANISH("es", "Español");
 
     companion object {
         /**
@@ -31,6 +32,7 @@ enum class AppLanguage(val tag: String?, val autonym: String?) {
                 when (Locale.forLanguageTag(tag).language) {
                     "en" -> ENGLISH
                     "pt" -> PORTUGUESE_BR
+                    "es" -> SPANISH
                     else -> null
                 }
             } ?: SYSTEM

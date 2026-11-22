@@ -398,13 +398,17 @@ fun XdSettingRow(
     val changed = editing.changed(s)
     val dependency = dependencyText(s, editing)
     val shape = RoundedCornerShape(14.dp)
+    // dfd.x360: plain rows for everyone: the explanation behind "?", no config keys or tags.
+    val simple = dev.dfd.x360.ui.LocalHelpBehindButton.current
+    var help by androidx.compose.runtime.saveable.rememberSaveable(s.key) { androidx.compose.runtime.mutableStateOf(false) }
+    val desc = settingDesc(s)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val narrow = maxWidth < 470.dp
         Column(
             Modifier.fillMaxWidth().clip(shape)
                 .background(if (changed) c.acc.copy(alpha = 0.08f).compositeOver(c.solid(c.s1)) else c.s1)
                 .then(if (changed) Modifier.border(1.dp, c.acc.copy(alpha = 0.22f), shape) else Modifier)
-                .padding(start = 14.dp, end = 12.dp, top = 11.dp, bottom = 11.dp)
+                .padding(start = 14.dp, end = 12.dp, top = if (simple) 8.dp else 11.dp, bottom = if (simple) 8.dp else 11.dp)
                 .alpha(if (dependency != null) 0.62f else 1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -414,21 +418,27 @@ fun XdSettingRow(
                         Text(settingTitle(s), style = XdText.label, color = c.fg)
                         if (meta.isNew) XdBadge(stringResource(R.string.xd_set_badge_new), tone = BadgeTone.NEW, modifier = Modifier.align(Alignment.CenterVertically))
                         if (meta.newOptions.isNotEmpty()) XdBadge(stringResource(R.string.xd_set_badge_new_option), tone = BadgeTone.NEW, modifier = Modifier.align(Alignment.CenterVertically))
+                        if (simple && desc.isNotBlank()) Box(Modifier.align(Alignment.CenterVertically)) { dev.dfd.x360.ui.HelpButton(help) { help = !help } }
                     }
-                    RowMeta(s, editing, changed, onShowOverriding)
+                    if (!simple) RowMeta(s, editing, changed, onShowOverriding)
+                    else if (changed && s.name != "dump_session_logs") {
+                        val label = if (editing.forGame) stringResource(R.string.xd_set_reset_global, valueLabel(s, editing.globalRaw(s)))
+                        else stringResource(R.string.xd_set_reset_default)
+                        Box(Modifier.padding(top = 4.dp)) { MetaButton(label, icon = true) { editing.reset(s) } }
+                    }
                 }
                 if (!narrow) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SettingControl(s, editing, enabled = true, onOpenDrivers = onOpenDrivers)
-                    if (onPin != null) PinButton(pinned, onPin)
+                    if (onPin != null && !simple) PinButton(pinned, onPin)
                 }
             }
             if (narrow) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SettingControl(s, editing, enabled = true, onOpenDrivers = onOpenDrivers)
-                if (onPin != null) PinButton(pinned, onPin)
+                if (onPin != null && !simple) PinButton(pinned, onPin)
             }
-            if (showDescription) {
-                val d = settingDesc(s)
-                if (d.isNotBlank()) Text(d, style = XdText.note, color = c.fg3, modifier = Modifier.padding(top = 2.dp).widthIn(max = 640.dp))
+            if (simple) dev.dfd.x360.ui.HelpText(help, desc)
+            else if (showDescription) {
+                if (desc.isNotBlank()) Text(desc, style = XdText.note, color = c.fg3, modifier = Modifier.padding(top = 2.dp).widthIn(max = 640.dp))
             }
             meta.warning?.let { XdNote(warningText(it), tone = NoteTone.WARN, modifier = Modifier.padding(top = 2.dp)) }
             if (dependency != null) XdNote(dependency, tone = NoteTone.INFO, modifier = Modifier.padding(top = 2.dp))

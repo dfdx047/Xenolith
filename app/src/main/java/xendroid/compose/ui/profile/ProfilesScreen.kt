@@ -144,7 +144,7 @@ fun ProfilesScreen(
     var menuOf by remember { mutableStateOf<ProfileEntry?>(null) }
     var savesOf by remember { mutableStateOf<ProfileEntry?>(null) }
     var slotPicking by remember { mutableStateOf<Int?>(null) }
-    var section by rememberSaveable { mutableStateOf(initialSection ?: ProfilesSections.LIST) }
+    var section by rememberSaveable { mutableStateOf(initialSection?.takeIf { it == "x360:live" } ?: ProfilesSections.LIST) }
 
     val loaded = listState as? ListState.Loaded
     val profiles = loaded?.profiles.orEmpty()
@@ -163,18 +163,26 @@ fun ProfilesScreen(
                     onSaves = { savesOf = it }, onTrash = { vm.requestDelete(it) }, onCreate = { editing = Editing.Create })
         }
     }
+    // dfd.x360: two tabs. Profiles holds the console's profiles, who plays as which player and the
+    // trash (only when something is in it); Live is achievements and friends.
     val sections = listOf(
         XdSection(ProfilesSections.LIST, stringResource(R.string.xd_pf_sec_list), XdIcons.user, badge = profiles.size.takeIf { it > 0 }?.toString()) {
+            active?.let {
+                dev.dfd.x360.profile.GamerCard(it.xuid, it.gamertag.ifBlank { it.xuid }, it.hasAvatar, statusText(it, slots))
+                androidx.compose.foundation.layout.Spacer(Modifier.size(14.dp))
+            }
             listBody()
-        },
-        XdSection(ProfilesSections.PLAYERS, stringResource(R.string.xd_pf_sec_players), XdIcons.gamepad,
-            lead = stringResource(R.string.xd_pf_players_lead)) {
+            androidx.compose.foundation.layout.Spacer(Modifier.size(20.dp))
+            dev.dfd.x360.ui.XTitle(stringResource(R.string.xd_pf_sec_players), note = stringResource(R.string.xd_pf_players_lead))
             Players(profiles, slots, onPick = { slotPicking = it }, onNobody = { vm.setPlayer(it, null) })
+            if (trash.isNotEmpty()) {
+                androidx.compose.foundation.layout.Spacer(Modifier.size(20.dp))
+                dev.dfd.x360.ui.XTitle(stringResource(R.string.xd_pf_trash_heading))
+                Trash(trash, onRestore = { vm.restore(it.id) }, onPurge = { purgeTarget = it })
+            }
         },
-        XdSection(ProfilesSections.TRASH, stringResource(R.string.xd_pf_sec_trash), XdIcons.trash, badge = trash.size.takeIf { it > 0 }?.toString(),
-            heading = stringResource(R.string.xd_pf_trash_heading)) {
-            Trash(trash, onRestore = { vm.restore(it.id) }, onPurge = { purgeTarget = it })
-        },
+        XdSection("x360:live", stringResource(R.string.x_live_tab), XdIcons.spark,
+            lead = stringResource(R.string.x_pf_live_lead)) { dev.dfd.x360.live.LiveBody() },
     )
     val count = pluralStringResource(R.plurals.xd_pf_count, profiles.size, profiles.size)
     XdSectionedScreen(
@@ -183,6 +191,7 @@ fun ProfilesScreen(
         subtitle = count + " · " + (active?.let { stringResource(R.string.xd_pf_active_is, it.gamertag.ifBlank { it.xuid }) }
             ?: stringResource(R.string.xd_pf_no_active)),
         actions = { XdButton(stringResource(R.string.pf_create), { editing = Editing.Create }, size = XdButtonSize.SM, icon = XdIcons.plus) },
+        layout = xendroid.compose.ui.design.XdLayout.TABS,
     )
 
     when (val e = editing) {

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- End-of-session suggestions (round 2) -->
+    <string name="adv_title">Cómo fue %1$s</string>
+    <string name="adv_fps">%1$d FPS (mín. %2$d)</string>
+    <string name="adv_ended">terminó con normalidad</string>
+    <string name="adv_failed">falló: %1$s</string>
+    <string name="adv_interrupted">interrumpido: %1$s</string>
+    <string name="adv_apply">Aplicar a este juego</string>
+    <string name="adv_applied">Aplicado a este juego</string>
+    <string name="adv_mute_here">No para este juego</string>
+    <string name="adv_mute_rule">No sugerir nunca esto</string>
+    <string name="adv_quiet">No hasta que se abra la app de nuevo</string>
+    <string name="adv_mute_game">Sin sugerencias para este juego</string>
+    <string name="adv_never">No mostrar nunca</string>
+    <string name="adv_settings_hint">Cuándo aparecen: Configuración → Interfaz → Sugerencias tras una sesión.</string>
+    <string name="adv_t_system_driver">Prueba el controlador del propio teléfono</string>
+    <string name="adv_r_system_driver">El juego se cerró con un fallo nativo en %1$s. El controlador del propio teléfono es más lento, pero más estable.</string>
+    <string name="adv_t_reset_game">Volver a la configuración global</string>
+    <string name="adv_r_reset_game">No abrió y tiene %1$s ajustes propios. Sin ellos usa los globales.</string>
+    <string name="adv_t_pipelines">Crear pipelines en más hilos</string>
+    <string name="adv_r_pipelines">Tirones: 99%% de los cuadros por debajo de %1$s ms, con %2$s pipelines creados. La caché de pipelines también ayuda más en las próximas sesiones.</string>
+    <string name="adv_t_scale">Escala de resolución 1x</string>
+    <string name="adv_r_scale">Una mediana de %1$s FPS para un límite de %2$s, a escala %3$s. En 1x la GPU dibuja un cuarto de los píxeles.</string>
+    <string name="adv_t_steady">30 FPS estables</string>
+    <string name="adv_r_steady">Osciló entre 30 y 60: una mediana de %1$s FPS, %2$s en el 5%% más lento de los segundos. Un límite de 30 mantiene un ritmo parejo.</string>
+    <string name="adv_t_audio">Un búfer de audio más profundo</string>
+    <string name="adv_r_audio">El %1$s%% de los bloques de audio llegaron tarde y se rellenaron (el chasquido).</string>
+    <string name="adv_t_heat">Un límite de FPS más bajo</string>
+    <string name="adv_r_heat">La batería llegó a %1$s °C. A 30 FPS el teléfono se mantiene más fresco.</string>
+    <string name="adv_option">Sugerencias tras una sesión</string>
+    <string name="adv_option_sub">Qué cambiar, según el registro y los números de la sesión, cuando haya algo que hacer.</string>
+    <string name="adv_mode_always">Siempre</string>
+    <string name="adv_mode_errors">Tras errores</string>
+    <string name="adv_mode_never">Nunca</string>
+    <string name="adv_r_heat_limit">El teléfono llegó a su límite térmico y ralentizó el juego. A 30 FPS se mantiene más fresco.</string>
+</resources>

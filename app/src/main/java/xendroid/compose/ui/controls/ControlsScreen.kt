@@ -178,10 +178,6 @@ fun ControlsScreen(
     val groupTools = stringResource(R.string.xd_ctl_group_tools)
     val pads = devices.pads
     val sections = listOf(
-        XdSection(ControlsSections.OVERVIEW, stringResource(R.string.xd_ctl_sec_overview), XdIcons.gamepad, group = groupControls,
-            heading = stringResource(R.string.xd_ctl_title)) {
-            Overview(pads, rumble, options, globals, touchShown, km, cfg?.presets?.size ?: 0, onSection = { section = it }, links)
-        },
         XdSection(ControlsSections.TOUCH, stringResource(R.string.xd_ctl_sec_touch), XdIcons.hand,
             heading = stringResource(R.string.xd_ctl_touch_title), lead = stringResource(R.string.xd_ctl_touch_lead)) {
             TouchOptionRows(globals, ::editGlobals, overlay = touchShown, onOverlay = ::setOverlay,
@@ -195,26 +191,32 @@ fun ControlsScreen(
             Spacer(Modifier.size(12.dp))
             XdButton(stringResource(R.string.xd_ctl_tile_editor), links.onEditor, kind = XdButtonKind.PRIMARY, icon = XdIcons.move)
         },
-        XdSection(ControlsSections.PADS, stringResource(R.string.xd_ctl_sec_pads), XdIcons.gamepad, badge = pads.size.takeIf { it > 0 }?.toString()) {
+        // dfd.x360: macro buttons on the touch controls.
+        XdSection("x360:macros", stringResource(R.string.x_mac_title), XdIcons.spark, lead = stringResource(R.string.x_mac_lead)) {
+            dev.dfd.x360.controls.MacrosSection()
+        },
+        XdSection(ControlsSections.PADS, stringResource(R.string.xd_ctl_sec_pads), XdIcons.gamepad, badge = pads.size.takeIf { it > 0 }?.toString(),
+            lead = stringResource(R.string.x_ctl_pads_lead)) {
             Pads(devices, rumble, options.rumble, editing, links)
         },
-        XdSection(ControlsSections.MOTION, stringResource(R.string.xd_ctl_sec_motion), XdIcons.vibrate) {
+        XdSection(ControlsSections.MOTION, stringResource(R.string.xd_ctl_sec_motion), XdIcons.vibrate, lead = stringResource(R.string.x_ctl_motion_lead)) {
             Motion(options, ::editOptions)
         },
         XdSection(ControlsSections.PHONES, stringResource(R.string.xd_ctl_sec_phones), XdIcons.phone,
-            heading = stringResource(R.string.xd_ctl_phones_title)) {
+            heading = stringResource(R.string.xd_ctl_phones_title), lead = stringResource(R.string.x_ctl_phones_lead)) {
             Phones(links)
         },
-        XdSection("go-keymap", stringResource(R.string.xd_ctl_tool_keymap), XdIcons.keyboard, group = groupTools, goTo = links.onKeymap),
-        XdSection("go-editor", stringResource(R.string.xd_ctl_tool_editor), XdIcons.move, goTo = links.onEditor),
-        XdSection("go-test", stringResource(R.string.xd_ctl_tool_test), XdIcons.gamepad, goTo = links.onTest),
-        XdSection("go-phone", stringResource(R.string.xd_ctl_tool_phone), XdIcons.phone, goTo = links.onPhone),
+        XdSection("go-keymap", stringResource(R.string.xd_ctl_tool_keymap), XdIcons.keyboard, group = groupTools, lead = stringResource(R.string.x_ctl_keymap_lead), goTo = links.onKeymap),
+        XdSection("go-editor", stringResource(R.string.xd_ctl_tool_editor), XdIcons.move, lead = stringResource(R.string.x_ctl_editor_lead), goTo = links.onEditor),
+        XdSection("go-test", stringResource(R.string.xd_ctl_tool_test), XdIcons.gamepad, lead = stringResource(R.string.x_ctl_test_lead), goTo = links.onTest),
     )
     val padsText = if (pads.isEmpty()) stringResource(R.string.xd_ctl_no_pads) else pluralStringResource(R.plurals.xd_ctl_pads, pads.size, pads.size)
     XdSectionedScreen(
         title = stringResource(R.string.xd_ctl_title), sections = sections, selected = section, onSelect = { section = it },
         area = XdArea.CONTROLS, onBack = onBack, headIcon = XdIcons.gamepad,
         subtitle = padsText + " · " + stringResource(if (touchShown) R.string.xd_ctl_touch_on else R.string.xd_ctl_touch_off),
+        // dfd.x360: one page, each part with a line on what it is for.
+        layout = xendroid.compose.ui.design.XdLayout.STACK,
     )
 }
 

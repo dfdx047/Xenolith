@@ -1,5 +1,15 @@
 package xendroid.compose.ui.design
 
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+
+import androidx.compose.ui.res.stringResource
+
+import androidx.compose.runtime.LaunchedEffect
+
+import androidx.compose.ui.focus.focusRequester
+
+import androidx.compose.ui.graphics.graphicsLayer
+
 import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.compose.animation.animateColorAsState
@@ -118,9 +128,13 @@ fun XdButton(
         XdButtonSize.MD -> XdText.button
         XdButtonSize.LG -> XdText.button.copy(fontSize = 15.sp)
     }
-    val shape = RoundedCornerShape(50)
+    // dfd.x360: the project's faceted corner, and a small press.
+    val shape = dev.dfd.x360.ui.FacetShape(if (size == XdButtonSize.SM) 8.dp else 11.dp, if (size == XdButtonSize.SM) 7.dp else 10.dp)
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.95f else 1f,
+        androidx.compose.animation.core.spring(stiffness = 900f), label = "press")
     Row(
         modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             // An accent ring would vanish on the accent fill of a primary button.
             .focusRing(shape, color = if (kind == XdButtonKind.PRIMARY) c.fg else null)
             .defaultMinSize(minHeight = height)
@@ -128,7 +142,9 @@ fun XdButton(
             .clip(shape)
             .background(bg)
             .then(if (kind == XdButtonKind.GHOST) Modifier.border(1.dp, c.line2, shape) else Modifier)
-            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button) {
+                dev.dfd.x360.sound.MenuSounds.play(dev.dfd.x360.sound.Sfx.CONFIRM); onClick()
+            }
             .alpha(if (enabled) 1f else 0.42f)
             .padding(horizontal = pad),
         horizontalArrangement = Arrangement.spacedBy(if (size == XdButtonSize.SM) 6.dp else 8.dp, Alignment.CenterHorizontally),
@@ -294,6 +310,38 @@ fun XdSearchField(
     height: Dp = 38.dp,
 ) {
     val c = Xd.colors
+    // dfd.x360: with a controller the field is a button that opens the search in a sheet. A text
+    // field in the page took the D-pad (it moves the caret) and the focus could not leave it.
+    if (c.controller) {
+        var open by remember { mutableStateOf(false) }
+        val source = remember { MutableInteractionSource() }
+        val focused by source.collectIsFocusedAsState()
+        val shape = dev.dfd.x360.ui.FacetShape(12.dp, 9.dp)
+        Row(
+            modifier.height(height).clip(shape).background(if (focused) c.acc else c.s2)
+                .clickable(source, null, role = Role.Button) { open = true }.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(XdIcons.search, null, Modifier.size(17.dp), tint = if (focused) c.onAcc else c.fg3)
+            Text(value.ifEmpty { placeholder }, style = XdText.body, color = if (focused) c.onAcc else if (value.isEmpty()) c.fg3 else c.fg,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+        if (open) XdSheet(onDismiss = { open = false }, title = placeholder, wide = true,
+            actions = { XdButton(stringResource(xendroid.compose.R.string.x_done), { open = false }, kind = XdButtonKind.PRIMARY) }) {
+            val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+            BasicTextField(
+                value = value, onValueChange = onValueChange, singleLine = true,
+                textStyle = XdText.body.copy(color = c.fg), cursorBrush = SolidColor(c.acc),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { open = false }),
+                modifier = Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(10.dp)).background(c.s2)
+                    .border(1.5.dp, c.acc, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 11.dp)
+                    .focusRequester(focus),
+            )
+            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+        }
+        return
+    }
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     Row(
@@ -316,7 +364,8 @@ fun XdSearchField(
                 textStyle = XdText.body.copy(color = c.fg),
                 cursorBrush = SolidColor(c.acc),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.controllerLeaves { value.isEmpty() },
+                // A pad held in touch mode leaves with up and down even with text in it.
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.controllerLeaves { true },
             )
         }
         if (value.isNotEmpty()) {

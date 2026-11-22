@@ -1,0 +1,13 @@
+# dfd.x360: the whole frontend compiled ahead of time on install (sideloaded APKs too, through
+# androidx.profileinstaller), so menus do not stutter while the JIT warms up.
+HSPLdev/dfd/x360/**->**(**)**
+Ldev/dfd/x360/**;
+HSPLxendroid/compose/ui/**->**(**)**
+Lxendroid/compose/ui/**;
+HSPLxendroid/compose/MainActivity;->**(**)**
+HSPLxendroid/compose/settings/**->**(**)**
+Lxendroid/compose/settings/**;
+HSPLxendroid/compose/data/**->**(**)**
+HSPLxendroid/compose/library/**->**(**)**
+HSPLcoil/**->**(**)**
+Lcoil/**;

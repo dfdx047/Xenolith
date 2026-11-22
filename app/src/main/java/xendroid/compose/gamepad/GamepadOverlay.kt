@@ -94,6 +94,9 @@ fun GamepadOverlay(
     // releaseAll() on EVERY touch and make the pad feel dead. rememberUpdatedState keeps
     // the sink current without churning the emitter.
     val latestOnKeyEvent by rememberUpdatedState(onKeyEvent)
+    // dfd.x360: the theme's look for the modern controls, read when the overlay appears.
+    val skinContext = androidx.compose.ui.platform.LocalContext.current
+    remember { dev.dfd.x360.controls.OverlaySkin.load(skinContext) }
     val emitter = remember { GamepadEmitter { code, pressed, value -> latestOnKeyEvent(code, pressed, value) } }
     // Observable (mutableStateMapOf) so the Canvas re-draws the stick knob on every move/
     // claim change -- plain maps record no snapshot read, so the knob would sit frozen.
@@ -754,14 +757,22 @@ private val LETTER_B = Color(0xFFFF6A5F)
 private val LETTER_X = Color(0xFF5DA9FF)
 private val LETTER_Y = Color(0xFFFFD447)
 
-private fun DrawScope.glassDisc(center: Offset, radius: Float, rim: Float, opacity: Float, pressed: Boolean, rimColor: Color = Color.White) {
-    drawCircle((if (pressed) GLASS_PRESSED else GLASS).copy(alpha = (if (pressed) 0.72f else 0.46f) * opacity), radius, center)
-    drawCircle(rimColor.copy(alpha = (if (pressed) 0.85f else 0.32f) * opacity), radius - rim / 2f, center, style = Stroke(rim))
+private val skin get() = dev.dfd.x360.controls.OverlaySkin.current
+
+private fun DrawScope.glassDisc(center: Offset, radius: Float, rim: Float, opacity: Float, pressed: Boolean, rimColor: Color? = null) {
+    val k = skin
+    drawCircle((if (pressed) k.bodyPressed else k.body).copy(alpha = (if (pressed) k.bodyPressedAlpha else k.bodyAlpha) * opacity), radius, center)
+    val rc = rimColor ?: k.rim
+    val ra = if (pressed) k.rimPressedAlpha else k.rimAlpha
+    if (ra > 0f) drawCircle(rc.copy(alpha = ra * opacity), radius - rim / 2f, center, style = Stroke(rim))
+    if (k.doubleRim) drawCircle(Color.White.copy(alpha = 0.14f * opacity), radius - rim * 3f, center, style = Stroke(rim * 0.6f))
+    if (pressed && ra == 0f) drawCircle(k.accent.copy(alpha = 0.9f * opacity), radius - rim, center, style = Stroke(rim * 1.6f))
 }
 
 private fun DrawScope.drawGlassButton(
     c: OnScreenControl.Button, center: Offset, radius: Float, rim: Float, opacity: Float, pressed: Boolean, cache: GamepadDrawCache,
 ) {
+    val k = skin
     val letter = when (c.id) {
         ControlId.A -> LETTER_A; ControlId.B -> LETTER_B
         ControlId.X -> LETTER_X; ControlId.Y -> LETTER_Y
@@ -769,38 +780,41 @@ private fun DrawScope.drawGlassButton(
     }
     when {
         letter != null -> {
-            glassDisc(center, radius, rim, opacity, pressed, rimColor = if (pressed) letter else Color.White)
-            drawLabel(cache, c.label, center, radius, letter.copy(alpha = 0.96f * opacity), bold = true, fill = 0.56f, tinted = true)
+            val ink = if (k.colouredLetters) letter else k.ink
+            glassDisc(center, radius, rim, opacity, pressed, rimColor = if (pressed) ink else null)
+            drawLabel(cache, c.label, center, radius, ink.copy(alpha = 0.96f * opacity), bold = true, fill = 0.56f, tinted = true)
         }
         c.id in TRIGGER_IDS || c.id in PILL_IDS -> {
             val trigger = c.id in TRIGGER_IDS
             val w = radius * (if (trigger) 4.0f else 3.1f); val h = radius * (if (trigger) 1.5f else 1.1f)
             val tl = Offset(center.x - w / 2f, center.y - h / 2f)
             val cr = CornerRadius(h / 2f, h / 2f)
-            drawRoundRect((if (pressed) GLASS_PRESSED else GLASS).copy(alpha = (if (pressed) 0.72f else 0.46f) * opacity), tl, Size(w, h), cr)
-            drawRoundRect(Color.White.copy(alpha = (if (pressed) 0.85f else 0.32f) * opacity),
+            drawRoundRect((if (pressed) k.bodyPressed else k.body).copy(alpha = (if (pressed) k.bodyPressedAlpha else k.bodyAlpha) * opacity), tl, Size(w, h), cr)
+            val ra = if (pressed) k.rimPressedAlpha else k.rimAlpha
+            if (ra > 0f) drawRoundRect(k.rim.copy(alpha = ra * opacity),
                 Offset(tl.x + rim / 2f, tl.y + rim / 2f), Size(w - rim, h - rim), cr, style = Stroke(rim))
-            drawLabel(cache, c.label, center, radius, Color.White.copy(alpha = 0.9f * opacity))
+            drawLabel(cache, c.label, center, radius, k.ink.copy(alpha = 0.9f * opacity), tinted = true)
         }
         else -> {                                           // L3/R3/Back/Start: a small disc
             val rr = radius * 0.8f
             glassDisc(center, rr, rim, opacity, pressed)
-            drawLabel(cache, c.label, center, rr, Color.White.copy(alpha = 0.88f * opacity))
+            drawLabel(cache, c.label, center, rr, k.ink.copy(alpha = 0.88f * opacity), tinted = true)
         }
     }
 }
 
 /** Four arrow pads around a hub, each lit while pressed. */
 private fun DrawScope.drawGlassDpad(center: Offset, radius: Float, rim: Float, opacity: Float, dirs: Set<Int>, cache: GamepadDrawCache) {
+    val k = skin
     val g = cache.geom(center, radius)
-    drawCircle(GLASS.copy(alpha = 0.26f * opacity), radius, center)
+    drawCircle(k.body.copy(alpha = k.bodyAlpha * 0.55f * opacity), radius, center)
     clipPath(g.clipOval) {
-        drawPath(g.cross, GLASS.copy(alpha = 0.5f * opacity))
+        drawPath(g.cross, k.body.copy(alpha = (k.bodyAlpha + 0.04f).coerceAtMost(1f) * opacity))
         for (code in dirs) {
             val clip = g.armClips.getOrNull(code) ?: continue
-            clipPath(clip) { drawPath(g.cross, Color.White.copy(alpha = 0.32f * opacity)) }
+            clipPath(clip) { drawPath(g.cross, k.accent.copy(alpha = 0.38f * opacity)) }
         }
-        drawPath(g.cross, Color.White.copy(alpha = 0.3f * opacity), style = Stroke(rim))
+        if (k.rimAlpha > 0f) drawPath(g.cross, k.rim.copy(alpha = k.rimAlpha * 0.95f * opacity), style = Stroke(rim))
     }
     // An arrow on each arm, pointing out.
     val tip = radius * 0.86f; val base = radius * 0.6f; val half = radius * 0.13f
@@ -812,14 +826,15 @@ private fun DrawScope.drawGlassDpad(center: Offset, radius: Float, rim: Float, o
             lineTo(center.x + dx * base + dy * half, center.y + dy * base - dx * half)
             close()
         }
-        drawPath(path, Color.White.copy(alpha = (if (dir in dirs) 0.95f else 0.6f) * opacity))
+        drawPath(path, (if (dir in dirs) k.accent else k.ink).copy(alpha = (if (dir in dirs) 0.95f else 0.6f) * opacity))
     }
 }
 
 /** A dark well with a ring and a domed knob that lights its rim while held. */
 private fun DrawScope.drawGlassStick(center: Offset, radius: Float, rim: Float, opacity: Float, activePos: Offset?) {
-    drawCircle(GLASS.copy(alpha = 0.34f * opacity), radius, center)
-    drawCircle(Color.White.copy(alpha = 0.22f * opacity), radius - rim / 2f, center, style = Stroke(rim))
+    val k = skin
+    drawCircle(k.body.copy(alpha = k.bodyAlpha * 0.75f * opacity), radius, center)
+    drawCircle(k.rim.copy(alpha = (k.rimAlpha * 0.7f).coerceAtLeast(0.18f) * opacity), radius - rim / 2f, center, style = Stroke(rim))
     val knob = activePos?.let { p ->
         var dx = p.x - center.x; var dy = p.y - center.y
         val len = hypot(dx, dy)
@@ -828,9 +843,11 @@ private fun DrawScope.drawGlassStick(center: Offset, radius: Float, rim: Float, 
     } ?: center
     val active = activePos != null
     val knobR = radius * 0.56f
-    drawCircle(Brush.radialGradient(listOf(Color(0xFF3A443F), GLASS), center = Offset(knob.x, knob.y - knobR * 0.35f), radius = knobR * 1.3f),
-        knobR, knob, alpha = (if (active) 0.92f else 0.78f) * opacity)
-    drawCircle(Color.White.copy(alpha = (if (active) 0.8f else 0.4f) * opacity), knobR - rim / 2f, knob, style = Stroke(rim))
+    val face = if (k.bodyAlpha == 0f) Color.Black else k.body
+    drawCircle(Brush.radialGradient(listOf(lerp(face, Color.White, 0.2f), face), center = Offset(knob.x, knob.y - knobR * 0.35f), radius = knobR * 1.3f),
+        knobR, knob, alpha = (if (active) 0.92f else if (k.bodyAlpha == 0f) 0.25f else 0.78f) * opacity)
+    drawCircle((if (active) k.accent else k.rim).copy(alpha = (if (active) 0.9f else (k.rimAlpha + 0.08f).coerceAtLeast(0.3f)) * opacity),
+        knobR - rim / 2f, knob, style = Stroke(rim))
 }
 
 private fun DrawScope.drawSelection(c: OnScreenControl, size: IntSize, density: Density) {

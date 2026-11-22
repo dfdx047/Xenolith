@@ -49,20 +49,26 @@ data class XdColors(
     /** The cover's colour behind controller-mode screens. */
     val dyn: Color,
     val controller: Boolean,
+    /** Light look (dfd.x360 themes): dark text on light surfaces; status colours get darker. */
+    val light: Boolean = false,
+    /** A second, quieter accent (the theme's metal/ivory), for decoration only. */
+    val acc2: Color = acc,
+    /** What a full screen paints behind its content: [bg], or a veil over the app's wallpaper. */
+    val screen: Color = bg,
 ) {
-    val playable = Color(0xFF7BD77D)
-    val ingame = Color(0xFFE8C55A)
-    val intro = Color(0xFFEC9B52)
-    val boots = Color(0xFFE8765C)
-    val nothing = Color(0xFFE4555C)
-    val none = Color(0xFF7D8981)
+    val playable = if (light) Color(0xFF2E8B30) else Color(0xFF7BD77D)
+    val ingame = if (light) Color(0xFF9A7400) else Color(0xFFE8C55A)
+    val intro = if (light) Color(0xFFB4560F) else Color(0xFFEC9B52)
+    val boots = if (light) Color(0xFFB23C22) else Color(0xFFE8765C)
+    val nothing = if (light) Color(0xFFC0262E) else Color(0xFFE4555C)
+    val none = if (light) Color(0xFF5E6A63) else Color(0xFF7D8981)
     /** Text of an error line; red on dark is too dim for words. */
-    val errText = Color(0xFFFF9EA2)
-    val dangerText = Color(0xFFFFB3B5)
+    val errText = if (light) Color(0xFFB3141E) else Color(0xFFFF9EA2)
+    val dangerText = if (light) Color(0xFF9E1018) else Color(0xFFFFB3B5)
     /** A setting the core already had and the app shows now ("NOVO"). */
-    val exposed = Color(0xFF80B8FF)
+    val exposed = if (light) Color(0xFF1F5FB8) else Color(0xFF80B8FF)
     /** Changed from the default (global screens). */
-    val changed = Color(0xFFC7A0FF)
+    val changed = if (light) Color(0xFF6B3BC4) else Color(0xFFC7A0FF)
     val warn get() = ingame
     val ok get() = playable
     /** Corner of a cover: square-ish in touch mode, rounder on the big controller carousel. */
@@ -90,7 +96,8 @@ data class XdColors(
     /** Controller mode takes its accent from the cover: [dyn] behind, a readable [accent] on top. */
     fun withCover(dyn: Color, accent: Color): XdColors {
         var acc = accent
-        if (acc.luminance() < 0.3f) acc = lerp(acc, Color.White, 0.45f)
+        if (!light && acc.luminance() < 0.3f) acc = lerp(acc, Color.White, 0.45f)
+        if (light) acc = accent.takeIf { it.luminance() < 0.45f } ?: lerp(accent, Color.Black, 0.45f)
         val on = if (acc.luminance() > 0.42f) Color(0xFF0B0F0D) else Color.White
         return copy(dyn = dyn, acc = acc, onAcc = on)
     }
@@ -179,10 +186,31 @@ object Xd {
         @Composable @ReadOnlyComposable get() = LocalXd.current.controller
 }
 
-private fun scheme(c: XdColors): ColorScheme {
+internal fun scheme(c: XdColors): ColorScheme {
     val s1 = c.solid(c.s1)
     val s2 = c.solid(c.s2)
     val s3 = c.solid(c.s3)
+    if (c.light) return androidx.compose.material3.lightColorScheme(
+        primary = c.acc, onPrimary = c.onAcc,
+        primaryContainer = c.acc.copy(alpha = 0.16f).compositeOver(s2), onPrimaryContainer = c.fg,
+        inversePrimary = c.acc2,
+        secondary = c.fg2, onSecondary = c.bg,
+        secondaryContainer = s3, onSecondaryContainer = c.fg,
+        tertiary = c.exposed, onTertiary = Color.White,
+        tertiaryContainer = c.exposed.copy(alpha = 0.16f).compositeOver(s2), onTertiaryContainer = c.fg,
+        background = c.bg, onBackground = c.fg,
+        surface = c.bg, onSurface = c.fg,
+        surfaceVariant = s2, onSurfaceVariant = c.fg2,
+        surfaceTint = Color.Transparent,
+        inverseSurface = c.fg, inverseOnSurface = c.bg,
+        error = c.errText, onError = Color.White,
+        errorContainer = c.nothing.copy(alpha = 0.16f).compositeOver(s2), onErrorContainer = c.dangerText,
+        outline = c.solid(c.line2), outlineVariant = c.solid(c.line),
+        scrim = Color.Black,
+        surfaceBright = s1, surfaceDim = s3,
+        surfaceContainerLowest = c.bg, surfaceContainerLow = s1, surfaceContainer = s1,
+        surfaceContainerHigh = c.sheet, surfaceContainerHighest = s3,
+    )
     return darkColorScheme(
         primary = c.acc, onPrimary = c.onAcc,
         primaryContainer = c.acc.copy(alpha = 0.2f).compositeOver(s2), onPrimaryContainer = c.fg,
@@ -206,7 +234,7 @@ private fun scheme(c: XdColors): ColorScheme {
     )
 }
 
-private val typography = Typography(
+internal val typography = Typography(
     displayLarge = TextStyle(fontFamily = XdFonts.display, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 50.sp),
     displayMedium = TextStyle(fontFamily = XdFonts.display, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 42.sp),
     displaySmall = TextStyle(fontFamily = XdFonts.display, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 36.sp),

@@ -23,9 +23,11 @@ fun xendroidTheme(
     @Suppress("UNUSED_PARAMETER") darkTheme: Boolean = true,
     scale: UiScale = UiScale.DEFAULT,
     mode: InputMode = LocalInputMode.current,
+    /** dfd.x360: the app's wallpaper behind the content (the frontend; never over a game). */
+    backdrop: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    XdTheme(mode) {
+    dev.dfd.x360.look.LookTheme(mode, backdrop) {
         if (scale == UiScale.DEFAULT) content()
         else {
             val natural = LocalNaturalDensity.current ?: LocalDensity.current

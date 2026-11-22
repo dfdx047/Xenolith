@@ -137,10 +137,17 @@ fun GameLibraryScreen(
     var missingOpen by rememberSaveable { mutableStateOf(false) }
     // L01: once, until finished or skipped; reopened from the menu or About. Not over the
     // no-Vulkan gate, which already explains why games cannot run.
-    var assistantOpen by rememberSaveable { mutableStateOf(!FirstRunStore.done(context)) }
-    var assistantStep by rememberSaveable { mutableStateOf(FirstRunStep.PHONE) }
+    // dfd.x360: the welcome flow replaces the assistant (same hooks), until finished or skipped.
+    var assistantOpen by rememberSaveable { mutableStateOf(!dev.dfd.x360.look.LookStore.current(context).welcomed) }
+    var welcomeStep by rememberSaveable { mutableStateOf(dev.dfd.x360.welcome.WelcomeStep.HELLO) }
     LaunchedEffect(assistantRequested) {
-        if (assistantRequested) { assistantStep = FirstRunStep.PHONE; assistantOpen = true; onAssistantHandled() }
+        if (assistantRequested) { welcomeStep = dev.dfd.x360.welcome.WelcomeStep.HELLO; assistantOpen = true; onAssistantHandled() }
+    }
+    // dfd.x360 (debug builds): test automation adds a games folder from the launch intent.
+    LaunchedEffect(Unit) {
+        if (xendroid.compose.BuildConfig.DEBUG) (context as? Activity)?.intent?.getStringExtra("x360_add_folder")?.let {
+            viewModel.onRealPathFolderPicked(it)
+        }
     }
     // Lote 6: a missing game's file chosen in the browser: its folder joins the game folders.
     var findingFile by remember { mutableStateOf<xendroid.compose.data.MissingTitle?>(null) }
@@ -263,41 +270,40 @@ fun GameLibraryScreen(
         return
     }
 
-    // The assistant (state above): the folder browser replaces it for a while, and it comes back on the same step.
+    // The welcome flow (state above): the folder browser replaces it for a while, and it comes back on the same step.
     if (assistantOpen && state != LibraryUiState.NoVulkan) {
         LaunchedEffect(Unit) { viewModel.loadFolders() }
         val found = (state as? LibraryUiState.Loaded)?.games
-        FirstRunAssistant(
-            folderReady = state is LibraryUiState.Loaded,
-            onChooseFolder = startRealPathMode,
-            onCreateStandard = createStandard,
-            onChangeFolder = { folder ->
-                if (AllFilesAccess.isGranted()) changingFolder = folder
-                else AllFilesAccess.requestAccess(context)
-            },
-            onRemoveFolder = { folder ->
-                val before = folders
-                viewModel.removeFolder(folder)
-                toast.show(
-                    context.getString(R.string.xd_fd_removed, StoragePaths.display(folder, storageRoots)),
-                    context.getString(R.string.xd_undo),
-                ) { viewModel.restoreFolders(before) }
-            },
-            onOpenProfiles = onOpenProfiles,
-            onClose = {
-                FirstRunStore.markDone(context)
-                assistantOpen = false
-                toast.show(context.getString(R.string.xd_fr_done))
-            },
-            folders = folders,
-            gamesFound = found?.size,
-            scanning = state == LibraryUiState.Loading || scanProgress != null,
-            covers = remember(found) { found.orEmpty().take(10).map { viewModel.iconFileOrFallback(it) } },
-            activeProfile = activeProfile,
-            onCreateProfile = onCreateProfile,
-            step = assistantStep,
-            onStep = { assistantStep = it },
+        dev.dfd.x360.welcome.WelcomeFlow(
+            hooks = dev.dfd.x360.welcome.WelcomeHooks(
+                folderReady = state is LibraryUiState.Loaded,
+                folders = folders,
+                gamesFound = found?.size,
+                scanning = state == LibraryUiState.Loading || scanProgress != null,
+                covers = remember(found) { found.orEmpty().take(10).map { viewModel.iconFileOrFallback(it) } },
+                onChooseFolder = startRealPathMode,
+                onCreateStandard = createStandard,
+                onChangeFolder = { folder ->
+                    if (AllFilesAccess.isGranted()) changingFolder = folder
+                    else AllFilesAccess.requestAccess(context)
+                },
+                onRemoveFolder = { folder ->
+                    val before = folders
+                    viewModel.removeFolder(folder)
+                    toast.show(
+                        context.getString(R.string.xd_fd_removed, StoragePaths.display(folder, storageRoots)),
+                        context.getString(R.string.xd_undo),
+                    ) { viewModel.restoreFolders(before) }
+                },
+                activeProfile = activeProfile,
+                onCreateProfile = onCreateProfile,
+                onOpenProfiles = onOpenProfiles,
+            ),
+            step = welcomeStep,
+            onStep = { welcomeStep = it },
+            onFinish = { assistantOpen = false },
         )
+        return
     }
 
     val loaded = state as? LibraryUiState.Loaded
@@ -327,42 +333,22 @@ fun GameLibraryScreen(
                 d.patchesTotal?.let { total -> context.getString(R.string.xd_of, d.patchesEnabled ?: 0, total) }
             }
         }
-        if (Xd.controller) {
-            val tab = LibraryFilter.parse(tabKey ?: if (activity.isEmpty()) "all" else "recent")
-            val shown = data.shown(tab, "")
-            val focused = shown.firstOrNull { it.stableId == selectedId } ?: shown.firstOrNull()
-            LaunchedEffect(focused?.identityKey) { focused?.let { viewModel.loadDetails(it) } }
-            LibraryController(
-                data, tab, { tabKey = it.key }, focused?.stableId, { selectedId = it }, art, lastFps, patchesOf,
-                onPlay = actions::play, onOpen = { onOpenGame(it, null) }, onFavorite = actions::toggleFavorite,
-                gamertag = activeProfile, preparing = actions.preparing, onMenu = { menuOpen = true },
-            )
-        } else {
-            val defaultFilter = if (collectionsArea) collections.firstOrNull()?.let { LibraryFilter.Collection(it.name) } ?: LibraryFilter.All else LibraryFilter.All
-            val filter = filterKey?.let(LibraryFilter::parse) ?: defaultFilter
-            val shown = data.shown(filter, query)
-            val selected = shown.firstOrNull { it.stableId == selectedId } ?: shown.firstOrNull()
-            LaunchedEffect(selected?.identityKey) { selected?.let { viewModel.loadDetails(it) } }
-            PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = { viewModel.refresh() }, modifier = Modifier.fillMaxSize()) {
-                LibraryTouch(
-                    data, filter, { filterKey = it.key }, query, { query = it }, density,
-                    { density = it; CoverDensityStore.write(context, it) }, viewModel::setSort,
-                    selected, { selectedId = it.stableId }, art, onOpen = { onOpenGame(it, null) }, onFavorite = actions::toggleFavorite,
-                    onMenu = { menuOpen = true }, gridState = gridState,
-                    notices = { LibraryNotices(loaded, missing, viewModel, openFolders) { missingOpen = true } },
-                    detail = { game ->
-                        LibraryDetailPanel(
-                            game, data, art(game), lastSession(game), patchesOf(game), activeProfile,
-                            onPlay = { actions.play(game) }, onOpen = { onOpenGame(game, null) },
-                            onFavorite = { actions.toggleFavorite(game) }, onAllSettings = { onOpenGame(game, "settings") },
-                            preparing = actions.preparing,
-                            quickSettings = game.titleId?.let { id -> gameSettings?.let { factory -> { PanelQuickSettings(factory(id), pinned) } } },
-                        )
-                    },
-                    area = if (filter is LibraryFilter.Collection) XdArea.COLLECTIONS else XdArea.GAMES,
-                )
-            }
-        }
+        // dfd.x360: the home (showcase, list or grid) for touch and controller alike.
+        dev.dfd.x360.home.HomeScreen(dev.dfd.x360.home.HomeHooks(
+            data = data,
+            libraryArt = { game -> viewModel.iconFileOrFallback(game) to viewModel.hasCustomCover(game) },
+            details = details,
+            loadDetails = { viewModel.loadDetails(it) },
+            gamertag = activeProfile,
+            onPlay = { actions.play(it) },
+            onOpen = { onOpenGame(it, null) },
+            onFavorite = { actions.toggleFavorite(it) },
+            onMenu = { menuOpen = true },
+            onRefresh = { viewModel.refresh() },
+            preparing = actions.preparing,
+            notices = { LibraryNotices(loaded, missing, viewModel, openFolders) { missingOpen = true } },
+        ))
+        @Suppress("UNUSED_EXPRESSION") listOf(art, lastSession, patchesOf, gridState, density, pinned, isRefreshing, query, filterKey, tabKey, selectedId, collectionsArea)
     }
 
     if (menuOpen) LibraryMenu(
@@ -437,7 +423,7 @@ private fun LibraryEmpty(
     // The library's own menu (folders, assistant, updates) stays at hand while it is empty.
     XdSingleScreen(title = stringResource(R.string.lib_title), area = XdArea.GAMES, headIcon = XdIcons.grid, scroll = false,
         actions = { xendroid.compose.ui.design.XdIconButton(XdIcons.more, stringResource(R.string.lib_more), onMenu) }) {
-        Box(Modifier.fillMaxSize().background(c.bg), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(c.screen), contentAlignment = Alignment.Center) {
             Column(Modifier.widthIn(max = 520.dp).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 val setFolder = stringResource(if (allFilesGranted) R.string.lib_set_folder else R.string.lib_grant_access)

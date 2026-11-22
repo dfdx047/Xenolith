@@ -1,5 +1,7 @@
 package xendroid.compose.ui.game
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -113,8 +115,12 @@ class GameCards(
         val played = data.played(game)
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(top = 4.dp)) {
-            Box(Modifier.width(150.dp)) {
-                GameCover(art.model, game.name, art.smart, favorite = data.favorite(game), discLabel = discBadge(game), radius = 12.dp)
+            // dfd.x360: the real box art (x360db) as on the home screen.
+            val rev by dev.dfd.x360.meta.GameMeta.artRevision.collectAsState()
+            val model = remember(rev, art.model) { dev.dfd.x360.home.coverModelOf(game, art.model, !art.smart) }
+            Box(Modifier.width(132.dp)) {
+                dev.dfd.x360.home.GameCoverArt(game, model, dev.dfd.x360.ui.FacetShape(12.dp, 14.dp),
+                    Modifier.fillMaxWidth().aspectRatio(0.75f))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 XdEyebrow(listOfNotNull(formatLabel(game.format), game.titleId).joinToString(" · "))

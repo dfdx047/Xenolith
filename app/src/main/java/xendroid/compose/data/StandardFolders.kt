@@ -13,7 +13,7 @@ object StandardFolders {
     }
 
     fun under(root: File, gamesName: String): Made {
-        val base = File(root, "XenDroid")
+        val base = File(root, dev.dfd.x360.brand.Brand.NAME)
         return Made(File(base, gamesName), File(base, "TU"), File(base, "DLC"))
     }
 

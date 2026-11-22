@@ -167,8 +167,8 @@
     <string name="menu_shading_rate_full">Every pixel</string>
     <string name="menu_shading_rate_note">Above 1 pixel, textures and lighting get coarser inside shapes; edges stay sharp</string>
     <string name="menu_t_screenshot">Screenshot</string>
-    <string name="menu_screenshot_note">The game\'s picture, without the menu or the HUD, saved to Pictures/Xendroid+</string>
-    <string name="host_screenshot_saved">Screenshot saved to Pictures/Xendroid+</string>
+    <string name="menu_screenshot_note">The game\'s picture, without the menu or the HUD, saved to Pictures/Xenolith</string>
+    <string name="host_screenshot_saved">Screenshot saved to Pictures/Xenolith</string>
     <string name="host_screenshot_failed">Couldn\'t save the screenshot</string>
     <string name="menu_t_capture_frame">Capture frame</string>
     <string name="menu_capture_frame_note">The next frame\'s GPU commands, to the traces folder, for a bug report (diagnostic build)</string>
