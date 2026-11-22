@@ -30,11 +30,9 @@
     <string name="xd_set_src_global_changed">Global (alterado)</string>
     <string name="xd_set_src_default">Padrão</string>
     <string name="xd_set_src_changed">Alterado</string>
-    <string name="xd_set_src_app">App</string>
     <string name="xd_set_live">Ao vivo</string>
     <string name="xd_set_next_launch">Próxima abertura</string>
     <string name="xd_set_action">Ação</string>
-    <string name="xd_set_live_note">Também muda com o jogo aberto, pelo menu do jogo</string>
     <string name="xd_set_reset_default">Voltar ao padrão</string>
     <string name="xd_set_reset_global">Voltar ao global: %1$s</string>
     <string name="xd_set_badge_new">NOVO</string>
@@ -56,7 +54,6 @@
     <string name="xd_set_c_live_global">Ao vivo · global</string>
     <string name="xd_set_c_live">%1$s · ao vivo</string>
     <string name="xd_set_export">Exportar</string>
-    <string name="xd_set_choose_driver">Escolher…</string>
     <string name="xd_set_value_none">(nenhum)</string>
     <string name="xd_group_image">Imagem</string>
     <string name="xd_group_performance">Desempenho</string>

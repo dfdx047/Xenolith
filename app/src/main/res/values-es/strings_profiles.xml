@@ -6,7 +6,6 @@
     <string name="xd_pf_sec_list">Perfiles</string>
     <string name="xd_pf_sec_players">Quién juega</string>
     <string name="xd_pf_players_lead">El perfil activo es P1. Los demás jugadores inician sesión con el perfil elegido aquí.</string>
-    <string name="xd_pf_sec_trash">Papelera</string>
     <string name="xd_pf_trash_heading">Papelera de perfiles</string>
     <string name="xd_pf_lang_region">Idioma · región</string>
     <string name="xd_pf_saves">Partidas guardadas</string>
@@ -26,9 +25,7 @@
     <string name="xd_pf_trash_empty">La papelera está vacía.</string>
     <string name="xd_pf_trash_note">Todo queda en la papelera de este dispositivo hasta que lo elimines definitivamente, y se puede restaurar con sus partidas guardadas.</string>
     <string name="xd_pf_form_note">De 1 a 15 letras o dígitos, empezando por una letra. El idioma y la región de este perfil se aplican en los juegos en los que inicia sesión.</string>
-    <string name="xd_pf_avatar_new">Nuevo avatar elegido</string>
     <string name="xd_pf_saves_of">Partidas guardadas de %1$s</string>
-    <string name="xd_pf_busy">Procesando…</string>
     <string name="xd_sv_sec_here">En este dispositivo</string>
     <string name="xd_sv_here_title">Partidas guardadas en este dispositivo</string>
     <string name="xd_sv_sec_sync">Sincronización</string>
@@ -51,8 +48,6 @@
     <string name="xd_sv_restore_ellipsis">Restaurar…</string>
     <string name="xd_sv_restore_from">¿Restaurar partidas guardadas de %1$s?</string>
     <string name="xd_sv_folder_chosen">Carpeta elegida.</string>
-    <string name="xd_sv_kb">%1$s KB</string>
-    <string name="xd_playas_sub">%1$s · quién inicia sesión en este inicio</string>
     <plurals name="xd_pf_count">
         <item quantity="one">%1$d perfil</item>
         <item quantity="other">%1$d perfiles</item>

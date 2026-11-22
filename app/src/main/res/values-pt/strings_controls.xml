@@ -8,9 +8,7 @@
     <string name="xd_ctl_no_pads">nenhum controle conectado</string>
     <string name="xd_ctl_touch_on">toque ligado</string>
     <string name="xd_ctl_touch_off">toque desligado</string>
-    <string name="xd_ctl_group_controls">Controles</string>
     <string name="xd_ctl_group_tools">Ferramentas</string>
-    <string name="xd_ctl_sec_overview">Visão geral</string>
     <string name="xd_ctl_sec_touch">Na tela (toque)</string>
     <string name="xd_ctl_touch_title">Controles de toque</string>
     <string name="xd_ctl_touch_lead">Valem para o controle inteiro em todos os jogos; posição e tamanho de cada botão ficam no editor.</string>
@@ -21,7 +19,6 @@
     <string name="xd_ctl_tool_keymap">Mapeamento</string>
     <string name="xd_ctl_tool_editor">Editor de toque</string>
     <string name="xd_ctl_tool_test">Testar controles</string>
-    <string name="xd_ctl_tool_phone">Celular como controle</string>
     <string name="xd_ctl_who">Quem joga agora</string>
     <string name="xd_ctl_who_order">na ordem do primeiro botão apertado</string>
     <string name="xd_ctl_slot_touch">Controles de toque</string>
@@ -69,7 +66,6 @@
     <string name="xd_lp_save_current">Salvar o atual</string>
     <string name="xd_lp_import">Importar…</string>
     <string name="xd_lp_delete">Apagar %1$s</string>
-    <string name="xd_pad_no_slot">sem jogador livre</string>
     <string name="xd_pad_id">Identificação</string>
     <string name="xd_pad_gyro">Giroscópio</string>
     <string name="xd_pad_gyro_yes">Tem</string>
@@ -138,10 +134,6 @@
     <string name="xd_te_hint_pick">Escolher</string>
     <string name="xd_te_hint_settings">Ajustes dele</string>
     <string name="xd_te_hint_tools">Ferramentas</string>
-    <string name="xd_te_smaller">Menor</string>
-    <string name="xd_te_larger">Maior</string>
-    <string name="xd_te_less_dz">Menos zona morta</string>
-    <string name="xd_te_more_dz">Mais zona morta</string>
     <string name="xd_te_only_game">Só %1$s</string>
     <string name="xd_te_ctl_dpad">Direcional</string>
     <string name="xd_te_ctl_back">Back</string>

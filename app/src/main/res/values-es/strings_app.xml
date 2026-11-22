@@ -18,10 +18,6 @@
     <string name="xd_app_ui_size">Tamaño de la interfaz</string>
     <string name="xd_app_text_size">Tamaño del texto</string>
     <string name="xd_set_subtitle">Para todos los juegos; cada juego puede cambiarlos en su propia ficha</string>
-    <string name="xd_set_group_general">General</string>
-    <string name="xd_set_group_emulation">Emulación</string>
-    <string name="xd_set_group_app">App</string>
-    <string name="xd_set_summary">Resumen</string>
     <string name="xd_set_summary_changed">Fuera del valor predeterminado en todos los juegos</string>
     <string name="xd_set_summary_all_default">Todo en su valor predeterminado.</string>
     <string name="xd_set_summary_value">%1$s · predet. %2$s</string>
@@ -30,8 +26,6 @@
     <string name="xd_set_summary_no_games">Ningún juego cambia un ajuste propio.</string>
     <string name="xd_set_interface">Interfaz</string>
     <string name="xd_set_interface_lead">Para toda la app, no para los juegos.</string>
-    <string name="xd_set_language">Idioma</string>
-    <string name="xd_set_language_console">El idioma y el país que ven los juegos están en Consola y sistema</string>
     <string name="xd_set_data">Datos y copia de seguridad</string>
     <string name="xd_set_updates">Actualizaciones</string>
     <string name="xd_set_community">Comunidad</string>
@@ -64,33 +58,10 @@
     <string name="xd_set_log_level">Nivel y filtro del registro</string>
     <string name="xd_set_log_level_sub">En Depuración</string>
     <string name="xd_drv_title">Controladores de GPU</string>
-    <string name="xd_drv_subtitle">%1$s · lo que carga cada juego</string>
-    <string name="xd_drv_group_driver">Controlador</string>
-    <string name="xd_drv_group_advanced">Avanzado</string>
-    <string name="xd_drv_now">En uso</string>
-    <string name="xd_drv_installed">Instalados</string>
-    <string name="xd_drv_available">Para descargar</string>
     <string name="xd_drv_sources">Fuentes</string>
     <string name="xd_drv_turnip">Opciones de Turnip</string>
-    <string name="xd_drv_chosen_all">Elegido para todos los juegos</string>
-    <string name="xd_drv_chosen_at">Elegido el</string>
-    <string name="xd_drv_badge_system">del sistema</string>
-    <string name="xd_drv_badge_checked">archivos verificados</string>
-    <string name="xd_drv_badge_missing">no instalado</string>
-    <string name="xd_drv_badge_sha">SHA-256 publicado</string>
-    <string name="xd_drv_badge_games">juegos lo usan</string>
-    <string name="xd_drv_back_to">Volver al anterior: %1$s</string>
-    <string name="xd_drv_use_system">Usar el controlador del sistema</string>
-    <string name="xd_drv_suggestion">Sugerencia para esta GPU</string>
-    <string name="xd_drv_suggestion_note">Revisa lo que ofrecen las fuentes para ver en los nombres de archivo el controlador sugerido para esta familia de GPU.</string>
-    <string name="xd_drv_look">Ver las descargas</string>
     <string name="xd_drv_games">Juegos con controlador propio</string>
     <string name="xd_drv_games_none">Ninguno: todos los juegos usan el controlador de arriba.</string>
-    <string name="xd_drv_in_use">En uso</string>
-    <string name="xd_drv_system_always">Siempre disponible</string>
-    <string name="xd_drv_installed_note">El cambio se aplica la próxima vez que se inicie un juego. Los binarios instalados se quedan, así que volver nunca descarga de nuevo.</string>
-    <string name="xd_drv_refresh">Actualizar la lista</string>
-    <string name="xd_drv_available_note">Cada descarga se verifica: una biblioteca Vulkan arm64, y el SHA-256 cuando la versión publica uno.</string>
     <string name="xd_drv_source_usual">La fuente habitual</string>
     <string name="xd_drv_source_yours">Agregada por ti</string>
     <string name="xd_drv_turnip_note">Opciones pasadas al controlador Turnip (TU_DEBUG) cuando se inicie el próximo juego. Los controladores propietarios las ignoran. Valen para todos los juegos; un juego puede tener las suyas en su ficha.</string>
@@ -116,18 +87,10 @@
         <item quantity="one">%1$d juego lo usa y volvería al controlador global: %2$s</item>
         <item quantity="other">%1$d juegos lo usan y volverían al controlador global: %2$s</item>
     </plurals>
-    <plurals name="xd_drv_from_sources">
-        <item quantity="one">De %1$d fuente: %2$s</item>
-        <item quantity="other">De %1$d fuentes: %2$s</item>
-    </plurals>
     <string name="xd_drv_unsupported">Este teléfono no carga controladores personalizados (necesitan una GPU Adreno, Mali o Xclipse): todos los juegos usan el controlador del sistema.</string>
     <string name="xd_set_title">Configuración</string>
-    <string name="xd_drv_eff_not_yet">Ningún juego se ha ejecutado aún con esta opción (el último usó %1$s).</string>
     <string name="xd_drv_eff_not_loaded">El controlador elegido no cargó en la última sesión (faltante o rechazado): se usó el del sistema.</string>
     <string name="xd_drv_eff_other">La última sesión usó otra biblioteca distinta de la elegida ahora (%1$s).</string>
-    <string name="xd_drv_eff_custom_then">La última sesión usó un controlador personalizado elegido en ese momento.</string>
-    <string name="xd_drv_eff_ran">La última sesión usó el controlador elegido.</string>
     <string name="drv_probe_passed">%1$s verificado (Vulkan %2$s)</string>
     <string name="drv_probe_failed">Controlador rechazado por la prueba de Vulkan: %1$s</string>
-    <string name="drv_suggested_gpu">Sugerido para %1$s</string>
 </resources>

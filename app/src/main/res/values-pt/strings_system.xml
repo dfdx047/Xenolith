@@ -13,7 +13,6 @@
     <string name="xd_fr_another">Criar outro</string>
     <string name="xd_fr_continue">Continuar</string>
     <string name="xd_fr_start">Começar</string>
-    <string name="xd_fr_done">Pronto. O assistente fica no menu da biblioteca.</string>
     <string name="xd_fr_driver_note">O driver Vulkan do próprio telefone basta para começar. Um pacote Turnip pode ser instalado depois em Drivers, e trocado de volta quando quiser.</string>
     <string name="xd_fd_summary">%1$s em %2$s</string>
     <string name="xd_fd_scanning">Procurando…</string>
@@ -51,13 +50,11 @@
     <string name="xd_up_try_again">Tentar de novo</string>
     <string name="xd_up_not_offered">Esta versão não será oferecida de novo.</string>
     <string name="xd_up_no_feed">Esta versão não tem canal de atualização: as atualizações vêm de onde você a instalou.</string>
-    <string name="xd_up_off">desligado</string>
     <string name="xd_up_cancel">Cancelar</string>
     <string name="xd_up_allow">Abrir a permissão</string>
     <string name="xd_ab_k_device">Aparelho</string>
     <string name="xd_ab_k_soc">SoC</string>
     <string name="xd_ab_k_gpu">GPU</string>
-    <string name="xd_ab_k_core">Relato do núcleo</string>
     <string name="xd_ab_k_android">Android</string>
     <string name="xd_ab_v_android">%1$s (API %2$d)</string>
     <string name="xd_ab_k_memory">Memória</string>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Redesign da UI (docs/ui-redesign/bc): moldura, áreas e peças comuns. -->
-    <string name="xd_area_games">Jogos</string>
     <string name="xd_area_collections">Coleções</string>
     <string name="xd_area_content">Conteúdo</string>
     <string name="xd_area_profiles">Perfis</string>
@@ -24,7 +23,6 @@
     <string name="xd_guide_use_touch">Usar o modo toque</string>
     <string name="xd_undo">Desfazer</string>
     <string name="xd_hint_page">Página</string>
-    <string name="xd_hint_jump">Pular 5</string>
     <!-- %1$s: o botão do controle que volta, A ou B. -->
     <string name="xd_exit_again">Aperte %1$s de novo para sair</string>
 </resources>

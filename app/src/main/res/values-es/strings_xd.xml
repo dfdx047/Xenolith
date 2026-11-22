@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- UI redesign (docs/ui-redesign/bc): the frame, areas and shared pieces. pt-BR in values-pt-rBR. -->
-    <string name="xd_area_games">Juegos</string>
     <string name="xd_area_collections">Colecciones</string>
     <string name="xd_area_content">Contenido</string>
     <string name="xd_area_profiles">Perfiles</string>
@@ -24,7 +23,6 @@
     <string name="xd_guide_use_touch">Usar modo táctil</string>
     <string name="xd_undo">Deshacer</string>
     <string name="xd_hint_page">Página</string>
-    <string name="xd_hint_jump">Saltar 5</string>
     <!-- %1$s: the controller button that goes back, A or B. -->
     <string name="xd_exit_again">Pulsa %1$s otra vez para salir</string>
 </resources>

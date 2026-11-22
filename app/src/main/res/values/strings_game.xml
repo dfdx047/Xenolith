@@ -39,21 +39,15 @@
     <string name="xd_hud_per_second">%1$s/s</string>
     <string name="xd_hud_charging">charging</string>
     <string name="xd_hud_full_in">full in %1$s</string>
-    <string name="menu_aa_value">Antialiasing: %1$s</string>
     <string name="menu_aa_fxaa_extreme">FXAA extreme</string>
     <string name="menu_from_settings">default</string>
-    <string name="menu_sharpness_value">Sharpness: %1$s</string>
     <string name="menu_sharpness_soft">soft</string>
     <string name="menu_sharpness_low">low</string>
     <string name="menu_sharpness_medium">medium</string>
     <string name="menu_sharpness_high">high</string>
     <string name="menu_sharpness_max">maximum</string>
     <string name="menu_sharpness_needs">with CAS or FSR</string>
-    <string name="menu_dither_value">Dither: %1$s</string>
-    <string name="menu_save_game_image">Keep this image for the game</string>
     <string name="menu_image_live_note">Scaling, antialiasing, sharpness and dither change right away; keep them for the game to open like this next time. The other Image settings apply at the next launch.</string>
-    <string name="host_image_saved">Image kept for this game: it opens like this next time.</string>
-    <string name="host_image_nothing">Nothing to keep: the image is as in the Settings.</string>
     <string name="menu_tab_hud">HUD</string>
     <string name="menu_group_picture">Screen and effects</string>
     <string name="menu_group_tv">TV and external screen</string>
@@ -67,7 +61,6 @@
     <string name="menu_group_gyro">Gyroscope</string>
     <string name="menu_group_sound">Sound</string>
     <string name="menu_group_game_changes">This game\'s settings</string>
-    <string name="menu_group_menu">This menu</string>
     <string name="menu_group_session">Session</string>
     <string name="menu_t_display">Screen</string>
     <string name="menu_opt_fit">Fit</string>
@@ -137,24 +130,15 @@
     <string name="menu_t_mark">Mark a scene</string>
     <string name="menu_t_mark_note">%1$d so far, to line up runs</string>
     <string name="menu_tag_game">this game</string>
-    <string name="menu_hint_adjust">Adjust</string>
     <string name="menu_hint_categories">Categories</string>
     <string name="menu_nothing_changed">No changes in this session</string>
     <string name="menu_open_tip">To open the menu: Back (edge swipe or button), swipe in from the left edge, or the controller\'s Guide button.</string>
     <string name="host_changes_undone">This session\'s changes undone</string>
     <string name="host_changes_global">Now the settings of every game</string>
     <string name="host_changes_not_saved">Could not keep the change for this game; it lasts this session</string>
-    <plurals name="menu_saved_line">
-        <item quantity="one">Kept for %2$s: %1$d change</item>
-        <item quantity="other">Kept for %2$s: %1$d changes</item>
-    </plurals>
     <plurals name="menu_undo_note">
         <item quantity="one">%1$d change this session</item>
         <item quantity="other">%1$d changes this session</item>
-    </plurals>
-    <plurals name="menu_saved_chip">
-        <item quantity="one">%1$d kept</item>
-        <item quantity="other">%1$d kept</item>
     </plurals>
     <string name="menu_group_gpu">GPU performance</string>
     <string name="menu_t_smooth_shaders">Shaders without stutter</string>

@@ -8,9 +8,7 @@
     <string name="xd_ctl_no_pads">ningún control conectado</string>
     <string name="xd_ctl_touch_on">táctil activado</string>
     <string name="xd_ctl_touch_off">táctil desactivado</string>
-    <string name="xd_ctl_group_controls">Controles</string>
     <string name="xd_ctl_group_tools">Herramientas</string>
-    <string name="xd_ctl_sec_overview">Resumen</string>
     <string name="xd_ctl_sec_touch">En pantalla (táctil)</string>
     <string name="xd_ctl_touch_title">Controles táctiles</string>
     <string name="xd_ctl_touch_lead">Se aplican a todo el control en todos los juegos; la posición y el tamaño de cada botón están en el editor.</string>
@@ -21,7 +19,6 @@
     <string name="xd_ctl_tool_keymap">Asignación de teclas</string>
     <string name="xd_ctl_tool_editor">Editor táctil</string>
     <string name="xd_ctl_tool_test">Probar controles</string>
-    <string name="xd_ctl_tool_phone">Teléfono como control</string>
     <string name="xd_ctl_who">Quién juega ahora</string>
     <string name="xd_ctl_who_order">en el orden en que pulsan un botón por primera vez</string>
     <string name="xd_ctl_slot_touch">Controles táctiles</string>
@@ -69,7 +66,6 @@
     <string name="xd_lp_save_current">Guardar el actual</string>
     <string name="xd_lp_import">Importar…</string>
     <string name="xd_lp_delete">Borrar %1$s</string>
-    <string name="xd_pad_no_slot">sin jugador libre</string>
     <string name="xd_pad_id">Identificación</string>
     <string name="xd_pad_gyro">Giroscopio</string>
     <string name="xd_pad_gyro_yes">Sí</string>
@@ -138,10 +134,6 @@
     <string name="xd_te_hint_pick">Elegir</string>
     <string name="xd_te_hint_settings">Sus ajustes</string>
     <string name="xd_te_hint_tools">Herramientas</string>
-    <string name="xd_te_smaller">Más pequeño</string>
-    <string name="xd_te_larger">Más grande</string>
-    <string name="xd_te_less_dz">Menos zona muerta</string>
-    <string name="xd_te_more_dz">Más zona muerta</string>
     <string name="xd_te_only_game">Solo %1$s</string>
     <string name="xd_te_ctl_dpad">Cruceta</string>
     <string name="xd_te_ctl_back">Back</string>

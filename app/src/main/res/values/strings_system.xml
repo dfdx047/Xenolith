@@ -13,7 +13,6 @@
     <string name="xd_fr_another">Create another</string>
     <string name="xd_fr_continue">Continue</string>
     <string name="xd_fr_start">Start</string>
-    <string name="xd_fr_done">Done. The assistant stays in the library menu.</string>
     <string name="xd_fr_driver_note">The phone\'s own Vulkan driver is enough to start. A Turnip package can be installed later in Drivers, and switched back whenever you want.</string>
     <string name="xd_fd_summary">%1$s in %2$s</string>
     <string name="xd_fd_scanning">Looking…</string>
@@ -51,13 +50,11 @@
     <string name="xd_up_try_again">Try again</string>
     <string name="xd_up_not_offered">This version will not be offered again.</string>
     <string name="xd_up_no_feed">This build has no update channel: updates come from where you installed it.</string>
-    <string name="xd_up_off">off</string>
     <string name="xd_up_cancel">Cancel</string>
     <string name="xd_up_allow">Open the permission</string>
     <string name="xd_ab_k_device">Device</string>
     <string name="xd_ab_k_soc">SoC</string>
     <string name="xd_ab_k_gpu">GPU</string>
-    <string name="xd_ab_k_core">Core report</string>
     <string name="xd_ab_k_android">Android</string>
     <string name="xd_ab_v_android">%1$s (API %2$d)</string>
     <string name="xd_ab_k_memory">Memory</string>

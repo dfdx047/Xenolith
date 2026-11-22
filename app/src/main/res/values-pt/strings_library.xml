@@ -1,27 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Biblioteca e ficha do jogo do redesign (docs/ui-redesign/bc, Base). -->
-    <string name="xd_hint_tabs">Abas</string>
-    <string name="xd_lib_all">Todos</string>
-    <string name="xd_lib_density_s">P</string>
-    <string name="xd_lib_density_m">M</string>
-    <string name="xd_lib_density_l">G</string>
-    <string name="xd_lib_pick">Escolha um jogo.</string>
-    <string name="xd_lib_sheet">Ficha</string>
-    <string name="xd_lib_play_time">Tempo jogado</string>
     <string name="xd_lib_last_session">Última sessão</string>
     <string name="xd_lib_no_frames">sem quadros</string>
-    <string name="xd_lib_signs_in">Entra como</string>
-    <string name="xd_lib_quick_game">Ajustes rápidos · este jogo</string>
     <string name="xd_lib_all_settings">Todos os ajustes</string>
     <string name="xd_lib_never">nunca</string>
-    <string name="xd_lib_recent">Recentes</string>
     <string name="xd_lib_favorite">Favoritar</string>
     <string name="xd_lib_unfavorite">Desfavoritar</string>
-    <string name="xd_lib_empty_tab">Nada nesta aba.</string>
     <string name="xd_lib_never_played">Nunca jogado</string>
-    <string name="xd_lib_patches_short">%1$s patches</string>
-    <string name="xd_lib_search_title">Buscar</string>
     <string name="xd_lib_rescan">Procurar de novo nas pastas</string>
     <string name="xd_lib_fps_line">%1$d FPS mediana · %2$d nos piores 5%%</string>
     <string name="xd_lib_disc_badge">Disco %1$d/%2$d</string>
@@ -38,10 +24,6 @@
     <string name="xd_compat_rate_again">Avaliar de novo</string>
     <string name="xd_rate_sub">Fica guardado com o build, a GPU e o driver desta sessão.</string>
     <string name="xd_game_media">Media %1$s</string>
-    <string name="xd_game_group_game">Jogo</string>
-    <string name="xd_game_group_settings">Ajustes deste jogo</string>
-    <string name="xd_game_group_more">Mais</string>
-    <string name="xd_game_sec_overview">Visão geral</string>
     <string name="xd_game_sec_perf">Desempenho</string>
     <string name="xd_game_sec_content">Patches e conteúdo</string>
     <string name="xd_game_sec_data">Saves e dados</string>

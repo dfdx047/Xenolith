@@ -8,9 +8,7 @@
     <string name="xd_ctl_no_pads">no controller connected</string>
     <string name="xd_ctl_touch_on">touch on</string>
     <string name="xd_ctl_touch_off">touch off</string>
-    <string name="xd_ctl_group_controls">Controls</string>
     <string name="xd_ctl_group_tools">Tools</string>
-    <string name="xd_ctl_sec_overview">Overview</string>
     <string name="xd_ctl_sec_touch">On screen (touch)</string>
     <string name="xd_ctl_touch_title">Touch controls</string>
     <string name="xd_ctl_touch_lead">They apply to the whole pad in every game; the position and size of each button are in the editor.</string>
@@ -21,7 +19,6 @@
     <string name="xd_ctl_tool_keymap">Key mapping</string>
     <string name="xd_ctl_tool_editor">Touch editor</string>
     <string name="xd_ctl_tool_test">Test controllers</string>
-    <string name="xd_ctl_tool_phone">Phone as controller</string>
     <string name="xd_ctl_who">Who plays now</string>
     <string name="xd_ctl_who_order">in the order they first press a button</string>
     <string name="xd_ctl_slot_touch">Touch controls</string>
@@ -69,7 +66,6 @@
     <string name="xd_lp_save_current">Save the current one</string>
     <string name="xd_lp_import">Import…</string>
     <string name="xd_lp_delete">Delete %1$s</string>
-    <string name="xd_pad_no_slot">no free player</string>
     <string name="xd_pad_id">Identification</string>
     <string name="xd_pad_gyro">Gyroscope</string>
     <string name="xd_pad_gyro_yes">Yes</string>
@@ -138,10 +134,6 @@
     <string name="xd_te_hint_pick">Pick</string>
     <string name="xd_te_hint_settings">Its settings</string>
     <string name="xd_te_hint_tools">Tools</string>
-    <string name="xd_te_smaller">Smaller</string>
-    <string name="xd_te_larger">Larger</string>
-    <string name="xd_te_less_dz">Less dead zone</string>
-    <string name="xd_te_more_dz">More dead zone</string>
     <string name="xd_te_only_game">Only %1$s</string>
     <string name="xd_te_ctl_dpad">D-pad</string>
     <string name="xd_te_ctl_back">Back</string>

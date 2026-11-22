@@ -39,21 +39,15 @@
     <string name="xd_hud_per_second">%1$s/s</string>
     <string name="xd_hud_charging">cargando</string>
     <string name="xd_hud_full_in">llena en %1$s</string>
-    <string name="menu_aa_value">Antialiasing: %1$s</string>
     <string name="menu_aa_fxaa_extreme">FXAA extremo</string>
     <string name="menu_from_settings">estándar</string>
-    <string name="menu_sharpness_value">Nitidez: %1$s</string>
     <string name="menu_sharpness_soft">suave</string>
     <string name="menu_sharpness_low">baja</string>
     <string name="menu_sharpness_medium">media</string>
     <string name="menu_sharpness_high">alta</string>
     <string name="menu_sharpness_max">máxima</string>
     <string name="menu_sharpness_needs">con CAS o FSR</string>
-    <string name="menu_dither_value">Tramado: %1$s</string>
-    <string name="menu_save_game_image">Guardar esta imagen para el juego</string>
     <string name="menu_image_live_note">El escalado, el antialiasing, la nitidez y el tramado cambian al instante; guárdalos para que el juego abra así la próxima vez. Los demás ajustes de Imagen se aplican en el próximo inicio.</string>
-    <string name="host_image_saved">Imagen guardada para este juego: abrirá así la próxima vez.</string>
-    <string name="host_image_nothing">Nada que guardar: la imagen está como en Configuración.</string>
     <string name="menu_tab_hud">HUD</string>
     <string name="menu_group_picture">Pantalla y efectos</string>
     <string name="menu_group_tv">TV y pantalla externa</string>
@@ -67,7 +61,6 @@
     <string name="menu_group_gyro">Giroscopio</string>
     <string name="menu_group_sound">Sonido</string>
     <string name="menu_group_game_changes">Ajustes de este juego</string>
-    <string name="menu_group_menu">Este menú</string>
     <string name="menu_group_session">Sesión</string>
     <string name="menu_t_display">Pantalla</string>
     <string name="menu_opt_fit">Ajustar</string>
@@ -137,24 +130,15 @@
     <string name="menu_t_mark">Marcar una escena</string>
     <string name="menu_t_mark_note">%1$d hasta ahora, para alinear ejecuciones</string>
     <string name="menu_tag_game">este juego</string>
-    <string name="menu_hint_adjust">Ajustar</string>
     <string name="menu_hint_categories">Categorías</string>
     <string name="menu_nothing_changed">Sin cambios en esta sesión</string>
     <string name="menu_open_tip">Para abrir el menú: Atrás (gesto desde el borde o botón), desliza desde el borde izquierdo, o el botón Guía del control.</string>
     <string name="host_changes_undone">Cambios de esta sesión deshechos</string>
     <string name="host_changes_global">Ahora son los ajustes de todos los juegos</string>
     <string name="host_changes_not_saved">No se pudo guardar el cambio para este juego; dura esta sesión</string>
-    <plurals name="menu_saved_line">
-        <item quantity="one">Guardado para %2$s: %1$d cambio</item>
-        <item quantity="other">Guardado para %2$s: %1$d cambios</item>
-    </plurals>
     <plurals name="menu_undo_note">
         <item quantity="one">%1$d cambio en esta sesión</item>
         <item quantity="other">%1$d cambios en esta sesión</item>
-    </plurals>
-    <plurals name="menu_saved_chip">
-        <item quantity="one">%1$d guardado</item>
-        <item quantity="other">%1$d guardados</item>
     </plurals>
     <string name="menu_group_gpu">Rendimiento de la GPU</string>
     <string name="menu_t_smooth_shaders">Shaders sin tirones</string>

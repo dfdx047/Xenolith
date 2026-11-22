@@ -23,10 +23,6 @@
     <string name="xd_cm_step3_game">Va a la carpeta de contenido y cuenta la próxima vez que se inicie el juego.</string>
     <string name="xd_cm_pick_file">Elegir un archivo…</string>
     <string name="xd_cm_free">Libre: %1$s</string>
-    <string name="xd_cm_in_downloads">En Descargas</string>
-    <string name="xd_cm_looking">Buscando en Descargas…</string>
-    <string name="xd_cm_downloads_none">No hay paquetes de contenido en Descargas.</string>
-    <string name="xd_cm_downloads_none_game">No hay paquetes de este juego en Descargas.</string>
     <string name="xd_cm_look_again">Buscar de nuevo</string>
     <string name="xd_cm_install">Instalar</string>
     <string name="xd_cm_found_game">Juego · %1$s · va a la biblioteca</string>
@@ -87,7 +83,6 @@
     <string name="xd_bm_legend">FPS mediana de cada ejecución, en el orden en que se hicieron</string>
     <string name="xd_bm_run_title">%1$s · %2$d FPS</string>
     <string name="xd_bm_side_cd">Lado de la ejecución de %1$s</string>
-    <string name="xd_bm_out">Dejar fuera</string>
     <string name="xd_bm_k_order">Orden</string>
     <string name="xd_bm_k_changed">Qué cambió</string>
     <string name="xd_bm_k_pairs">B − A por par</string>
