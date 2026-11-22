@@ -34,11 +34,15 @@ class AppLanguageTest {
         val offered = (0 until nodes.length).map { (nodes.item(it) as Element).getAttribute("android:name") }.toSet()
         val chosen = AppLanguage.entries.mapNotNull { it.tag }.toSet()
         assertEquals(offered, chosen)
-        // English lives in values/, every other language in its own folder.
+        // English lives in values/, every other language in its own folder: the region's, or the
+        // language's one Android falls back to (pt-BR reads values-pt, which every Portuguese shares).
         for (tag in chosen - "en") {
             val locale = Locale.forLanguageTag(tag)
-            val folder = File(res, "values-${locale.language}" + if (locale.country.isEmpty()) "" else "-r${locale.country}")
-            assertTrue("$folder", File(folder, "strings.xml").isFile)
+            val folders = listOfNotNull(
+                locale.country.takeIf { it.isNotEmpty() }?.let { File(res, "values-${locale.language}-r$it") },
+                File(res, "values-${locale.language}"),
+            )
+            assertTrue("$tag: none of $folders", folders.any { File(it, "strings.xml").isFile })
         }
         AppLanguage.entries.forEach { assertEquals(it == AppLanguage.SYSTEM, it.autonym == null) }
     }

@@ -35,7 +35,8 @@ class InGameMenuStateTest {
     @Test fun everyOptionLivesOnExactlyOneCategoryAndGroup() {
         val placed = inGamePageActions.values.flatten()
         assertEquals(placed.size, placed.toSet().size)
-        assertEquals(InGameAction.entries.toSet() - InGameAction.MORE_OPTIONS, placed.toSet())
+        // Every option but the toggle and the retired pause-on-open row (the menu always pauses now).
+        assertEquals(InGameAction.entries.toSet() - InGameAction.MORE_OPTIONS - InGameAction.PAUSE_ON_OPEN, placed.toSet())
         assertTrue(advancedActions.all { it in placed })
         inGamePageActions.forEach { (page, actions) -> actions.forEach { assertNotNull("$it on $page", groupOf(page, it)) } }
         assertTrue(inGamePageActions.getValue(InGamePage.GRAPHICS).containsAll(listOf(InGameAction.DISPLAY_MODE, InGameAction.ANTIALIASING,
@@ -45,8 +46,8 @@ class InGameMenuStateTest {
             InGameAction.HUD_METRICS, InGameAction.HUD_OPACITY, InGameAction.HUD_COLORS)))
         assertTrue(inGamePageActions.getValue(InGamePage.CONTROLS).containsAll(listOf(InGameAction.CONTROL_STYLE,
             InGameAction.EDIT_TOUCH_LAYOUT, InGameAction.KEY_MAPPING, InGameAction.PHONE_CONTROLLERS, InGameAction.GYRO_CAMERA)))
-        assertTrue(inGamePageActions.getValue(InGamePage.SESSION).containsAll(listOf(InGameAction.PAUSE_ON_OPEN, InGameAction.AUTO_SAVE,
-            InGameAction.UNDO_SESSION, InGameAction.MAKE_GLOBAL, InGameAction.SHARE_LOGS, InGameAction.QUIT)))
+        assertTrue(inGamePageActions.getValue(InGamePage.SESSION).containsAll(listOf(InGameAction.SCREENSHOT, InGameAction.RESUME,
+            InGameAction.QUIT, InGameAction.AUTO_SAVE, InGameAction.UNDO_SESSION, InGameAction.MAKE_GLOBAL, InGameAction.SHARE_LOGS)))
     }
 
     @Test fun moreOptionsOpenInPlaceAndPerCategory() {
@@ -60,8 +61,9 @@ class InGameMenuStateTest {
         assertEquals(toggle, open.selected)
         assertEquals(closed, open.actions().take(closed.size))                      // common ones unchanged
         assertTrue(InGameAction.SUSTAINED_PERFORMANCE in open.actions() && InGameAction.BACKGROUND_POLICY in open.actions())
-        assertEquals(3, open.advancedCount())                                      // sustained, ADPF hints, background
-        assertEquals(closed.size + 3, open.count)
+        // Refresh rate, cut-out transparency, shading rate, sustained, ADPF hints, background.
+        assertEquals(6, open.advancedCount())
+        assertEquals(closed.size + 6, open.count)
         // Other categories keep theirs closed; closing again hides them.
         assertTrue(open.actions(InGamePage.GRAPHICS).none { it in advancedActions })
         assertEquals(closed, open.toggleAdvanced().actions())
@@ -74,41 +76,49 @@ class InGameMenuStateTest {
         val player = InGameMenuState(developer = false).show(pause = true)
         val graphics = player.actions(InGamePage.GRAPHICS)
         assertTrue(graphics.none { it in developerActions })
-        // Frame generation is for players too.
-        assertTrue(InGameAction.WINFG in graphics && InGameAction.LSFG in graphics)
-        assertTrue(InGameAction.DISPLAY_MODE in graphics && InGameAction.SCALING_EFFECT in graphics && InGameAction.DRIVER_INFO in graphics)
+        assertTrue(InGameAction.DISPLAY_MODE in graphics && InGameAction.SCALING_EFFECT in graphics)
         assertEquals(graphics.size, player.count)
         // Wrapping navigation stays inside the shown actions.
         assertEquals(graphics.last(), player.move(-1).action)
-        // Open, the advanced list still has no developer option: dither, the colour filter, stretch
-        // and LSFG's multiplier, target, import and cache.
+        // Open, the advanced list still has no developer option: dither, the colour filter, stretch,
+        // the TV ones, the driver, and frame generation (WinFG, its preset, LSFG and LSFG's
+        // multiplier, target, import and cache), which is for players too.
         val graphicsOpen = player.toggleAdvanced()
-        assertEquals(7, graphicsOpen.advancedCount())
+        assertEquals(13, graphicsOpen.advancedCount())
         assertTrue(graphicsOpen.actions().none { it in developerActions })
-        assertTrue(InGameAction.STRETCH in graphicsOpen.actions())
+        assertTrue(listOf(InGameAction.STRETCH, InGameAction.DRIVER_INFO, InGameAction.WINFG, InGameAction.LSFG)
+            .all { it in graphicsOpen.actions() })
         assertTrue(InGameAction.KEY_MAPPING in player.actions(InGamePage.CONTROLS))
-        assertTrue(InGameAction.PHONE_CONTROLLERS in player.actions(InGamePage.CONTROLS))
-        // Performance's advanced options are all developer ones: no "More options" there in Player.
-        assertTrue(InGameAction.MORE_OPTIONS !in player.actions(InGamePage.SYSTEM))
-        assertTrue(InGameAction.MORE_OPTIONS in InGameMenuState().actions(InGamePage.SYSTEM))
+        val controlsOpen = player.copy(page = InGamePage.CONTROLS).toggleAdvanced()
+        assertTrue(InGameAction.PHONE_CONTROLLERS in controlsOpen.actions())
+        assertTrue(InGameAction.UNBUFFERED_INPUT !in controlsOpen.actions())
+        // Performance's "More options" keep only the player's ones in Player: refresh rate, cut-out
+        // transparency and shading rate, without sustained performance, ADPF hints and background.
+        val systemOpen = player.copy(page = InGamePage.SYSTEM).toggleAdvanced()
+        assertEquals(3, systemOpen.advancedCount())
+        assertEquals(6, InGameMenuState().advancedCount(InGamePage.SYSTEM))
+        assertTrue(systemOpen.actions().none { it in developerActions })
+        assertTrue(InGameAction.MORE_OPTIONS in systemOpen.actions())
     }
 
     @Test fun captureFrameOnlyShowsInTheDiagnosticBuild() {
-        val normal = InGameMenuState().show(pause = true).actions(InGamePage.SESSION)
+        val normal = InGameMenuState().show(pause = true).copy(page = InGamePage.SESSION).toggleAdvanced().actions()
         assertTrue(InGameAction.CAPTURE_FRAME !in normal)
         assertTrue(InGameAction.SCREENSHOT in normal)
-        // In both interface modes, beside the screenshot.
+        // In both interface modes, behind "More options" (a diagnostic), the first of them.
         for (developer in listOf(true, false)) {
-            val diagnostic = InGameMenuState(developer = developer, frameTrace = true).show(pause = true)
-                .actions(InGamePage.SESSION)
-            assertEquals(diagnostic.indexOf(InGameAction.SCREENSHOT) + 1, diagnostic.indexOf(InGameAction.CAPTURE_FRAME))
+            val session = InGameMenuState(developer = developer, frameTrace = true).show(pause = true).copy(page = InGamePage.SESSION)
+            assertTrue(InGameAction.CAPTURE_FRAME !in session.actions())
+            val diagnostic = session.toggleAdvanced().actions()
+            assertEquals(diagnostic.indexOf(InGameAction.MORE_OPTIONS) + 1, diagnostic.indexOf(InGameAction.CAPTURE_FRAME))
             assertEquals(normal.size + 1, diagnostic.size)
         }
     }
 
     /** Round 2: a row of chips (the HUD's metrics) has a cursor of its own for ←→. */
     @Test fun aChipCursorMovesWithinItsRowAndStartsOverElsewhere() {
-        val row = InGameMenuState().show(pause = true).copy(page = InGamePage.HUD).on(InGameAction.HUD_METRICS)
+        // The metrics are behind the HUD's "More options".
+        val row = InGameMenuState().show(pause = true).copy(page = InGamePage.HUD).toggleAdvanced().on(InGameAction.HUD_METRICS)
         assertEquals(InGameAction.HUD_METRICS, row.action)
         assertEquals(RowKind.MULTI, row.action!!.kind)
         val moved = row.moveChip(1, 8).moveChip(1, 8)
