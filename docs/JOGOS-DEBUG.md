@@ -224,6 +224,39 @@ de XEX). Para o player de vídeo WMV, os discos de extras do Alan Wake ou do Mas
 
 ---
 
+## 7. Conjunto do público (2026-11-22)
+
+O core set das seções 3 e 4 foi escolhido por **engine**: serve para achar regressão, porque um
+defeito de engine aparece em todos os jogos dela. Ele não diz se o emulador está bom **para quem
+joga**: uma biblioteca de mais de 400 títulos é julgada pelos jogos que as pessoas abrem primeiro, e
+vários deles usam engines que o core set não cobre (Fox, Crystal Tools, MT Framework, Platinum,
+Dunia, Avalanche, Anvil, a RAGE do GTA IV). Por isso há um segundo conjunto, rodado em rodízio
+semanal, com títulos populares que existem no acervo:
+
+| Jogo (prefixo do arquivo no acervo) | Engine | Por que entra |
+|---|---|---|
+| `Grand Theft Auto - Episodes from Liberty City` | RAGE (GTA IV) | substitui o GTA IV, que falta no acervo; streaming de mundo aberto |
+| `Halo 3`, `Halo 4`, `Halo - Combat Evolved Anniversary` | Blam! | a série mais pedida; Halo 3 tem o travamento conhecido no a830/Turnip |
+| `Forza Motorsport 4` | ForzaTech | irmão do Forza Horizon, pista a 60 fps |
+| `Dark Souls II - Scholar of the First Sin` | FromSoftware | muito jogado, CPU pesada |
+| `Bayonetta`, `Metal Gear Rising - Revengeance` | Platinum | 60 fps, pós-processamento pesado |
+| `Devil May Cry 4` | MT Framework | engine da Capcom (RE5/Lost Planet faltam no acervo) |
+| `Final Fantasy XIII (Disc 1)` | Crystal Tools | Square Enix, cutscenes e troca de disco |
+| `Metal Gear Solid V - Ground Zeroes` | Fox | engine da Konami (PES usa a mesma) |
+| `Assassin's Creed - Brotherhood` | Anvil | Ubisoft, multidão e mundo aberto |
+| `Batman - Arkham Asylum` | UE3 | UE3 de outro estúdio, occlusion |
+| `Far Cry 3` | Dunia | vegetação, mundo aberto |
+| `Just Cause 2` | Avalanche | distância de visão, física |
+| `Fallout - New Vegas` | Gamebryo | mundo aberto da Bethesda (não há Skyrim no acervo) |
+| `Call of Duty - Black Ops` | IW (Treyarch) | CoD mais jogado do acervo |
+| `Tekken 6`, `Mortal Kombat - Komplete Edition`, `Injustice` | próprias / UE3 | luta: 60 fps cravado e latência de entrada |
+| `Need for Speed - Hot Pursuit` | Chameleon | segundo jogo da engine do NFS MW 2012 |
+
+Regras: o **Forza Horizon tem de rodar no RP5 capado e no POCO X6 Pro** (pedido do usuário em
+22/11); o Mi A3 fica com os leves (Midway, Rayman, Terraria, Telltale). Os jogos rodam primeiro
+como smoke (boot + cena em 2 min, `build/lab/jogos/smoke.sh`), e os que passam entram no rodízio
+de desempenho.
+
 ## Fontes
 
 Rastreadores e listas:
