@@ -22,10 +22,12 @@ namespace game_quirks {
 
 namespace {
 
-bool IsTurnipAdreno750OrNewer() {
+// The Adreno model number from kgsl ("Adreno650v3" -> 650), 0 when there is
+// no Adreno.
+int AdrenoModel() {
 #if XE_PLATFORM_xendroid || XE_PLATFORM_ANDROID
-  if (cvars::vulkan_lib_path.empty() || access("/dev/kgsl-3d0", F_OK) != 0) {
-    return false;
+  if (access("/dev/kgsl-3d0", F_OK) != 0) {
+    return 0;
   }
   char gpu_model[64] = {};
   if (FILE* f = std::fopen("/sys/class/kgsl/kgsl-3d0/gpu_model", "r")) {
@@ -35,10 +37,21 @@ bool IsTurnipAdreno750OrNewer() {
     std::fclose(f);
   }
   const char* digits = std::strpbrk(gpu_model, "0123456789");
-  return digits && std::atoi(digits) >= 750;
+  return digits ? std::atoi(digits) : 0;
 #else
-  return false;
+  return 0;
 #endif
+}
+
+bool IsTurnipAdreno750OrNewer() {
+  return !cvars::vulkan_lib_path.empty() && AdrenoModel() >= 750;
+}
+
+// Adreno 6xx and older (Snapdragon 865 and below): GPU-bound in the heavy
+// titles at a fraction of the newer parts' fill rate.
+bool IsAdrenoBelow700() {
+  int model = AdrenoModel();
+  return model > 0 && model < 700;
 }
 
 }  // namespace
@@ -50,6 +63,8 @@ struct Quirk {
   const char* cvar;
   QuirkValue value;
   const char* note;
+  // Only on the hosts where this returns true; every host when null.
+  bool (*host_condition)() = nullptr;
 };
 
 // Entries apply at per-game-config priority, so a user's own per-game config
@@ -219,6 +234,11 @@ static const Quirk kQuirks[] = {
     {0x4D5309C9, "a64_vmx_nan_fixup", false, "VMX NaNs by the host's rules"},
     {0x4D5309C9, "inline_leaf_max_instructions", int64_t(32),
      "leaves up to 32 instructions inlined"},
+    // Retroid Pocket 5 (Adreno 650, capped), GPU-bound at 98-99%: 4x render
+    // targets stored with 2 samples, 8.7 -> 11.0 fps in gameplay (+26%, A/B
+    // in the same scene), no visible difference at 1080p (2026-11-22).
+    {0x4D5309C9, "msaa_4x_as_2x", true,
+     "4x MSAA stored as 2x on Adreno 6xx and older", IsAdrenoBelow700},
     // Forza Horizon 2 (the same engine family) takes Forza Horizon's GPU
     // quirks: racing in its first race at full throttle, GPU time 41.1 / 36.4
     // -> 20.2 / 20.2 ms per frame, 24-27 -> 29.95 fps, frames over 37 ms
@@ -567,6 +587,9 @@ static const Quirk kQuirks[] = {
 // Same path/priority as a per-game config file.
 static bool ApplyOne(const Quirk& quirk) {
   if (!cvar::ConfigVars) {
+    return false;
+  }
+  if (quirk.host_condition && !quirk.host_condition()) {
     return false;
   }
   if (std::strcmp(quirk.cvar, "vulkan_texture_load_to_image") == 0 &&
