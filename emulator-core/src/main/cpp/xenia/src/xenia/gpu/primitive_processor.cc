@@ -12,6 +12,9 @@
 #include <cstring>
 
 #include "xenia/base/assert.h"
+#if XE_ARCH_ARM64
+#include "xenia/base/arm64_simd.h"
+#endif
 #include "xenia/base/byte_order.h"
 #include "xenia/base/cvar.h"
 #include "xenia/base/logging.h"
@@ -1157,44 +1160,17 @@ bool PrimitiveProcessor::Process(ProcessingResult& result_out) {
 
 bool PrimitiveProcessor::IsResetUsed(const uint16_t* source, uint32_t count,
                                      uint16_t reset_index_guest_endian) {
-#if XE_GPU_PRIMITIVE_PROCESSOR_SIMD_SIZE
-  while (count && (reinterpret_cast<uintptr_t>(source) &
-                   (XE_GPU_PRIMITIVE_PROCESSOR_SIMD_SIZE - 1))) {
-    --count;
-    if (*(source++) == reset_index_guest_endian) {
-      return true;
-    }
-  }
-  if (count >= kSimdVectorU16Elements) {
-    SimdVectorU16 reset_index_guest_endian_simd =
-        ReplicateU16(reset_index_guest_endian);
-    while (count >= kSimdVectorU16Elements) {
-      count -= kSimdVectorU16Elements;
-      SimdVectorU16 source_simd = LoadAlignedVectorU16(source);
-      source += kSimdVectorU16Elements;
-#if XE_ARCH_AMD64
-      if (_mm_movemask_epi8(
-              _mm_cmpeq_epi16(source_simd, reset_index_guest_endian_simd))) {
-        return true;
-      }
-#elif XE_ARCH_ARM64
-      uint64x1_t is_any = vreinterpret_u64_u32(vqmovn_u64(vreinterpretq_u64_u16(
-          vceqq_u16(source_simd, reset_index_guest_endian_simd))));
-      if (*reinterpret_cast<const uint64_t*>(&is_any)) {
-        return true;
-      }
+#if XE_ARCH_ARM64
+  // 64 bytes per test.
+  return xe::arm64::AnyEqualU16(source, count, reset_index_guest_endian);
 #else
-#error SIMD 16-bit IsResetUsed not implemented.
-#endif  // XE_ARCH
-    }
-  }
-#endif  // XE_GPU_PRIMITIVE_PROCESSOR_SIMD_SIZE
   while (count--) {
     if (*(source++) == reset_index_guest_endian) {
       return true;
     }
   }
   return false;
+#endif  // XE_ARCH_ARM64
 }
 
 void PrimitiveProcessor::Get16BitResetIndexUsage(
@@ -1287,43 +1263,11 @@ bool PrimitiveProcessor::IsResetUsed(const uint32_t* source, uint32_t count,
                                      uint32_t low_bits_mask_guest_endian) {
   // The Xbox 360's GPU only uses the low 24 bits of the index - masking before
   // comparing.
-#if XE_GPU_PRIMITIVE_PROCESSOR_SIMD_SIZE
-  while (count && (reinterpret_cast<uintptr_t>(source) &
-                   (XE_GPU_PRIMITIVE_PROCESSOR_SIMD_SIZE - 1))) {
-    --count;
-    if ((*(source++) & low_bits_mask_guest_endian) ==
-        reset_index_guest_endian) {
-      return true;
-    }
-  }
-  if (count >= kSimdVectorU32Elements) {
-    SimdVectorU32 reset_index_guest_endian_simd =
-        ReplicateU32(reset_index_guest_endian);
-    while (count >= kSimdVectorU32Elements) {
-      count -= kSimdVectorU32Elements;
-      SimdVectorU32 source_simd = LoadAlignedVectorU32(source);
-      source += kSimdVectorU32Elements;
-      SimdVectorU32 low_bits_mask_guest_endian_simd =
-          ReplicateU32(low_bits_mask_guest_endian);
-#if XE_ARCH_AMD64
-      source_simd = _mm_and_si128(source_simd, low_bits_mask_guest_endian_simd);
-      if (_mm_movemask_epi8(
-              _mm_cmpeq_epi32(source_simd, reset_index_guest_endian_simd))) {
-        return true;
-      }
-#elif XE_ARCH_ARM64
-      source_simd = vandq_u32(source_simd, low_bits_mask_guest_endian_simd);
-      uint64x1_t is_any = vreinterpret_u64_u32(vqmovn_u64(vreinterpretq_u64_u32(
-          vceqq_u32(source_simd, reset_index_guest_endian_simd))));
-      if (*reinterpret_cast<const uint64_t*>(&is_any)) {
-        return true;
-      }
+#if XE_ARCH_ARM64
+  // 64 bytes per test.
+  return xe::arm64::AnyEqualMaskedU32(source, count, reset_index_guest_endian,
+                                      low_bits_mask_guest_endian);
 #else
-#error SIMD 32-bit IsResetUsed not implemented.
-#endif  // XE_ARCH
-    }
-  }
-#endif  // XE_GPU_PRIMITIVE_PROCESSOR_SIMD_SIZE
   while (count--) {
     if ((*(source++) & low_bits_mask_guest_endian) ==
         reset_index_guest_endian) {
@@ -1331,6 +1275,7 @@ bool PrimitiveProcessor::IsResetUsed(const uint32_t* source, uint32_t count,
     }
   }
   return false;
+#endif  // XE_ARCH_ARM64
 }
 
 void PrimitiveProcessor::ReplaceResetIndex16To16(
@@ -1507,12 +1452,18 @@ uint32_t PrimitiveProcessor::GetMultiPrimitiveHostIndexCountAndRanges(
   uint32_t guest_index_offset = 0;
   for (;;) {
     uint32_t guest_primitive_offset = guest_index_offset;
+#if XE_ARCH_ARM64
+    guest_index_offset += uint32_t(xe::arm64::FindFirstEqualU16(
+        source + guest_index_offset, source_index_count - guest_index_offset,
+        reset_index_guest_endian));
+#else
     while (guest_index_offset < source_index_count) {
       if (source[guest_index_offset] == reset_index_guest_endian) {
         break;
       }
       ++guest_index_offset;
     }
+#endif  // XE_ARCH_ARM64
     // Reset encountered or end of the index buffer - add the range.
     uint32_t guest_primitive_index_count =
         guest_index_offset - guest_primitive_offset;
@@ -1885,34 +1836,13 @@ std::pair<uint32_t, uint32_t> PrimitiveProcessor::MemoryInvalidationCallback(
 void PrimitiveProcessor::ByteSwap16Indices(uint16_t* dest,
                                            const uint16_t* source,
                                            uint32_t count) {
-#if XE_GPU_PRIMITIVE_PROCESSOR_SIMD_SIZE
-  while (count && (reinterpret_cast<uintptr_t>(source) &
-                   (XE_GPU_PRIMITIVE_PROCESSOR_SIMD_SIZE - 1))) {
-    --count;
-    *(dest++) = xe::byte_swap(*(source++));
-  }
-  if (count >= kSimdVectorU16Elements) {
-#if XE_ARCH_AMD64
-    const __m128i swap_mask =
-        _mm_set_epi8(14, 15, 12, 13, 10, 11, 8, 9, 6, 7, 4, 5, 2, 3, 0, 1);
-#endif
-    while (count >= kSimdVectorU16Elements) {
-      count -= kSimdVectorU16Elements;
-      SimdVectorU16 vec = LoadAlignedVectorU16(source);
-      source += kSimdVectorU16Elements;
-#if XE_ARCH_AMD64
-      vec = _mm_shuffle_epi8(vec, swap_mask);
-#elif XE_ARCH_ARM64
-      vec = vreinterpretq_u16_u8(vrev16q_u8(vreinterpretq_u8_u16(vec)));
-#endif
-      StoreUnalignedVectorU16(dest, vec);
-      dest += kSimdVectorU16Elements;
-    }
-  }
-#endif
+#if XE_ARCH_ARM64
+  xe::arm64::CopyAndSwap<2>(dest, source, count);
+#else
   while (count--) {
     *(dest++) = xe::byte_swap(*(source++));
   }
+#endif  // XE_ARCH_ARM64
 }
 
 bool PrimitiveProcessor::TryPreswap16BitIndices(uint32_t guest_index_base,
