@@ -691,6 +691,9 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             keyMap =
                 withContext(Dispatchers.IO) {
                     EmulatorRuntime.ensureLoaded()
+                    // A game opened straight from a shortcut or a frontend, before the library
+                    // ever ran, had no profile: Forza Horizon stops at "No Gamer Profiles".
+                    runCatching { xendroid.compose.core.ProfileBootstrap.ensureDefaultProfile(applicationContext) }
 
                     store.androidToGameKey.firstOrNull()
                         ?: GameButtons.DEFAULT_LOOKUP
