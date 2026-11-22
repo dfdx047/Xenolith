@@ -144,6 +144,7 @@ class A64HelperEmitter : public A64Emitter {
   ResolveFunctionThunk EmitResolveFunctionThunk();
   void* EmitGuestAndHostSynchronizeStackHelper();
   void* EmitReturnToHostHelper();
+  void* EmitDynamicReturnSiteHelper();
   void* EmitVRsqrtefpHelper(void** out_vector_entry);
   void* EmitFrsqrteHelper();
   void* EmitTryAcquireReservationHelper();
@@ -680,6 +681,138 @@ void* A64HelperEmitter::EmitReturnToHostHelper() {
   ldr(x9, ptr(x19, static_cast<uint32_t>(
                        offsetof(A64BackendContext, host_return_stack))));
   mov(sp, x9);
+  ret();
+
+  code_offsets.epilog = getSize();
+  code_offsets.tail = getSize();
+
+  EmitFunctionInfo func_info = {};
+  func_info.code_size.total = getSize();
+  func_info.code_size.prolog = code_offsets.body - code_offsets.prolog;
+  func_info.code_size.body = code_offsets.epilog - code_offsets.body;
+  func_info.code_size.epilog = code_offsets.tail - code_offsets.epilog;
+  func_info.code_size.tail = getSize() - code_offsets.tail;
+  func_info.prolog_stack_alloc_offset =
+      code_offsets.prolog_stack_alloc - code_offsets.prolog;
+  func_info.stack_size = 0;
+
+  return Emplace(func_info);
+}
+
+// --------------------------------------------------------------------------
+// DynamicReturnSiteHelper (XeniOS 2453414de)
+// --------------------------------------------------------------------------
+// What ResolveCachedReturnSite answers for most branches to a return site, in
+// a few instructions rather than a host call with two searches of the code
+// cache: the innermost live frame returns to the target with nothing popped,
+// or no live frame returns there and the function entered at it is taken.
+// Anything else is left to ResolveCachedReturnSite.
+//
+// In: x14 = the target's dynamic call cache entry, of the return site kind;
+// w16 = the target; w17 = the stackpoints the branch still pops, as
+// FindLiveReturn's pending_pops. Out: x9 = where the branch continues, or 0
+// for ResolveCachedReturnSite to decide. Uses x10-x13, x15 and x30 (it is
+// entered with blr); x14, x16 and every vector register are kept.
+void* A64HelperEmitter::EmitDynamicReturnSiteHelper() {
+  using namespace Xbyak_aarch64;
+  struct {
+    size_t prolog;
+    size_t prolog_stack_alloc;
+    size_t body;
+    size_t epilog;
+    size_t tail;
+  } code_offsets = {};
+
+  code_offsets.prolog = getSize();
+  code_offsets.prolog_stack_alloc = getSize();
+  code_offsets.body = getSize();
+
+  static_assert(sizeof(A64BackendStackpoint) == 16);
+  const uint32_t guest_stack_offset =
+      static_cast<uint32_t>(offsetof(A64BackendStackpoint, guest_stack_));
+  const uint32_t guest_return_offset = static_cast<uint32_t>(
+      offsetof(A64BackendStackpoint, guest_return_address_));
+  const uint32_t r1_offset = static_cast<uint32_t>(
+      offsetof(ppc::PPCContext, r) + sizeof(uint64_t) * 1);
+  Label scan;
+  Label scan_done;
+  Label slow;
+  Label take_function;
+
+  // w10 = the live frames, FindLiveReturn's live_frames.
+  ldr(w10, ptr(x19, static_cast<uint32_t>(offsetof(A64BackendContext,
+                                                   current_stackpoint_depth))));
+  subs(w10, w10, w17);
+  b_near(LS, take_function);
+  // Index 0 was entered from host code and is no frame to return into.
+  cmp(w10, 2);
+  b_near(LO, take_function);
+  ldr(x11, ptr(x19, static_cast<uint32_t>(
+                        offsetof(A64BackendContext, stackpoints))));
+  // The low word of r1, as FindLiveReturn reads it.
+  ldr(w12, ptr(x20, r1_offset));
+  // x13 = the innermost live frame's stackpoint, the first FindLiveReturn
+  // looks at.
+  sub(w13, w10, 1);
+  add(x13, x11, w13, UXTW, 4);
+  ldr(w15, ptr(x13, guest_return_offset));
+  cmp(w15, w16);
+  b_near(NE, scan);
+  // It returns to the target. With the guest stack where its call left it,
+  // nothing was popped and FindLiveReturn stops at this frame, once the host
+  // return address is the code the target continues at.
+  ldr(w15, ptr(x13, guest_stack_offset));
+  cmp(w15, w12);
+  b_near(NE, slow);
+  ldr(x15, ptr(x13, static_cast<uint32_t>(
+                        offsetof(A64BackendStackpoint, host_stack_))));
+  ldr(x15, ptr(x15, static_cast<uint32_t>(StackLayout::HOST_RET_ADDR)));
+  ldr(x9, ptr(x14, static_cast<uint32_t>(offsetof(A64DynamicCallCacheEntry,
+                                                  return_host_address))));
+  // A zero return_host_address never equals a live frame's return address.
+  cmp(x9, x15);
+  b_near(NE, slow);
+  // As FindLiveReturn and its caller leave them: the stack synchronization
+  // helper at the target restores the calling frame.
+  sub(w13, w10, 1);
+  str(w13, ptr(x19, static_cast<uint32_t>(offsetof(
+                        A64BackendContext, pending_stackpoint_sync_depth))));
+  mov(w13, 1);
+  str(w13, ptr(x19, static_cast<uint32_t>(
+                        offsetof(A64BackendContext, dynamic_target_in_body))));
+  ret();
+
+  // Any deeper frame that returns to the target takes the full search.
+  L(scan);
+  sub(x13, x13, static_cast<uint32_t>(sizeof(A64BackendStackpoint)));
+  cmp(x13, x11);
+  b_near(LS, scan_done);
+  ldr(w15, ptr(x13, guest_return_offset));
+  cmp(w15, w16);
+  b_near(NE, scan);
+  L(slow);
+  mov(x9, 0);
+  ret();
+
+  // No live frame returns to the target, so FindLiveReturn finds none. The
+  // function is taken unless MayResolveLongjmp: the top two live frames below
+  // the guest stack.
+  L(scan_done);
+  cmp(w10, 3);
+  b_near(LO, take_function);
+  sub(w13, w10, 2);
+  add(x13, x11, w13, UXTW, 4);
+  ldr(w15, ptr(x13, static_cast<uint32_t>(sizeof(A64BackendStackpoint)) +
+                        guest_stack_offset));
+  cmp(w12, w15);
+  b_near(LS, take_function);
+  ldr(w15, ptr(x13, guest_stack_offset));
+  cmp(w12, w15);
+  b_near(HI, slow);
+  // 0 while no function was resolved at the target.
+  L(take_function);
+  ldr(x9, ptr(x14, static_cast<uint32_t>(
+                       offsetof(A64DynamicCallCacheEntry, host_address))));
   ret();
 
   code_offsets.epilog = getSize();
@@ -1472,6 +1605,47 @@ static uint64_t ResolveHostReturn(ppc::PPCContext* guest_context) {
   return 0;
 }
 
+static uint32_t DynamicCallCacheIndex(uint32_t guest_address) {
+  return ((guest_address >> 2) ^ (guest_address >> 14)) &
+         (kA64DynamicCallCacheSize - 1);
+}
+
+// The thread's dynamic call cache, allocated by the first resolve that has
+// something to keep.
+static A64DynamicCallCacheEntry* EnsureDynamicCallCache(
+    A64BackendContext* backend_context) {
+  if (!backend_context->dynamic_call_cache) {
+    auto cache = new A64DynamicCallCacheEntry[kA64DynamicCallCacheSize];
+    for (uint32_t i = 0; i < kA64DynamicCallCacheSize; ++i) {
+      cache[i] = {UINT32_MAX, kA64DynamicCallAny, 0, 0};
+    }
+    // Published filled, under the lock InvalidateDynamicCalls walks it with.
+    auto global_lock = xe::global_critical_region::Acquire();
+    backend_context->dynamic_call_cache = cache;
+  }
+  return backend_context->dynamic_call_cache;
+}
+
+// Keeps what FindLiveReturn matched for the dynamic return site helper
+// (XeniOS 2453414de): |host_address| is the code |guest_address| continues at
+// in the function that called from it. A matched return address proves the
+// address follows a call, so an entry of another kind becomes a return
+// site's. Code sweeps don't matter here: the code at |host_address| is never
+// freed or rewritten.
+static void RecordLiveReturn(A64BackendContext* backend_context,
+                             uint32_t guest_address, uint64_t host_address) {
+  auto& entry = EnsureDynamicCallCache(
+      backend_context)[DynamicCallCacheIndex(guest_address)];
+  if (entry.guest_address != guest_address) {
+    // No function is known at the address yet. The lookups take a zero
+    // address as a miss.
+    entry.host_address = 0;
+    entry.guest_address = guest_address;
+  }
+  entry.kind = kA64DynamicCallReturnSite;
+  entry.return_host_address = host_address;
+}
+
 // The host address in a live frame that a dynamic code branch to the
 // instruction after its call returns to, or 0. The branch returns there however
 // many frames it skips or bytes the callee popped. The stack synchronization
@@ -1519,6 +1693,7 @@ static uint64_t FindLiveReturn(ppc::PPCContext* guest_context,
     // frame, whose record is the host stack it called with because a64 records
     // one after the prolog allocation.
     backend_context->pending_stackpoint_sync_depth = found_index;
+    RecordLiveReturn(backend_context, target_address, found_host_address);
   }
   return found_host_address;
 }
@@ -1568,11 +1743,6 @@ static uint64_t ResolveDynamicReturn(ppc::PPCContext* guest_context,
   return ResolveLongjmp(guest_context, target_address, pending_pops);
 }
 
-static uint32_t DynamicCallCacheIndex(uint32_t guest_address) {
-  return ((guest_address >> 2) ^ (guest_address >> 14)) &
-         (kA64DynamicCallCacheSize - 1);
-}
-
 // Resolves a target without an indirection slot and caches it per thread. A
 // direct bl is never a return and skips the return site checks.
 static uint64_t ResolveDynamicFunction(void* raw_context,
@@ -1608,20 +1778,14 @@ static uint64_t ResolveDynamicFunction(void* raw_context,
   }
   auto backend = static_cast<A64Backend*>(guest_context->processor->backend());
   auto bctx = backend->BackendContextForGuestContext(raw_context);
-  if (!bctx->dynamic_call_cache) {
-    auto cache = new A64DynamicCallCacheEntry[kA64DynamicCallCacheSize];
-    for (uint32_t i = 0; i < kA64DynamicCallCacheSize; ++i) {
-      cache[i] = {UINT32_MAX, kA64DynamicCallAny, 0};
-    }
-    // Published filled, under the lock InvalidateDynamicCalls walks it with.
-    auto global_lock = xe::global_critical_region::Acquire();
-    bctx->dynamic_call_cache = cache;
-  }
   // An unwind lands at an address only valid for the frame it found and is
-  // never cached. A return site's entry has a branch look for a live frame
-  // first.
-  auto& entry = bctx->dynamic_call_cache[DynamicCallCacheIndex(
+  // never cached as the target. A return site's entry has a branch look for a
+  // live frame first.
+  auto& entry = EnsureDynamicCallCache(bctx)[DynamicCallCacheIndex(
       static_cast<uint32_t>(target_address))];
+  if (entry.guest_address != static_cast<uint32_t>(target_address)) {
+    entry.return_host_address = 0;
+  }
   entry.host_address = host_address;
   entry.kind = direct           ? kA64DynamicCallDirectOnly
                : is_return_site ? kA64DynamicCallReturnSite
@@ -1860,6 +2024,7 @@ bool A64Backend::Initialize(Processor* processor) {
     synchronize_guest_and_host_stack_helper_ =
         thunk_emitter.EmitGuestAndHostSynchronizeStackHelper();
     return_to_host_helper_ = thunk_emitter.EmitReturnToHostHelper();
+    dynamic_return_site_helper_ = thunk_emitter.EmitDynamicReturnSiteHelper();
   }
 
   // Wire up reservation helpers used by RESERVED_LOAD/STORE codegen.
@@ -2054,6 +2219,7 @@ void A64Backend::InvalidateDynamicCalls(uint32_t start, uint32_t end) {
       // The lookup only rejects an entry whose host address is zero.
       entry.host_address = 0;
       entry.guest_address = UINT32_MAX;
+      entry.return_host_address = 0;
     }
   };
   for (void* ctx : backend_contexts_) {

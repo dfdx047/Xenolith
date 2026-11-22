@@ -10,6 +10,7 @@
 #ifndef XENIA_CPU_BACKEND_A64_A64_EMITTER_H_
 #define XENIA_CPU_BACKEND_A64_A64_EMITTER_H_
 
+#include <deque>
 #include <functional>
 #include <unordered_map>
 #include <vector>
@@ -163,10 +164,25 @@ class A64Emitter : public Xbyak_aarch64::CodeGenerator {
     fpcr_mode_ = FPCRMode::Unknown;
   }
   bool ChangeFpcrMode(FPCRMode new_mode, bool already_set = false);
+  // For scalar sequences whose result depends on FPCR (FZ, rounding): fcmp,
+  // fmin/fmax, conversions, rounding, frsqrte. A vector op earlier in the
+  // block leaves the VMX mode (FZ, round to nearest), which would flush a
+  // denormal operand or round in the wrong mode (edge fc0ed6e81 found this).
+  // Only the tracked VMX mode is left, so no msr is added where the tracker
+  // doesn't know the mode; that case (a block entered by a branch from VMX
+  // code) is still open and needs the full tracker, see
+  // build/lab/pesquisa/ports-a64-ppc.md. Clobbers w0 when it switches.
+  void LeaveVmxFpcrMode() {
+    if (fpcr_mode_ == FPCRMode::Vmx) {
+      ChangeFpcrMode(FPCRMode::Fpu);
+    }
+  }
   bool IsFeatureEnabled(uint64_t feature_flag) const {
     return (feature_flags_ & feature_flag) == feature_flag;
   }
 
+  // The label stays valid for the whole function, even as more tails are
+  // added, and a tail's callback may add tails of its own (edge b739f7d0b).
   Xbyak_aarch64::Label& AddToTail(TailEmitCallback callback,
                                   uint32_t alignment = 0);
   Xbyak_aarch64::Label& NewCachedLabel();
@@ -255,6 +271,42 @@ class A64Emitter : public Xbyak_aarch64::CodeGenerator {
     return true;
   }
 
+  // lvx/stvx reach the backend as `and ea, ~0xF` feeding straight into the
+  // vector access, whose ComputeMemoryAddress truncates the address to 32 bits
+  // in w0 anyway. The AND then emits nothing and hands its source register and
+  // mask over; one W-form AND does both (edge 7a5d9713a). Keyed on the AND's
+  // destination register; cleared on read. The access must take it, or Emit
+  // fails the function.
+  void MarkFusedAddressMask(int dest_reg, int src_reg, uint32_t mask) {
+    fused_addr_mask_dest_reg_ = dest_reg;
+    fused_addr_mask_src_reg_ = src_reg;
+    fused_addr_mask_imm_ = mask;
+  }
+  bool ConsumeFusedAddressMask(int dest_reg, int* out_src_reg,
+                               uint32_t* out_mask) {
+    if (dest_reg < 0 || fused_addr_mask_dest_reg_ != dest_reg) {
+      return false;
+    }
+    *out_src_reg = fused_addr_mask_src_reg_;
+    *out_mask = fused_addr_mask_imm_;
+    fused_addr_mask_dest_reg_ = -1;
+    return true;
+  }
+
+  // A guest call writes its return address twice from the same immediate:
+  // into the host stack slot and into the guest link register. The first
+  // leaves it in x0, and `reader`, the HIR instruction right after it, may
+  // store it from there (edge 6bc0aa54f). Nothing is emitted between two
+  // adjacent sequences of one block; an optional handoff, dropped at block
+  // starts.
+  void MarkX0HoldsConstant(const hir::Instr* reader, uint64_t value) {
+    x0_constant_reader_ = reader;
+    x0_constant_ = value;
+  }
+  bool X0HoldsConstant(const hir::Instr* reader, uint64_t value) const {
+    return reader && reader == x0_constant_reader_ && value == x0_constant_;
+  }
+
   // SOURCE_OFFSET, CONTEXT_BARRIER and NOP emit no code that touches NZCV
   // (here SOURCE_OFFSET only records a source map entry). COMMENT does not
   // pass: it calls TraceString when instruction tracing is on.
@@ -320,7 +372,9 @@ class A64Emitter : public Xbyak_aarch64::CodeGenerator {
   static const uint32_t gpr_reg_map_[GPR_COUNT];
   static const uint32_t vec_reg_map_[VEC_COUNT];
 
-  std::vector<TailEmitter> tail_code_;
+  // A deque, so adding a tail doesn't move the labels already handed out
+  // (edge b739f7d0b).
+  std::deque<TailEmitter> tail_code_;
   std::vector<Xbyak_aarch64::Label*> label_cache_;
 
   // v128 constants needing a literal, with labels owned by label_cache_.
@@ -333,10 +387,23 @@ class A64Emitter : public Xbyak_aarch64::CodeGenerator {
 
   // The compare-branch handoff between adjacent sequences; see
   // MarkFusedCompareBranch.
-  void ResetSequenceHandoffs() { fused_cmp_branch_reg_ = -1; }
-  bool sequence_handoff_pending() const { return fused_cmp_branch_reg_ >= 0; }
+  void ResetSequenceHandoffs() {
+    fused_cmp_branch_reg_ = -1;
+    fused_addr_mask_dest_reg_ = -1;
+    x0_constant_reader_ = nullptr;
+  }
+  bool sequence_handoff_pending() const {
+    return fused_cmp_branch_reg_ >= 0 || fused_addr_mask_dest_reg_ >= 0;
+  }
   int fused_cmp_branch_reg_ = -1;
   Xbyak_aarch64::Cond fused_cmp_branch_cond_ = Xbyak_aarch64::EQ;
+  // See MarkFusedAddressMask.
+  int fused_addr_mask_dest_reg_ = -1;
+  int fused_addr_mask_src_reg_ = -1;
+  uint32_t fused_addr_mask_imm_ = 0;
+  // See MarkX0HoldsConstant.
+  const hir::Instr* x0_constant_reader_ = nullptr;
+  uint64_t x0_constant_ = 0;
 
   FPCRMode fpcr_mode_ = FPCRMode::Unknown;
   bool synchronize_stack_on_next_instruction_ = false;

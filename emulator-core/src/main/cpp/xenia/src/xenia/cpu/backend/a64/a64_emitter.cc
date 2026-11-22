@@ -392,7 +392,10 @@ bool A64Emitter::Emit(hir::HIRBuilder* builder, size_t stack_size,
   // ========================================================================
   // TAIL CODE
   // ========================================================================
-  for (auto& tail_item : tail_code_) {
+  // By index, so tails that a tail's callback adds are emitted too (edge
+  // b739f7d0b).
+  for (size_t tail_index = 0; tail_index < tail_code_.size(); ++tail_index) {
+    TailEmitter& tail_item = tail_code_[tail_index];
     // ARM64 instructions are always 4-byte aligned, so alignment is mostly
     // a no-op unless we want cache-line alignment for hot paths.
     L(tail_item.label);
@@ -913,7 +916,10 @@ void A64Emitter::EmitDynamicCallLookup(bool tail, bool direct) {
   lsr(w15, w16, 2);
   eor(w15, w15, w16, LSR, 14);
   and_(w15, w15, kA64DynamicCallCacheSize - 1);
-  add(x14, x14, w15, UXTW, 4);
+  // x14 += index * 24.
+  static_assert(sizeof(A64DynamicCallCacheEntry) == 24);
+  add(w15, w15, w15, LSL, 1);
+  add(x14, x14, w15, UXTW, 3);
   ldr(w15, ptr(x14, static_cast<uint32_t>(
                         offsetof(A64DynamicCallCacheEntry, guest_address))));
   cmp(w15, w16);
@@ -933,6 +939,14 @@ void A64Emitter::EmitDynamicCallLookup(bool tail, bool direct) {
     L(check_kind);
     cmp(w15, uint32_t(kA64DynamicCallReturnSite));
     b(NE, miss);
+    // The helper answers the usual cases itself and leaves the rest, and w16,
+    // to the host call (XeniOS 2453414de). It keeps x14 and x16.
+    if (void* return_site_helper = backend()->dynamic_return_site_helper()) {
+      mov(w17, tail ? 1 : 0);
+      mov(x9, reinterpret_cast<uint64_t>(return_site_helper));
+      blr(x9);
+      cbnz(x9, done);
+    }
     mov(w1, w16);
     CallNativeSafe(reinterpret_cast<void*>(tail ? ResolveCachedReturnSiteTail
                                                 : ResolveCachedReturnSiteCall));

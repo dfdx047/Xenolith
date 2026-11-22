@@ -309,6 +309,10 @@ enum Opcode {
   // converts quiet the NaN; the backend fixes the quiet bit out of line.
   OPCODE_SINGLE_BITS_TO_DOUBLE,
   OPCODE_DOUBLE_TO_SINGLE_BITS,
+  // vsl and vsr: the whole vector shifted by bits, each byte by the low 3 bits
+  // of its byte of src2, taking bits from the byte next to it (edge bed6b18e7)
+  OPCODE_VECTOR_SHL_BITS,
+  OPCODE_VECTOR_SHR_BITS,
 
   __OPCODE_MAX_VALUE,  // Keep at end.
 };

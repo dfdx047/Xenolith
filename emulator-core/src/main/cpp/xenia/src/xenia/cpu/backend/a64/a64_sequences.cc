@@ -341,7 +341,11 @@ struct STORE_CONTEXT_I64
       if (i.src2.constant() == 0) {
         e.str(e.xzr, ptr(e.GetContextReg(), offset));
       } else {
-        e.mov(e.x0, static_cast<uint64_t>(i.src2.constant()));
+        const uint64_t value = static_cast<uint64_t>(i.src2.constant());
+        // A call's LR store right after SET_RETURN_ADDRESS (edge 6bc0aa54f).
+        if (!e.X0HoldsConstant(i.instr, value)) {
+          e.mov(e.x0, value);
+        }
         e.str(e.x0, ptr(e.GetContextReg(), offset));
       }
     } else {
@@ -1931,7 +1935,53 @@ struct AND_I32 : Sequence<AND_I32, I<OPCODE_AND, I32Op, I32Op, I32Op>> {
   }
 };
 struct AND_I64 : Sequence<AND_I64, I<OPCODE_AND, I64Op, I64Op, I64Op>> {
+  // lvx/stvx reach the backend as `and ea, ~0xF` feeding straight into the
+  // vector access, whose ComputeMemoryAddress truncates the address to 32 bits
+  // anyway; one W-form AND does the mask and the truncation together (edge
+  // 7a5d9713a).
+  static bool TryFuseAddressMask(A64Emitter& e, const EmitArgType& i) {
+    // The data tracers compute the address a second time after the access.
+    if (IsTracingData()) {
+      return false;
+    }
+    if (!i.src2.is_constant || i.src1.is_constant) {
+      return false;
+    }
+    const uint64_t mask = static_cast<uint64_t>(i.src2.constant());
+    if ((mask >> 32) != 0xFFFFFFFFull ||
+        !IsValidLogicalImm(static_cast<uint32_t>(mask), 32)) {
+      return false;
+    }
+    // The access must be the very next instruction, use the masked value as
+    // its address and be its only reader. Only the vector accesses reach
+    // their address solely through ComputeMemoryAddress.
+    const hir::Instr* next = i.instr->next;
+    if (!next) {
+      return false;
+    }
+    const bool is_load = next->GetOpcodeNum() == hir::OPCODE_LOAD;
+    const bool is_store = next->GetOpcodeNum() == hir::OPCODE_STORE;
+    if ((!is_load && !is_store) || next->src1.value != i.instr->dest) {
+      return false;
+    }
+    const hir::Value* accessed = is_load ? next->dest : next->src2.value;
+    if (!accessed || accessed->type != hir::VEC128_TYPE) {
+      return false;
+    }
+    const hir::Value* masked = i.instr->dest;
+    if (!masked->use_head || masked->use_head->next ||
+        masked->use_head->instr != next) {
+      return false;
+    }
+    e.MarkFusedAddressMask(i.dest.reg().getIdx(), i.src1.reg().getIdx(),
+                           static_cast<uint32_t>(mask));
+    return true;
+  }
+
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    if (TryFuseAddressMask(e, i)) {
+      return;
+    }
     if (i.src1.is_constant && i.src2.is_constant) {
       e.mov(i.dest,
             static_cast<uint64_t>(i.src1.constant() & i.src2.constant()));
@@ -2133,7 +2183,13 @@ struct OR_V128 : Sequence<OR_V128, I<OPCODE_OR, V128Op, V128Op, V128Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
     int s1 = SrcVReg(e, i.src1, 0);
     int s2 = SrcVReg(e, i.src2, 1);
-    e.orr(VReg(i.dest.reg().getIdx()).b16, VReg(s1).b16, VReg(s2).b16);
+    const int d = i.dest.reg().getIdx();
+    // vor vD, vA, vA (and vnor's or half) is a copy, and none at all when the
+    // allocator kept the value in its register (XeniOS 1170716b4).
+    if (d == s1 && d == s2) {
+      return;
+    }
+    e.orr(VReg(d).b16, VReg(s1).b16, VReg(s2).b16);
   }
 };
 EMITTER_OPCODE_TABLE(OPCODE_OR, OR_I8, OR_I16, OR_I32, OR_I64, OR_V128);
@@ -2920,6 +2976,50 @@ inline void EmitCompareResult(A64Emitter& e, const hir::Instr* instr,
   e.cset(dest, cond);
 }
 
+// A guest cmp becomes three compares of the same operands (lt, gt, eq), each
+// stored to its CR bit. An I32/I64 compare emits the same flag-setting
+// sequence for every condition (EmitCmpConstant's cmn form sets the same
+// NZCV as the cmp it replaces), and cset and the CR byte stores leave NZCV
+// alone, so when the previous compare had the same operands its flags are
+// still live and the cmp can be skipped (XeniOS 1170716b4). Only within a
+// block: instr->prev stops at its head, which a branch can enter.
+inline bool CompareFlagsAlreadySet(const hir::Instr* instr) {
+  const hir::Instr* prev = instr->prev;
+  for (; prev; prev = prev->prev) {
+    if (A64Emitter::PassesHandoffs(prev)) {
+      continue;
+    }
+    if (prev->GetOpcodeNum() == hir::OPCODE_STORE_CONTEXT &&
+        prev->src2.value->type == hir::INT8_TYPE) {
+      continue;
+    }
+    break;
+  }
+  if (!prev) {
+    return false;
+  }
+  switch (prev->GetOpcodeNum()) {
+    case hir::OPCODE_COMPARE_EQ:
+    case hir::OPCODE_COMPARE_NE:
+    case hir::OPCODE_COMPARE_SLT:
+    case hir::OPCODE_COMPARE_SLE:
+    case hir::OPCODE_COMPARE_SGT:
+    case hir::OPCODE_COMPARE_SGE:
+    case hir::OPCODE_COMPARE_ULT:
+    case hir::OPCODE_COMPARE_ULE:
+    case hir::OPCODE_COMPARE_UGT:
+    case hir::OPCODE_COMPARE_UGE:
+      break;
+    default:
+      return false;
+  }
+  const hir::Value* a = instr->src1.value;
+  const hir::Value* b = instr->src2.value;
+  return (a->type == hir::INT32_TYPE || a->type == hir::INT64_TYPE) &&
+         prev->src1.value->type == a->type && prev->src1.value->IsEqual(a) &&
+         prev->src2.value->IsEqual(b);
+}
+
 // Compare helpers
 // ============================================================================
 // ARM64: cmp src1, src2; cset dest, <cond>
@@ -2969,6 +3069,10 @@ inline void EmitCompareResult(A64Emitter& e, const hir::Instr* instr,
   struct NAME##_I32                                                            \
       : Sequence<NAME##_I32, I<OPCODE_##NAME, I8Op, I32Op, I32Op>> {           \
     static void Emit(A64Emitter& e, const EmitArgType& i) {                    \
+      if (CompareFlagsAlreadySet(i.instr)) {                                   \
+        EmitCompareResult(e, i.instr, i.dest, Xbyak_aarch64::COND);            \
+        return;                                                                \
+      }                                                                        \
       if (i.src1.is_constant) {                                                \
         e.mov(e.w0, static_cast<uint64_t>(                                     \
                         static_cast<uint32_t>(i.src1.constant())));            \
@@ -2990,6 +3094,10 @@ inline void EmitCompareResult(A64Emitter& e, const hir::Instr* instr,
   struct NAME##_I64                                                            \
       : Sequence<NAME##_I64, I<OPCODE_##NAME, I8Op, I64Op, I64Op>> {           \
     static void Emit(A64Emitter& e, const EmitArgType& i) {                    \
+      if (CompareFlagsAlreadySet(i.instr)) {                                   \
+        EmitCompareResult(e, i.instr, i.dest, Xbyak_aarch64::COND);            \
+        return;                                                                \
+      }                                                                        \
       if (i.src1.is_constant) {                                                \
         e.mov(e.x0, static_cast<uint64_t>(i.src1.constant()));                 \
         if (i.src2.is_constant) {                                              \
@@ -3056,6 +3164,10 @@ DEFINE_COMPARE_XX(COMPARE_NE, NE);
   struct NAME##_I32                                                            \
       : Sequence<NAME##_I32, I<OPCODE_##NAME, I8Op, I32Op, I32Op>> {           \
     static void Emit(A64Emitter& e, const EmitArgType& i) {                    \
+      if (CompareFlagsAlreadySet(i.instr)) {                                   \
+        EmitCompareResult(e, i.instr, i.dest, Xbyak_aarch64::COND);            \
+        return;                                                                \
+      }                                                                        \
       if (i.src1.is_constant) {                                                \
         e.mov(e.w0, static_cast<uint64_t>(                                     \
                         static_cast<uint32_t>(i.src1.constant())));            \
@@ -3077,6 +3189,10 @@ DEFINE_COMPARE_XX(COMPARE_NE, NE);
   struct NAME##_I64                                                            \
       : Sequence<NAME##_I64, I<OPCODE_##NAME, I8Op, I64Op, I64Op>> {           \
     static void Emit(A64Emitter& e, const EmitArgType& i) {                    \
+      if (CompareFlagsAlreadySet(i.instr)) {                                   \
+        EmitCompareResult(e, i.instr, i.dest, Xbyak_aarch64::COND);            \
+        return;                                                                \
+      }                                                                        \
       if (i.src1.is_constant) {                                                \
         e.mov(e.x0, static_cast<uint64_t>(i.src1.constant()));                 \
         if (i.src2.is_constant) {                                              \
@@ -3600,6 +3716,7 @@ static DReg LoadFpConst(A64Emitter& e, const F64Op& op, int scratch) {
 
 struct MAX_F32 : Sequence<MAX_F32, I<OPCODE_MAX, F32Op, F32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     const auto src1 = LoadFpConst(e, i.src1, 0);
     const auto src2 = LoadFpConst(e, i.src2, 1);
     e.fmax(i.dest, src1, src2);
@@ -3607,6 +3724,7 @@ struct MAX_F32 : Sequence<MAX_F32, I<OPCODE_MAX, F32Op, F32Op, F32Op>> {
 };
 struct MAX_F64 : Sequence<MAX_F64, I<OPCODE_MAX, F64Op, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     const auto src1 = LoadFpConst(e, i.src1, 0);
     const auto src2 = LoadFpConst(e, i.src2, 1);
     e.fmax(i.dest, src1, src2);
@@ -3709,6 +3827,7 @@ struct MIN_I64 : Sequence<MIN_I64, I<OPCODE_MIN, I64Op, I64Op, I64Op>> {
 };
 struct MIN_F32 : Sequence<MIN_F32, I<OPCODE_MIN, F32Op, F32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     const auto src1 = LoadFpConst(e, i.src1, 0);
     const auto src2 = LoadFpConst(e, i.src2, 1);
     e.fmin(i.dest, src1, src2);
@@ -3716,6 +3835,7 @@ struct MIN_F32 : Sequence<MIN_F32, I<OPCODE_MIN, F32Op, F32Op, F32Op>> {
 };
 struct MIN_F64 : Sequence<MIN_F64, I<OPCODE_MIN, F64Op, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     const auto src1 = LoadFpConst(e, i.src1, 0);
     const auto src2 = LoadFpConst(e, i.src2, 1);
     e.fmin(i.dest, src1, src2);
@@ -3745,6 +3865,7 @@ EMITTER_OPCODE_TABLE(OPCODE_MIN, MIN_I8, MIN_I16, MIN_I32, MIN_I64, MIN_F32,
 struct CONVERT_I32_F32
     : Sequence<CONVERT_I32_F32, I<OPCODE_CONVERT, I32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         float f;
@@ -3766,6 +3887,7 @@ struct CONVERT_I32_F32
 struct CONVERT_I32_F64
     : Sequence<CONVERT_I32_F64, I<OPCODE_CONVERT, I32Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         double d;
@@ -3788,6 +3910,7 @@ struct CONVERT_I32_F64
 struct CONVERT_I64_F64
     : Sequence<CONVERT_I64_F64, I<OPCODE_CONVERT, I64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         double d;
@@ -3809,6 +3932,7 @@ struct CONVERT_I64_F64
 struct CONVERT_F32_I32
     : Sequence<CONVERT_F32_I32, I<OPCODE_CONVERT, F32Op, I32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       e.mov(e.w0,
             static_cast<uint64_t>(static_cast<uint32_t>(i.src1.constant())));
@@ -3821,6 +3945,7 @@ struct CONVERT_F32_I32
 struct CONVERT_F64_I64
     : Sequence<CONVERT_F64_I64, I<OPCODE_CONVERT, F64Op, I64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       e.mov(e.x0, static_cast<uint64_t>(i.src1.constant()));
       e.scvtf(i.dest, e.x0);
@@ -3874,6 +3999,7 @@ EMITTER_OPCODE_TABLE(OPCODE_CONVERT, CONVERT_I32_F32, CONVERT_I32_F64,
 // ============================================================================
 struct ROUND_F32 : Sequence<ROUND_F32, I<OPCODE_ROUND, F32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     // Round mode is in i.instr->flags.
     if (i.src1.is_constant) {
       union {
@@ -3907,6 +4033,7 @@ struct ROUND_F32 : Sequence<ROUND_F32, I<OPCODE_ROUND, F32Op, F32Op>> {
 };
 struct ROUND_F64 : Sequence<ROUND_F64, I<OPCODE_ROUND, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         double d;
@@ -4017,6 +4144,7 @@ EMITTER_OPCODE_TABLE(OPCODE_SQRT, SQRT_F32, SQRT_F64, SQRT_V128);
 // ============================================================================
 struct IS_NAN_F32 : Sequence<IS_NAN_F32, I<OPCODE_IS_NAN, I8Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         float f;
@@ -4035,6 +4163,7 @@ struct IS_NAN_F32 : Sequence<IS_NAN_F32, I<OPCODE_IS_NAN, I8Op, F32Op>> {
 };
 struct IS_NAN_F64 : Sequence<IS_NAN_F64, I<OPCODE_IS_NAN, I8Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         double d;
@@ -4058,6 +4187,7 @@ EMITTER_OPCODE_TABLE(OPCODE_IS_NAN, IS_NAN_F32, IS_NAN_F64);
 struct COMPARE_EQ_F32
     : Sequence<COMPARE_EQ_F32, I<OPCODE_COMPARE_EQ, I8Op, F32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         float f;
@@ -4096,6 +4226,7 @@ struct COMPARE_EQ_F32
 struct COMPARE_EQ_F64
     : Sequence<COMPARE_EQ_F64, I<OPCODE_COMPARE_EQ, I8Op, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         double d;
@@ -4135,6 +4266,7 @@ struct COMPARE_EQ_F64
 struct COMPARE_NE_F32
     : Sequence<COMPARE_NE_F32, I<OPCODE_COMPARE_NE, I8Op, F32Op, F32Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         float f;
@@ -4173,6 +4305,7 @@ struct COMPARE_NE_F32
 struct COMPARE_NE_F64
     : Sequence<COMPARE_NE_F64, I<OPCODE_COMPARE_NE, I8Op, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     if (i.src1.is_constant) {
       union {
         double d;
@@ -4214,6 +4347,7 @@ struct COMPARE_NE_F64
   struct NAME##_F32                                                  \
       : Sequence<NAME##_F32, I<OPCODE_##NAME, I8Op, F32Op, F32Op>> { \
     static void Emit(A64Emitter& e, const EmitArgType& i) {          \
+      e.LeaveVmxFpcrMode();                                          \
       if (i.src1.is_constant) {                                      \
         union {                                                      \
           float f;                                                   \
@@ -4252,6 +4386,7 @@ struct COMPARE_NE_F64
   struct NAME##_F64                                                  \
       : Sequence<NAME##_F64, I<OPCODE_##NAME, I8Op, F64Op, F64Op>> { \
     static void Emit(A64Emitter& e, const EmitArgType& i) {          \
+      e.LeaveVmxFpcrMode();                                          \
       if (i.src1.is_constant) {                                      \
         union {                                                      \
           double d;                                                  \
@@ -4953,6 +5088,7 @@ struct RSQRT_F32 : Sequence<RSQRT_F32, I<OPCODE_RSQRT, F32Op, F32Op>> {
 };
 struct RSQRT_F64 : Sequence<RSQRT_F64, I<OPCODE_RSQRT, F64Op, F64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
+    e.LeaveVmxFpcrMode();
     // PPC frsqrte uses a specific lookup table, not a high-precision estimate.
     DReg src = i.src1.is_constant ? e.d0 : DReg(i.src1.reg().getIdx());
     if (i.src1.is_constant) {
