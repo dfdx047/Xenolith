@@ -3119,7 +3119,8 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         gyroCamera.stop()
         if (menuState.value.open || hasGuestPrompt()) return
         releaseGuestInput()
-        val pausedHere = pauseOnOpen.value && session.booted && !session.isPaused()
+        // Xenolith: the menu always pauses the game (the guest CPUs park too, see Emulator::Pause).
+        val pausedHere = session.booted && !session.isPaused()
         if (pausedHere) session.pause()
         recordEvent("menu", if (pausedHere) "opened, guest paused" else "opened")
         menuPaused.value = session.isPaused()

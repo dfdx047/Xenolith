@@ -41,7 +41,7 @@
     <string name="xd_hud_full_in">cheia em %1$s</string>
     <string name="menu_aa_value">Antisserrilhamento: %1$s</string>
     <string name="menu_aa_fxaa_extreme">FXAA extremo</string>
-    <string name="menu_from_settings">como nos ajustes</string>
+    <string name="menu_from_settings">padrão</string>
     <string name="menu_sharpness_value">Nitidez: %1$s</string>
     <string name="menu_sharpness_soft">suave</string>
     <string name="menu_sharpness_low">baixa</string>

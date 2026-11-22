@@ -45,6 +45,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import dev.dfd.x360.look.band
+import dev.dfd.x360.look.panel
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -195,13 +198,11 @@ fun InGameMenu(
     val controller = Xd.controller
     BoxWithConstraints(
         modifier.fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
+            // Light scrim: the paused game stays readable beside the panel.
+            .background(Color.Black.copy(alpha = 0.32f))
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
     ) {
         val portrait = maxHeight > maxWidth
-        val short = maxHeight < 400.dp
-        // The status line only where the rows keep room for several of them.
-        val roomy = maxHeight >= 460.dp
         // Hardware navigation changes the selected row, not Compose focus: the row is scrolled
         // into view instead of leaving the highlight off-screen.
         val scrollState = remember(state.page, state.confirmingQuit, state.logPicker) { ScrollState(0) }
@@ -211,143 +212,103 @@ fun InGameMenu(
             withFrameNanos { }
             selectedRow.bringIntoView()
         }
-        val shape = if (portrait) RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp) else RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp)
-        val panel = if (portrait) Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.86f)
-        else Modifier.align(Alignment.CenterStart).width(minOf(maxWidth * 0.74f, if (controller) 660.dp else 620.dp)).fillMaxHeight()
+        // Xenolith: a side panel in the app's own look (its band, edge line and facet cards),
+        // half the screen instead of three quarters, so the paused game stays in view.
+        val panelWidth = minOf(maxWidth * 0.5f, if (controller) 470.dp else 440.dp)
+        val panel = if (portrait) Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.72f)
+        else Modifier.align(Alignment.CenterStart).width(panelWidth).fillMaxHeight()
         Column(
-            panel.clip(shape).background(c.solid(c.sheet))
+            panel.band(c.solid(c.sheet))
+                .drawBehind {
+                    // The panel's inner edge: the same hairline the app's rail draws.
+                    val w = 1.dp.toPx()
+                    if (portrait) drawRect(c.line2, size = androidx.compose.ui.geometry.Size(size.width, w))
+                    else drawRect(c.line2, topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f),
+                        size = androidx.compose.ui.geometry.Size(w, size.height))
+                }
                 .windowInsetsPadding(WindowInsets.safeDrawing.part(top = !portrait, bottom = true, start = true))
-                .padding(horizontal = if (short) 12.dp else 16.dp, vertical = if (short) 10.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 10.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             val dialog = state.confirmingQuit || state.logPicker
-            // Landscape keeps the height for the rows: leaving and the kept changes sit in the head, no footer.
-            Head(model, controller, compactActions = !portrait && !dialog, onClose = { onAction(InGameAction.RESUME) },
-                onQuit = { onAction(InGameAction.QUIT) }, onChanges = { onPage(InGamePage.SESSION) })
-            if (model.status.isNotEmpty() && !dialog && roomy) StatusLine(model.status)
+            Head(model, controller, onClose = { onAction(InGameAction.RESUME) }, onQuit = { onAction(InGameAction.QUIT) },
+                onChanges = { onPage(InGamePage.SESSION) })
             val body = Modifier.weight(1f).fillMaxWidth()
-            when {
-                dialog -> Column(body.verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (dialog) {
+                Column(body.verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (state.confirmingQuit) QuitConfirm(state, selectedRow, onQuitChoice)
                     else LogPicker(state, model, selectedRow, onLogChoice)
                 }
-                portrait -> Column(body, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PageTabs(state, controller, onPage)
-                    Rows(state, model, scrollState, selectedRow, Modifier.weight(1f).fillMaxWidth(), onSelect, onAction, onAdjust, onChoose, onSet, onSetDone)
-                }
-                else -> Row(body, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PageRail(state, controller, short, onPage)
-                    Rows(state, model, scrollState, selectedRow, Modifier.weight(1f).fillMaxHeight(), onSelect, onAction, onAdjust, onChoose, onSet, onSetDone)
-                }
+            } else {
+                PageTabs(state, controller, onPage)
+                Rows(state, model, scrollState, selectedRow, body, onSelect, onAction, onAdjust, onChoose, onSet, onSetDone)
             }
-            if (!dialog && portrait && model.savedChanges > 0) SavedLine(model, short) { onPage(InGamePage.SESSION) }
             if (controller) {
                 val swap = LocalSwapConfirm.current
                 CHints(listOf(XdHint(if (swap) "B" else "A", stringResource(R.string.xd_hint_select)),
-                    XdHint("◀/▶", stringResource(R.string.menu_hint_adjust)),
                     XdHint("LB/RB", stringResource(R.string.menu_hint_categories)),
                     XdHint(if (swap) "A" else "B", stringResource(R.string.xd_close)) { onAction(InGameAction.RESUME) }),
                     Modifier.clip(RoundedCornerShape(12.dp)), scrim = false)
-            } else if (!dialog && portrait) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    XdButton(stringResource(R.string.menu_continue), { onAction(InGameAction.RESUME) }, kind = XdButtonKind.PRIMARY,
-                        icon = XdIcons.play, modifier = Modifier.weight(1f))
-                    XdButton(stringResource(R.string.menu_exit_game), { onAction(InGameAction.QUIT) }, kind = XdButtonKind.GHOST, icon = XdIcons.exit)
-                }
             }
         }
     }
 }
 
-/** The game and its state; in landscape also the kept changes (a chip to Session) and "Exit game". */
+/** The game, its state and the live figures in one line, the kept changes, and leave / close. */
 @Composable
-private fun Head(model: InGameMenuModel, controller: Boolean, compactActions: Boolean, onClose: () -> Unit, onQuit: () -> Unit,
-                 onChanges: () -> Unit) {
+private fun Head(model: InGameMenuModel, controller: Boolean, onClose: () -> Unit, onQuit: () -> Unit, onChanges: () -> Unit) {
     val c = Xd.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (model.art != null) AsyncImage(model.art, null, Modifier.size(36.dp, 46.dp).clip(RoundedCornerShape(7.dp)), contentScale = ContentScale.Crop)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (model.art != null) AsyncImage(model.art, null, Modifier.size(36.dp, 46.dp).clip(dev.dfd.x360.ui.FacetShape(5.dp, 6.dp)), contentScale = ContentScale.Crop)
         Column(Modifier.weight(1f)) {
             Text(model.gameName ?: stringResource(R.string.app_name), style = XdText.h2, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(stringResource(if (model.paused) R.string.xd_menu_paused else R.string.xd_menu_running), style = XdText.small, color = c.fg3,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (compactActions && model.savedChanges > 0) {
-            Row(
-                Modifier.height(32.dp).clip(RoundedCornerShape(50)).background(c.acc.copy(alpha = 0.12f)).clickable(onClick = onChanges)
-                    .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(XdIcons.save, null, Modifier.size(14.dp), tint = c.acc)
-                Text(pluralStringResource(R.plurals.menu_saved_chip, model.savedChanges, model.savedChanges), style = XdText.labelSm, color = c.fg2, maxLines = 1)
-            }
-        }
-        if (compactActions && !controller) XdButton(stringResource(R.string.menu_exit_game), onQuit, kind = XdButtonKind.GHOST, icon = XdIcons.exit)
-        if (!controller) XdIconButton(XdIcons.x, stringResource(R.string.menu_continue), onClose)
-    }
-}
-
-@Composable
-private fun StatusLine(status: List<MenuStat>) {
-    val c = Xd.colors
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.05f))
-        .horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (s in status) {
+            val state = stringResource(if (model.paused) R.string.xd_menu_paused else R.string.xd_menu_running).substringBefore(" ·")
             Text(buildAnnotatedString {
-                s.label?.let { append(it); append(' ') }
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = c.fg)) { append(s.value) }
-                s.unit?.let { append(' '); append(it) }
-            }, style = XdText.small, color = c.fg2, maxLines = 1)
+                append(state)
+                for (s in model.status.take(3)) {
+                    append("  ·  ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = c.fg2)) { append(s.value) }
+                    s.unit?.let { append(' '); append(it) }
+                }
+            }, style = XdText.small, color = c.fg3, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-/** Landscape: the categories down the side, icon over label; LB and RB at the ends with a pad. */
-@Composable
-private fun PageRail(state: InGameMenuState, controller: Boolean, short: Boolean, onPage: (InGamePage) -> Unit) {
-    val c = Xd.colors
-    Column(
-        Modifier.width(if (short) 76.dp else 84.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (controller) ButtonGlyph("LB")
-        for (page in InGamePage.entries) {
-            val selected = page == state.page
-            val shape = RoundedCornerShape(12.dp)
-            Column(
-                Modifier.fillMaxWidth().clip(shape)
-                    .background(if (selected) c.acc.copy(alpha = 0.16f) else Color.Transparent)
-                    .clickable(role = Role.Tab) { onPage(page) }.semantics { this.selected = selected }
-                    .padding(vertical = if (short) 5.dp else 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+        if (model.savedChanges > 0) {
+            Row(
+                Modifier.height(28.dp).clip(RoundedCornerShape(50)).background(c.acc.copy(alpha = 0.12f)).clickable(onClick = onChanges)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(page.icon(), null, Modifier.size(20.dp), tint = if (selected) c.acc else c.fg3)
-                Text(page.label(), style = XdText.labelSm.copy(fontSize = 11.5.sp), color = if (selected) c.acc else c.fg2, maxLines = 1)
+                Icon(XdIcons.save, null, Modifier.size(13.dp), tint = c.acc)
+                Text(model.savedChanges.toString(), style = XdText.labelSm, color = c.fg2, maxLines = 1)
             }
         }
-        if (controller) ButtonGlyph("RB")
+        if (!controller) {
+            XdIconButton(XdIcons.exit, stringResource(R.string.menu_exit_game), onQuit)
+            XdIconButton(XdIcons.x, stringResource(R.string.menu_continue), onClose)
+        }
     }
 }
 
-/** Portrait: the categories as tabs along the top. */
+/** The categories as a row of icons; the open one also shows its name. LB and RB at the ends with a pad. */
 @Composable
 private fun PageTabs(state: InGameMenuState, controller: Boolean, onPage: (InGamePage) -> Unit) {
     val c = Xd.colors
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
+    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (controller) ButtonGlyph("LB")
         for (page in InGamePage.entries) {
             val selected = page == state.page
+            val label = page.label()
             Row(
-                Modifier.height(36.dp).clip(RoundedCornerShape(50))
-                    .background(if (selected) c.acc.copy(alpha = 0.18f) else Color.Transparent)
-                    .clickable(role = Role.Tab) { onPage(page) }.semantics { this.selected = selected }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.weight(if (selected) 2.6f else 1f).fillMaxHeight()
+                    .panel(dev.dfd.x360.ui.FacetShape(10.dp, 8.dp), if (selected) c.acc.copy(alpha = 0.18f) else Color.Transparent, edge = selected)
+                    .clickable(role = Role.Tab) { onPage(page) }
+                    .semantics { this.selected = selected; contentDescription = label },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(page.icon(), null, Modifier.size(16.dp), tint = if (selected) c.acc else c.fg3)
-                Text(page.label(), style = XdText.labelSm, color = if (selected) c.acc else c.fg2, maxLines = 1)
+                Icon(page.icon(), null, Modifier.size(20.dp), tint = if (selected) c.acc else c.fg3)
+                if (selected) Text(label, style = XdText.labelSm, color = c.acc, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
             }
         }
         if (controller) ButtonGlyph("RB")
@@ -370,13 +331,16 @@ private fun Rows(
     onSetDone: (InGameAction) -> Unit,
 ) {
     Column(modifier.verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (state.page == InGamePage.HUD) model.hudPreview?.let { HudPreviewBox(it) }
+        if (state.page == InGamePage.HUD && state.page in state.advanced) model.hudPreview?.let { HudPreviewBox(it) }
         var group: MenuGroup? = null
-        state.actions().forEachIndexed { index, action ->
+        val actions = state.actions()
+        // The common rows read as one short list; headings only once "More options" is open.
+        val moreAt = actions.indexOf(InGameAction.MORE_OPTIONS).let { if (it < 0) actions.size else it }
+        actions.forEachIndexed { index, action ->
             val here = if (action == InGameAction.MORE_OPTIONS) null else groupOf(state.page, action)
             if (here != null && here !== group) {
                 group = here
-                here.title?.let { GroupHead(stringResource(it), first = index == 0) }
+                if (index > moreAt) here.title?.let { GroupHead(stringResource(it), first = false) }
             }
             val selected = index == state.selected
             val value = model.values[action] ?: MenuValue()
@@ -397,8 +361,8 @@ private fun Rows(
                     onSetDone = { onSetDone(action) })
             }
         }
-        model.notes[state.page].orEmpty().forEach { MenuNote(it, Modifier.padding(top = 4.dp)) }
-        Spacer(Modifier.height(6.dp))
+        if (state.page in state.advanced) model.notes[state.page].orEmpty().forEach { MenuNote(it, Modifier.padding(top = 4.dp)) }
+        Spacer(Modifier.height(2.dp))
     }
 }
 
@@ -453,32 +417,29 @@ private fun MenuRow(
     onSetDone: () -> Unit,
 ) {
     val c = Xd.colors
-    val shape = RoundedCornerShape(12.dp)
+    val shape = dev.dfd.x360.ui.FacetShape(12.dp, 10.dp)
     val kind = action.kind
     // Pills, chips and the slider take their own taps; the other rows act on a tap anywhere.
     val tappable = kind == RowKind.TOGGLE || kind == RowKind.CYCLE || kind == RowKind.BUTTON
     Column(
-        modifier.fillMaxWidth().heightIn(min = 46.dp)
+        modifier.fillMaxWidth().heightIn(min = 48.dp)
             // U02: the controller's highlight is the screen reader's "selected", for the row and its title.
             .semantics(mergeDescendants = true) { this.selected = selected }
-            .clip(shape)
-            .background(if (selected) c.acc.copy(alpha = 0.2f).compositeOver(c.solid(c.s1)) else c.s1)
-            .then(if (selected) Modifier.border(2.dp, c.acc, shape) else Modifier)
+            .panel(shape, if (selected) c.acc.copy(alpha = 0.18f).compositeOver(c.solid(c.s1)) else c.s1)
+            .then(if (selected) Modifier.border(1.5.dp, c.acc.copy(alpha = 0.9f), shape) else Modifier)
             .then(if (tappable) Modifier.clickable(enabled = value.enabled, role = Role.Button, onClick = onClick) else Modifier)
             .alpha(if (value.enabled) 1f else 0.45f)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         val title = action.title()
         val danger = action == InGameAction.QUIT
         when (kind) {
-            RowKind.CHOICE, RowKind.MULTI -> {
+            RowKind.MULTI -> {
                 TitleLine(title, value, danger)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     value.options.forEachIndexed { i, option ->
-                        val on = if (kind == RowKind.CHOICE) i == value.selected else i in value.checked
-                        OptionPill(option, on, check = kind == RowKind.MULTI, cursor = kind == RowKind.MULTI && i == chip,
-                            enabled = value.enabled) { onChoose(i) }
+                        OptionPill(option, i in value.checked, check = true, cursor = i == chip, enabled = value.enabled) { onChoose(i) }
                     }
                 }
             }
@@ -492,15 +453,22 @@ private fun MenuRow(
                     colors = SliderDefaults.colors(thumbColor = c.acc, activeTrackColor = c.acc, inactiveTrackColor = c.solid(c.s4),
                         activeTickColor = c.onAcc.copy(alpha = 0.4f), inactiveTickColor = c.fg3.copy(alpha = 0.4f)))
             }
-            else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
-                    TitleLine(title, value, danger, under = kind != RowKind.CYCLE && kind != RowKind.INFO)
+                    TitleLine(title, value, danger, under = kind == RowKind.BUTTON)
                     if (kind == RowKind.INFO) value.text?.let { Text(it, style = XdText.small, color = c.fg2, maxLines = 3, overflow = TextOverflow.Ellipsis) }
                 }
                 when (kind) {
                     RowKind.TOGGLE -> XdSwitch(value.on, { onClick() }, enabled = value.enabled)
-                    RowKind.CYCLE -> XdStepper(value.text.orEmpty(), { onAdjust(-1) }, { onAdjust(1) }, enabled = value.enabled, minLabelWidth = 72.dp)
-                    RowKind.BUTTON -> if (!danger) Icon(XdIcons.chevR, null, Modifier.size(16.dp), tint = c.fg3)
+                    // A few choices read as one value with ‹ › too: one line per row, the pills took two.
+                    RowKind.CHOICE -> {
+                        val shown = value.options.getOrNull(value.selected) ?: value.text.orEmpty()
+                        XdStepper(shown, { onChoose((value.selected - 1).coerceAtLeast(0)) },
+                            { onChoose((value.selected + 1).coerceAtMost(value.options.size - 1)) }, enabled = value.enabled,
+                            canPrevious = value.selected > 0, canNext = value.selected < value.options.size - 1, minLabelWidth = 76.dp)
+                    }
+                    RowKind.CYCLE -> XdStepper(value.text.orEmpty(), { onAdjust(-1) }, { onAdjust(1) }, enabled = value.enabled, minLabelWidth = 76.dp)
+                    RowKind.BUTTON -> if (!danger) Icon(XdIcons.chevR, null, Modifier.size(15.dp), tint = c.fg3)
                     else -> {}
                 }
             }
@@ -540,22 +508,6 @@ private fun OptionPill(text: String, on: Boolean, check: Boolean, cursor: Boolea
     ) {
         if (check && on) Icon(XdIcons.check, null, Modifier.size(14.dp), tint = c.acc)
         Text(text, style = XdText.chip, color = if (on) c.fg else c.fg2, maxLines = 1)
-    }
-}
-
-/** "Kept for Halo 3: 3 changes", over the buttons; a tap goes to the session's options. */
-@Composable
-private fun SavedLine(model: InGameMenuModel, short: Boolean, onOpen: () -> Unit) {
-    val c = Xd.colors
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.acc.copy(alpha = 0.1f)).clickable(onClick = onOpen)
-            .padding(horizontal = 12.dp, vertical = if (short) 5.dp else 7.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(XdIcons.save, null, Modifier.size(15.dp), tint = c.acc)
-        Text(pluralStringResource(R.plurals.menu_saved_line, model.savedChanges, model.savedChanges, model.gameName ?: stringResource(R.string.app_name)),
-            style = XdText.small, color = c.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Icon(XdIcons.chevR, null, Modifier.size(14.dp), tint = c.fg3)
     }
 }
 

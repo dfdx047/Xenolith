@@ -33,7 +33,10 @@ fun LookTheme(mode: InputMode = LocalInputMode.current, backdrop: Boolean = true
     val systemDark = isSystemInDarkTheme()
     if (!backdrop) {
         // The game process: the look's colours, no wallpaper, nothing see-through over the game.
-        val colors = remember(look, mode, systemDark) { LookColors.of(context, look.copy(glass = false), mode, systemDark, null).let { it.copy(screen = it.bg) } }
+        // The frontend's wallpaper colour too, so the dynamic look matches it in the game's menus.
+        val colors = remember(look, mode, systemDark) {
+            LookColors.of(context, look.copy(glass = false), mode, systemDark, LookStore.savedSeed(context)).let { it.copy(screen = it.bg) }
+        }
         CompositionLocalProvider(LocalLook provides look, LocalGlass provides false) { XdTheme(mode, colors, content) }
         return
     }

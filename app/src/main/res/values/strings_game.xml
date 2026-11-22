@@ -41,7 +41,7 @@
     <string name="xd_hud_full_in">full in %1$s</string>
     <string name="menu_aa_value">Antialiasing: %1$s</string>
     <string name="menu_aa_fxaa_extreme">FXAA extreme</string>
-    <string name="menu_from_settings">as in Settings</string>
+    <string name="menu_from_settings">default</string>
     <string name="menu_sharpness_value">Sharpness: %1$s</string>
     <string name="menu_sharpness_soft">soft</string>
     <string name="menu_sharpness_low">low</string>

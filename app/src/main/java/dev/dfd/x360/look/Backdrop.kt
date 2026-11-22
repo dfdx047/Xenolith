@@ -79,6 +79,11 @@ fun ProvideBackdrop(look: Look, portrait: Boolean, content: @Composable () -> Un
     val id = look.wallpaperShown
     val image = if (!id.animated && id != WallpaperId.NONE) rememberWallpaperImage(id, look.customWallpaper, portrait) else null
     val seed = image?.seed ?: animatedSeed(id)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Only once the image is in (null while it decodes would erase the last good seed).
+    if (image != null || id.animated || id == WallpaperId.NONE) {
+        androidx.compose.runtime.SideEffect { LookStore.saveSeed(context, seed) }
+    }
     CompositionLocalProvider(
         LocalBackdrop provides image?.let { BackdropImage(it.blurred, it.full.width, it.full.height) },
         LocalWallpaperSeed provides seed,

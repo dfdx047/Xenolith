@@ -137,8 +137,8 @@ val inGamePageGroups: Map<InGamePage, List<MenuGroup>> = mapOf(
             InGameAction.HUD_OPACITY, InGameAction.HUD_COLORS)),
     ),
     InGamePage.CONTROLS to listOf(
-        MenuGroup(R.string.menu_group_touch, listOf(InGameAction.TOUCH_CONTROLS, InGameAction.CONTROL_STYLE, InGameAction.ADAPTIVE_STICKS,
-            InGameAction.TOUCH_CAMERA, InGameAction.EDIT_TOUCH_LAYOUT, InGameAction.SPLIT_SCREEN)),
+        MenuGroup(R.string.menu_group_touch, listOf(InGameAction.TOUCH_CONTROLS, InGameAction.EDIT_TOUCH_LAYOUT, InGameAction.CONTROL_STYLE,
+            InGameAction.ADAPTIVE_STICKS, InGameAction.TOUCH_CAMERA, InGameAction.SPLIT_SCREEN)),
         MenuGroup(R.string.menu_group_controllers, listOf(InGameAction.CONTROLLER_RUMBLE, InGameAction.KEY_MAPPING,
             InGameAction.PHONE_CONTROLLERS, InGameAction.UNBUFFERED_INPUT)),
         MenuGroup(R.string.menu_group_gyro, listOf(InGameAction.GYRO_CAMERA, InGameAction.GYRO_AIM, InGameAction.GYRO_SENSITIVITY,
@@ -146,23 +146,32 @@ val inGamePageGroups: Map<InGamePage, List<MenuGroup>> = mapOf(
     ),
     InGamePage.SESSION to listOf(
         MenuGroup(R.string.menu_group_sound, listOf(InGameAction.VOLUME, InGameAction.MUTE)),
+        MenuGroup(R.string.menu_group_session, listOf(InGameAction.SCREENSHOT, InGameAction.RESUME, InGameAction.QUIT,
+            InGameAction.CAPTURE_FRAME, InGameAction.MARK_SCENE, InGameAction.SHARE_LOGS)),
+        // Xenolith: the menu always pauses the game, so PAUSE_ON_OPEN is no longer a row.
         MenuGroup(R.string.menu_group_game_changes, listOf(InGameAction.AUTO_SAVE, InGameAction.UNDO_SESSION, InGameAction.MAKE_GLOBAL)),
-        MenuGroup(R.string.menu_group_menu, listOf(InGameAction.PAUSE_ON_OPEN)),
-        MenuGroup(R.string.menu_group_session, listOf(InGameAction.SCREENSHOT, InGameAction.CAPTURE_FRAME,
-            InGameAction.MARK_SCENE, InGameAction.SHARE_LOGS,
-            InGameAction.RESUME, InGameAction.QUIT)),
     ),
 )
 
 /** Every option once, on the category it belongs to (U01), in the groups' order. */
 val inGamePageActions: Map<InGamePage, List<InGameAction>> = inGamePageGroups.mapValues { (_, groups) -> groups.flatMap { it.actions } }
 
-/** U01: behind "More options" on their category: fine tuning, imports, power and experiments. */
+/** U01: behind "More options" on their category. Xenolith keeps the common list short (the menu is
+ *  a small card over the paused game): what most players change while playing stays, fine tuning,
+ *  imports, TV, power, HUD styling, extra control modes and diagnostics go behind it. */
 val advancedActions: Set<InGameAction> = setOf(
-    InGameAction.DITHER, InGameAction.COLOR_FILTER, InGameAction.STRETCH,
+    InGameAction.DITHER, InGameAction.COLOR_FILTER, InGameAction.STRETCH, InGameAction.EXTERNAL_DISPLAY, InGameAction.TV_MARGIN,
+    InGameAction.DRIVER_INFO, InGameAction.WINFG, InGameAction.WINFG_PRESET, InGameAction.LSFG,
     InGameAction.LSFG_MULTIPLIER, InGameAction.LSFG_TARGET, InGameAction.IMPORT_LSFG_DLL, InGameAction.CLEAR_LSFG_CACHE,
+    InGameAction.REFRESH_RATE, InGameAction.CUTOUT_TRANSPARENCY, InGameAction.SHADING_RATE,
     InGameAction.SUSTAINED_PERFORMANCE, InGameAction.PERFORMANCE_HINTS, InGameAction.BACKGROUND_POLICY,
-    InGameAction.GYRO_CALIBRATE, InGameAction.UNBUFFERED_INPUT, InGameAction.MARK_SCENE,
+    InGameAction.HUD_METRICS, InGameAction.HUD_POSITION, InGameAction.HUD_LOOK, InGameAction.HUD_SIZE,
+    InGameAction.HUD_OPACITY, InGameAction.HUD_COLORS,
+    InGameAction.CONTROL_STYLE, InGameAction.ADAPTIVE_STICKS, InGameAction.TOUCH_CAMERA, InGameAction.SPLIT_SCREEN,
+    InGameAction.CONTROLLER_RUMBLE, InGameAction.PHONE_CONTROLLERS, InGameAction.UNBUFFERED_INPUT,
+    InGameAction.GYRO_AIM, InGameAction.GYRO_SENSITIVITY, InGameAction.GYRO_CALIBRATE,
+    InGameAction.AUTO_SAVE, InGameAction.UNDO_SESSION, InGameAction.MAKE_GLOBAL,
+    InGameAction.MARK_SCENE, InGameAction.SHARE_LOGS, InGameAction.CAPTURE_FRAME,
 )
 
 /** L02: hidden in Player mode (engine internals). Frame generation is not among them: it is in

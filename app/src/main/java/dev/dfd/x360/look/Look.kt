@@ -1,5 +1,6 @@
 package dev.dfd.x360.look
 
+import androidx.compose.ui.graphics.toArgb
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -132,6 +133,20 @@ object LookStore {
     }
 
     fun current(context: Context): Look { init(context); return state.value }
+
+    /** The wallpaper's colour the dynamic look is built from, as the frontend last drew it: the game
+     *  process draws no wallpaper, so it reads this to build the same colours (null: none yet). */
+    fun savedSeed(context: Context): androidx.compose.ui.graphics.Color? =
+        prefs(context).takeIf { it.contains(SEED) }?.getInt(SEED, 0)?.let { androidx.compose.ui.graphics.Color(it) }
+
+    fun saveSeed(context: Context, seed: androidx.compose.ui.graphics.Color?) {
+        val p = prefs(context)
+        val argb = seed?.toArgb()
+        if (argb == null) { if (p.contains(SEED)) p.edit().remove(SEED).apply(); return }
+        if (!p.contains(SEED) || p.getInt(SEED, 0) != argb) p.edit().putInt(SEED, argb).apply()
+    }
+
+    private const val SEED = "wallpaper_seed"
 
     fun update(context: Context, change: (Look) -> Look) {
         init(context)
