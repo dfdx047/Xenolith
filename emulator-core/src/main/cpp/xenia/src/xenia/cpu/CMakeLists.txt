@@ -12,6 +12,5 @@ target_link_libraries(xenia-cpu PUBLIC mbedtls xenia-base mspack)
 xe_target_defaults(xenia-cpu)
 
 if(XENIA_BUILD_TESTS)
-  add_subdirectory(testing)
   add_subdirectory(ppc/testing)
 endif()

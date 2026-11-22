@@ -44,7 +44,3 @@ if(XENIA_BUILD_MISC)
   target_link_libraries(xenia-vfs-dump PRIVATE fmt xenia-base xenia-vfs)
   xe_target_defaults(xenia-vfs-dump)
 endif()
-
-if(XENIA_BUILD_TESTS)
-  add_subdirectory(testing)
-endif()

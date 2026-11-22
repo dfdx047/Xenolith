@@ -24,7 +24,6 @@
 #include "xenia/base/filesystem.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/platform.h"
-#include "xenia/ui/redist_installer_wx.h"
 #include "xenia/ui/vulkan/vulkan_presenter.h"
 
 #if XE_PLATFORM_LINUX

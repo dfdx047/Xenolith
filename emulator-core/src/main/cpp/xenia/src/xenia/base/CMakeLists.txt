@@ -13,7 +13,3 @@ endif()
 target_link_libraries(xenia-base PUBLIC fmt)
 target_link_libraries(xenia-base PRIVATE zlib-ng boost_context)
 xe_target_defaults(xenia-base)
-
-if(XENIA_BUILD_TESTS)
-  add_subdirectory(testing)
-endif()

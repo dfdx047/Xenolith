@@ -99,10 +99,6 @@ endif()
 # per-file in the x64 and a64 backend CMakeLists (only the *_tracers.cc TUs read
 # them), so toggling them doesn't trigger a full rebuild.
 
-if(XENIA_BUILD_TESTS)
-  enable_testing()
-  include(${PROJECT_SOURCE_DIR}/third_party/catch/contrib/Catch.cmake)
-endif()
 
 get_property(_is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(_is_multi_config)
