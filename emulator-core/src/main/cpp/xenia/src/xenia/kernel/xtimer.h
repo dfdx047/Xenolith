@@ -50,8 +50,12 @@ class XTimer : public XObject {
   }
 
  private:
-  // Callers must cancel the host timer first.
-  void RemoveApc();
+  // Callers must cancel the host timer first. Returns the APC thread's
+  // reference for the caller to drop outside timer_lock_: the last release of
+  // an exited thread takes the global lock, which CancelAll (and ~XTimer's
+  // callers) hold before timer_lock_, an ABBA deadlock when a title closes or
+  // relaunches. From TheCafeGuy/XDroid360 6e75cb2e2.
+  object_ref<XThread> RemoveApc();
 
   std::unique_ptr<xe::threading::Timer> timer_;
   // Guest scheduler only. Set by the expiry callback, so a waiter it wakes

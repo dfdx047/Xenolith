@@ -546,6 +546,22 @@ static const Quirk kQuirks[] = {
     // with an online XUID and Live user flags/privileges (#132).
     {0x45410915, "live_signin", true,
      "DLCs require an Xbox Live-signed-in profile"},
+    // From DEGROUCHO/xendroid-mali 1.0.1 46ea903 / 1.0.4 79439d1, and the
+    // X360 Mobile catalog r5 (facts only). Not yet verified on our devices.
+    // Assassin's Creed: missing and flickering geometry with fake or cached
+    // occlusion results; strict waits for the real result.
+    {0x555307D4, "occlusion_query", "strict",
+     "missing and flickering geometry"},
+    // Divinity II: The Dragon Knight Saga: dark, striped character editor.
+    {0x464507D6, "depth_float24_convert_in_pixel_shader", true,
+     "dark striped character editor"},
+    // Spider-Man: Shattered Dimensions (the compatibility database id; the
+    // 41560878 entry above carries the same name).
+    {0x41560881, "force_depth_clamp", true, "black or duplicated band"},
+    // Borderlands and Borderlands 2: occlusion query results (X360 Mobile
+    // catalog r5 runs both with fake).
+    {0x545407E7, "occlusion_query", "fake", "occlusion query results"},
+    {0x5454087C, "occlusion_query", "fake", "occlusion query results"},
 };
 
 // Same path/priority as a per-game config file.

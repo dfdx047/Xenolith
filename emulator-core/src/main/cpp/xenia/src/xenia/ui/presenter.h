@@ -942,6 +942,11 @@ class Presenter {
   // window / surface state changes, not the actual state from the platform.
   bool InSurfaceOnMonitorFromUIThread() const;
 
+  // Android: shrinks the window size to the swapchain size given by
+  // present_resolution_scale_percent and present_max_height (no-op at their
+  // defaults and on other platforms). UI thread, while (re)connecting.
+  void ApplyPresentResolutionScale(uint32_t& width, uint32_t& height);
+
   // Calls PaintAndPresentImpl and does post-paint checks that are safe to do on
   // both the UI thread and the guest output thread. See the information about
   // PaintAndPresentImpl for details.
@@ -1024,6 +1029,13 @@ class Presenter {
   // painting.
   uint32_t surface_width_in_paint_connection_ = 0;
   uint32_t surface_height_in_paint_connection_ = 0;
+  // ApplyPresentResolutionScale's last window size in and swapchain size out
+  // (UI thread only): the window may report the previous swapchain's buffer
+  // size, which must not be scaled again.
+  uint32_t present_scale_last_in_width_ = 0;
+  uint32_t present_scale_last_in_height_ = 0;
+  uint32_t present_scale_last_out_width_ = 0;
+  uint32_t present_scale_last_out_height_ = 0;
 
   // Can be set by both the UI thread and the guest output thread before doing
   // window_->RequestPaint() - whether an extra painting (preceded by

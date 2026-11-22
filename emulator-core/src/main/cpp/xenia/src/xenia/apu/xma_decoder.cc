@@ -312,7 +312,11 @@ void XmaDecoder::WorkerThreadMain() {
       }
     }
 
-    if (paused_) {
+    // Park while paused, re-acknowledging on every wake: Pause() waits for
+    // the acknowledgement only for a bounded time, so a Resume() the worker
+    // never parked for leaves resume_fence_ signaled, and a single wait would
+    // then end the next pause at once.
+    while (paused_) {
       pause_fence_.Signal();
       resume_fence_.Wait();
     }
@@ -533,6 +537,9 @@ void XmaDecoder::Pause() {
   if (paused_) {
     return;
   }
+  // Drop an acknowledgement left by a worker that parked after an earlier
+  // pause had stopped waiting for it.
+  pause_fence_.TryWait();
   paused_ = true;
 
   // Wake the worker if it's parked idle (no active XMA contexts) so it can
@@ -545,8 +552,14 @@ void XmaDecoder::Pause() {
   // With inline decoding there is no worker loop to quiesce, so nothing will
   // ever signal the fence: waiting here hangs the caller, and the pause comes
   // from the UI thread.
-  if (worker_loop_active_.load(std::memory_order_acquire)) {
-    pause_fence_.Wait();
+  // Bounded (aenu1/ax360e 55fb40b): the caller is the Android main thread.
+  // paused_ stays set, so a late worker parks at its next checkpoint, or
+  // goes on if Resume() came first.
+  if (worker_loop_active_.load(std::memory_order_acquire) &&
+      !pause_fence_.WaitFor(std::chrono::milliseconds(1000))) {
+    XELOGW(
+        "XmaDecoder: the worker did not acknowledge the pause in 1 s; it "
+        "parks at its next checkpoint");
   }
 }
 

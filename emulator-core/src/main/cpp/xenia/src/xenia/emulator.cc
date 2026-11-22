@@ -1628,7 +1628,10 @@ void Emulator::Pause() {
   // never completes, CommandProcessor::Pause() never parks, and the caller
   // (the Android main thread, for the in-game menu) blocks on the fence until
   // the system reports an ANR. Audio first so an in-flight guest audio callback
-  // drains while the CP and vblank are live.
+  // drains while the CP and vblank are live. Each of those waits for its
+  // worker at most 1 s (aenu1/ax360e 55fb40b); a worker that misses it parks
+  // when it reaches its checkpoint while paused, or goes on if Resume() came
+  // first, so Resume() pairs the same either way.
   audio_system_->Pause();
   graphics_system_->Pause();
 

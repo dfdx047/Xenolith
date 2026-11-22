@@ -491,8 +491,14 @@ void AudioSystem::WorkerThreadMain() {
     // pause through that wait would never acknowledge one and Pause() would
     // block on pause_fence_ forever.
     if (paused_) {
-      pause_fence_.Signal();
-      xe::threading::Wait(resume_event_.get(), false);
+      // Park while paused. A loop, re-acknowledging on every wake: Pause()
+      // waits for the acknowledgement only for a bounded time, so a Resume()
+      // the worker never parked for can leave resume_event_ set, and a single
+      // wait would then end the next pause at once.
+      while (paused_) {
+        pause_fence_.Signal();
+        xe::threading::Wait(resume_event_.get(), false);
+      }
       // The deadlines the pause skipped are not lateness: start them over, as
       // for a new client.
       {
@@ -1052,11 +1058,23 @@ void AudioSystem::Pause() {
   if (paused_) {
     return;
   }
+  // Drop an acknowledgement left by a worker that parked after an earlier
+  // pause had stopped waiting for it, before it could be taken for this one.
+  pause_fence_.TryWait();
   paused_ = true;
 
   // Kind of a hack, but it works.
   pending_work_event_->Set();
-  pause_fence_.Wait();
+  // Bounded (aenu1/ax360e 55fb40b): a worker inside a guest callback that
+  // waits on a guest event never acknowledges, and the caller is the Android
+  // main thread (in-game menu -> ANR). paused_ stays set, so the worker parks
+  // at its next checkpoint (or sees the Resume() and goes on); the client
+  // drivers and the XMA decoder are paused either way.
+  if (!pause_fence_.WaitFor(std::chrono::milliseconds(1000))) {
+    XELOGW(
+        "AudioSystem: the worker did not acknowledge the pause in 1 s; it "
+        "parks at its next checkpoint");
+  }
 
   // Only once the worker is parked: a running sink drains a queue nothing is
   // refilling, which reads as a starving producer.

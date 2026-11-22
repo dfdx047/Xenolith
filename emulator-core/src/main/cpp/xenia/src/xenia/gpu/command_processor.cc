@@ -1597,15 +1597,28 @@ void CommandProcessor::Pause() {
     return;
   }
 
-  threading::Fence fence;
-  CallInThread([this, &fence]() {
-    fence.Signal();
+  // Bounded wait (aenu1/ax360e 55fb40b): a worker stuck mid-packet (a
+  // WAIT_REG_MEM on a guest write, a guest callback) must not hang the caller,
+  // the Android main thread. The fence is shared so a late worker signals a
+  // live object, and the worker parks until the Resume() that pairs with this
+  // Pause() - counted, so it does not park at all if that Resume() came first,
+  // and a Set() left by such a Resume() only wakes the next park spuriously.
+  auto fence = std::make_shared<threading::Fence>();
+  const uint32_t resume_count = resume_count_.load(std::memory_order_acquire);
+  CallInThread([this, fence, resume_count]() {
+    fence->Signal();
     // Event, not thread Suspend(): a Resume() landing before the worker
     // suspends would be lost forever; an early event Set() is remembered.
-    threading::Wait(pause_resume_event_.get(), false);
+    while (resume_count_.load(std::memory_order_acquire) == resume_count) {
+      threading::Wait(pause_resume_event_.get(), false);
+    }
   });
 
-  fence.Wait();
+  if (!fence->WaitFor(std::chrono::milliseconds(1000))) {
+    XELOGW(
+        "CommandProcessor: the worker did not reach the pause in 1 s; it "
+        "parks when it gets there, unless resumed first");
+  }
 }
 
 void CommandProcessor::Resume() {

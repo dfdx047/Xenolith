@@ -9,6 +9,8 @@
 
 #include "xenia/ui/presenter.h"
 
+#include <algorithm>
+
 #include "xenia/base/assert.h"
 #include "xenia/base/cvar.h"
 #include "xenia/base/frame_stats.h"
@@ -74,6 +76,31 @@ DEFINE_int32(
     present_safe_area_y, 100,
     "Percentage of the image height that can be kept when presenting to "
     "maintain aspect ratio without letterboxing or stretching.",
+    "Display");
+
+// Present below the window resolution and let the compositor scale up
+// (TheCafeGuy/XDroid360 d963c4464, UPS-1; their default is 50, ours is off).
+// Android's swapchain uses NATIVE_WINDOW_SCALING_MODE_SCALE_TO_WINDOW, so a
+// smaller swapchain is stretched to the window by SurfaceFlinger / the display
+// hardware instead of by our paint passes. Only the presentation (the guest
+// output stretch, FSR/CAS, the UI, frame generation) gets cheaper; the guest
+// rendering resolution is unchanged. Applied when the swapchain is (re)created
+// (surface change, rotation), not live.
+DEFINE_int32(
+    present_resolution_scale_percent, 100,
+    "Android: percentage of the window size used for the swapchain (25-100, "
+    "100 = the window size, off). Lower values make the final stretch, the "
+    "post-processing effects and the UI cheaper on the GPU; the display scales "
+    "the image to the panel. 50 on a 1440p-tall panel gives a 720p-tall "
+    "swapchain. Does not change the game's rendering resolution. Applied when "
+    "the swapchain is recreated.",
+    "Display");
+DEFINE_int32(
+    present_max_height, 0,
+    "Android: cap on the shorter side of the swapchain in pixels (0 = no cap), "
+    "applied after present_resolution_scale_percent. 720 on a 2712x1220 panel "
+    "gives a 1601x720 swapchain. Does not change the game's rendering "
+    "resolution. Applied when the swapchain is recreated.",
     "Display");
 
 namespace xe {
@@ -1279,6 +1306,9 @@ void Presenter::UpdateSurfacePaintConnectionFromUIThread(
     uint32_t surface_width = 0, surface_height = 0;
     bool surface_area_available =
         surface_->GetSize(surface_width, surface_height);
+    if (surface_area_available) {
+      ApplyPresentResolutionScale(surface_width, surface_height);
+    }
     if (!surface_area_available) {
       // The surface is currently zero-area (or has become zero-area), try again
       // when it's resized.
@@ -1423,6 +1453,59 @@ bool Presenter::InSurfaceOnMonitorFromUIThread() const {
 #else
   return true;
 #endif  // XE_PLATFORM
+}
+
+void Presenter::ApplyPresentResolutionScale(uint32_t& width,
+                                            uint32_t& height) {
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+  // From TheCafeGuy/XDroid360 d963c4464 (UPS-1).
+  const uint32_t percent = uint32_t(
+      std::min(std::max(cvars::present_resolution_scale_percent, 25), 100));
+  const uint32_t max_height =
+      uint32_t(std::min(std::max(cvars::present_max_height, 0), 4095));
+  if (percent >= 100 && !max_height && !present_scale_last_out_width_) {
+    // Off, and never on in this presenter: the window size as it is.
+    return;
+  }
+  // The window may report the buffer size of the previous swapchain rather
+  // than its own size: never scale an already scaled size again.
+  if (present_scale_last_out_width_ &&
+      (present_scale_last_out_width_ != present_scale_last_in_width_ ||
+       present_scale_last_out_height_ != present_scale_last_in_height_) &&
+      width == present_scale_last_out_width_ &&
+      height == present_scale_last_out_height_) {
+    width = present_scale_last_in_width_;
+    height = present_scale_last_in_height_;
+  }
+  const uint32_t in_width = width, in_height = height;
+  if (percent < 100) {
+    width = std::max(uint32_t(1), (width * percent + 50) / 100);
+    height = std::max(uint32_t(1), (height * percent + 50) / 100);
+  }
+  const uint32_t short_side = std::min(width, height);
+  if (max_height && short_side > max_height) {
+    width = std::max(uint32_t(1),
+                     uint32_t((uint64_t(width) * max_height + short_side / 2) /
+                              short_side));
+    height = std::max(
+        uint32_t(1),
+        uint32_t((uint64_t(height) * max_height + short_side / 2) /
+                 short_side));
+  }
+  if (in_width != present_scale_last_in_width_ ||
+      in_height != present_scale_last_in_height_ ||
+      width != present_scale_last_out_width_ ||
+      height != present_scale_last_out_height_) {
+    XELOGI(
+        "Presenter: present resolution scale {}% max height {}: window {}x{} "
+        "-> swapchain {}x{}",
+        percent, max_height, in_width, in_height, width, height);
+  }
+  present_scale_last_in_width_ = in_width;
+  present_scale_last_in_height_ = in_height;
+  present_scale_last_out_width_ = width;
+  present_scale_last_out_height_ = height;
+#endif  // XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
 }
 
 Presenter::PaintResult Presenter::PaintAndPresent(bool execute_ui_drawers) {

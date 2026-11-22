@@ -64,6 +64,33 @@ class Fence {
     return true;
   }
 
+  // Wait for the Fence to be signaled, up to timeout. Returns true (and clears
+  // the signal as Wait() does) if it was signaled, false if the timeout
+  // elapsed, leaving the state as if this waiter never came. For the pause
+  // paths, which must not hang their caller (the Android main thread) when a
+  // worker cannot reach its checkpoint. From aenu1/ax360e 55fb40b.
+  bool WaitFor(std::chrono::milliseconds timeout) {
+    std::unique_lock<std::mutex> lock(mutex_);
+    assert_true((signal_state_ & ~SIGMASK_) < (SIGMASK_ - 1) &&
+                "Too many threads?");
+    ++signal_state_;
+    const bool signaled = cond_.wait_for(lock, timeout, [this]() {
+      return (signal_state_ & SIGMASK_) != 0;
+    });
+    if (!signaled) {
+      --signal_state_;
+      return false;
+    }
+    assert_true((signal_state_ & ~SIGMASK_) > 0);  // wait_count > 0
+    if (signal_state_ == (1 | SIGMASK_)) {
+      // Last one out turn off the lights.
+      signal_state_ = 0;
+    } else {
+      --signal_state_;
+    }
+    return true;
+  }
+
   // Wait for the Fence to be signaled. Clears the signal on return.
   void Wait() {
     std::unique_lock<std::mutex> lock(mutex_);

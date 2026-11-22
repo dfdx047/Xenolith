@@ -327,6 +327,33 @@ bool VulkanPresenter::PaintContext::Submission::Initialize() {
   return true;
 }
 
+// From kiequoo/Xendroid-Plus d67f28a25: after a vkQueueSubmit that failed with
+// VK_ERROR_DEVICE_LOST, the state of its wait semaphores is undefined (it may
+// stay signaled), and acquiring with a signaled semaphore violates
+// VUID-vkAcquireNextImageKHR-semaphore-01286 (Turnip enforces it with another
+// DEVICE_LOST). Replace it with a new, unsignaled one.
+bool VulkanPresenter::PaintContext::Submission::ReinitializeAcquireSemaphore() {
+  const VulkanDevice::Functions& dfn = vulkan_device_->functions();
+  const VkDevice device = vulkan_device_->device();
+  if (acquire_semaphore_ != VK_NULL_HANDLE) {
+    dfn.vkDestroySemaphore(device, acquire_semaphore_, nullptr);
+    acquire_semaphore_ = VK_NULL_HANDLE;
+  }
+  VkSemaphoreCreateInfo semaphore_create_info;
+  semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+  semaphore_create_info.pNext = nullptr;
+  semaphore_create_info.flags = 0;
+  if (dfn.vkCreateSemaphore(device, &semaphore_create_info, nullptr,
+                            &acquire_semaphore_) != VK_SUCCESS) {
+    acquire_semaphore_ = VK_NULL_HANDLE;
+    XELOGE(
+        "VulkanPresenter: Failed to recreate the swapchain image acquisition "
+        "semaphore after a lost device");
+    return false;
+  }
+  return true;
+}
+
 #if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
 namespace {
 class AndroidPresenterAdpf {
@@ -2359,6 +2386,8 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
       XELOGE(
           "VulkanPresenter: Failed to acquire the swapchain image as the "
           "device has been lost");
+      // VK_EXT_device_fault details (kiequoo/Xendroid-Plus e97496bc0).
+      vulkan_device()->LogFaultInfo();
       return PaintResult::kGpuLostResponsible;
     case VK_ERROR_OUT_OF_DATE_KHR:
     case VK_ERROR_SURFACE_LOST_KHR:
@@ -3039,6 +3068,13 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
     }
     if (submit_result == VK_ERROR_DEVICE_LOST) {
       XELOGE("VulkanPresenter: VK_ERROR_DEVICE_LOST - GPU crashed or hung");
+      // kiequoo/Xendroid-Plus e97496bc0, d67f28a25: log the fault details,
+      // and replace the acquire semaphore this submission waited on (its
+      // state is undefined now) before the swapchain is recreated.
+      vulkan_device()->LogFaultInfo();
+      paint_context_
+          .submissions[current_paint_submission_index % paint_submission_count]
+          ->ReinitializeAcquireSemaphore();
     } else if (submit_result == VK_ERROR_OUT_OF_HOST_MEMORY) {
       XELOGE("VulkanPresenter: VK_ERROR_OUT_OF_HOST_MEMORY");
     } else if (submit_result == VK_ERROR_OUT_OF_DEVICE_MEMORY) {
@@ -3158,6 +3194,8 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
           paint_context_.completion_timeline
               .GetCompletedSubmissionFromLastUpdate(),
           paint_context_.completion_timeline.pending_submission_count());
+      // VK_EXT_device_fault details (kiequoo/Xendroid-Plus e97496bc0).
+      vulkan_device()->LogFaultInfo();
       return PaintResult::kGpuLostResponsible;
     case VK_ERROR_OUT_OF_DATE_KHR:
     case VK_ERROR_SURFACE_LOST_KHR:
