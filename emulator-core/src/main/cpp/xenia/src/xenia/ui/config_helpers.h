@@ -14,8 +14,6 @@
 #include <string>
 #include <vector>
 
-#include "xenia/base/platform.h"
-
 #include "xenia/xbox.h"
 
 namespace xe {
@@ -34,36 +32,18 @@ inline const std::vector<CvarAlias>& GetCvarAliases() {
       {"use_old_decoder", "true", "xma_decoder", "old"},
       {"readback_resolve", "true", "readback_resolve", "fast"},
       {"readback_resolve", "false", "readback_resolve", "fast"},
-      {"render_target_path_d3d12", "rtv", "render_target_path", "performance"},
-      {"render_target_path_d3d12", "rov", "render_target_path", "accuracy"},
       {"render_target_path_vulkan", "fbo", "render_target_path", "performance"},
       {"render_target_path_vulkan", "fsi", "render_target_path", "accuracy"},
       {"disable_doubleclick_fullscreen", "true", "disable_game_window_mouse",
        "true"},
-      {"d3d12_submit_on_primary_buffer_end", "true",
-       "submit_on_primary_buffer_end", "true"},
-      {"d3d12_submit_on_primary_buffer_end", "false",
-       "submit_on_primary_buffer_end", "false"},
       {"notification_sound_path", "*", "achievement_sound_path", "*"},
       {"vsync", "true", "guest_display_refresh_cap", "true"},
       {"vsync", "false", "guest_display_refresh_cap", "false"},
-#if XE_PLATFORM_WIN32
-      {"gpu", "any", "gpu", "d3d12"},
-      {"apu", "any", "apu", "xaudio2"},
-      {"hid", "any", "hid", "sdl"},
-#elif XE_PLATFORM_LINUX
+      // "any" names the Android backends (the factories would otherwise pick
+      // the first registered one, which for audio is nop).
       {"gpu", "any", "gpu", "vulkan"},
-      {"apu", "any", "apu", "sdl"},
-      {"hid", "any", "hid", "sdl"},
-#elif XE_PLATFORM_MAC
-      {"gpu", "any", "gpu", "metal"},
-      {"apu", "any", "apu", "sdl"},
-      {"hid", "any", "hid", "sdl"},
-#else
-      {"gpu", "any", "gpu", "vulkan"},
-      {"apu", "any", "apu", "sdl"},
-      {"hid", "any", "hid", "sdl"},
-#endif
+      {"apu", "any", "apu", "aaudio"},
+      {"hid", "any", "hid", "android"},
   };
   return aliases;
 }
@@ -294,25 +274,9 @@ inline const std::map<std::string, std::vector<std::string>>&
 GetKnownEnumOptions() {
   static const std::map<std::string, std::vector<std::string>> options = []() {
     std::map<std::string, std::vector<std::string>> m = {
-#if XE_PLATFORM_WIN32
-        {"gpu", {"d3d12", "vulkan", "null"}},
-        {"apu", {"xaudio2", "sdl", "nop"}},
-        {"hid", {"sdl", "nop"}},
-#elif XE_PLATFORM_LINUX
         {"gpu", {"vulkan", "null"}},
-        {"apu", {"sdl", "nop"}},
-        {"hid", {"sdl", "nop"}},
-#elif XE_PLATFORM_MAC
-        {"gpu", {"metal", "vulkan", "null"}},
-        {"apu", {"nop", "sdl"}},
-        {"hid", {"sdl", "nop"}},
-#else
-        {"gpu", {"vulkan", "null"}},
-        {"apu", {"nop", "sdl"}},
-        {"hid", {"sdl", "nop"}},
-#endif
-        {"d3d12_readback_resolve",
-         {"kCopy", "kComputeLuminance", "kComputeRGBA16"}},
+        {"apu", {"aaudio", "opensles", "nop"}},
+        {"hid", {"android", "nop"}},
         {"media_type", {"auto", "hdd", "odd"}},
         {"occlusion_query", {"fake", "fast", "fast-alt", "strict"}},
         {"readback_resolve", {"fast", "all", "none"}},

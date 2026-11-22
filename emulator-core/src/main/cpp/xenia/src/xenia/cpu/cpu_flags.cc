@@ -11,7 +11,7 @@
 
 #include <cstdio>
 
-DEFINE_string(cpu, "any", "Does nothing. CPU backend [any, x64].", "CPU");
+DEFINE_string(cpu, "any", "CPU backend [any, a64]; any picks the A64 JIT.", "CPU");
 
 DEFINE_string(
     load_module_map, "",

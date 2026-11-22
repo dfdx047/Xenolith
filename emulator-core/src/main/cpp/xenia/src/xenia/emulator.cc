@@ -86,12 +86,8 @@
 #endif
 #endif
 
-#if XE_ARCH_AMD64
-#include "xenia/cpu/backend/x64/x64_backend.h"
-#elif XE_ARCH_ARM64
 #include "xenia/cpu/backend/a64/a64_backend.h"
 #include "xenia/cpu/backend/a64/a64_tracers.h"
-#endif  // XE_ARCH
 
 DEFINE_double(time_scalar, 1.0,
               "Scalar used to speed or slow time (1x, 2x, 1/2x, etc).",
@@ -346,23 +342,8 @@ X_STATUS Emulator::Setup(
   export_resolver_ = std::make_unique<xe::cpu::ExportResolver>();
 
   std::unique_ptr<xe::cpu::backend::Backend> backend;
-#if XE_ARCH_AMD64
-  if (cvars::cpu == "x64") {
-    backend.reset(new xe::cpu::backend::x64::X64Backend());
-  }
-#elif XE_ARCH_ARM64
-  if (cvars::cpu == "a64") {
+  if (cvars::cpu == "a64" || cvars::cpu == "any") {
     backend.reset(new xe::cpu::backend::a64::A64Backend());
-  }
-#endif  // XE_ARCH
-  if (cvars::cpu == "any") {
-    if (!backend) {
-#if XE_ARCH_AMD64
-      backend.reset(new xe::cpu::backend::x64::X64Backend());
-#elif XE_ARCH_ARM64
-      backend.reset(new xe::cpu::backend::a64::A64Backend());
-#endif  // XE_ARCH
-    }
   }
   if (!backend && !require_cpu_backend_) {
     backend.reset(new xe::cpu::backend::NullBackend());

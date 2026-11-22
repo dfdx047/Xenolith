@@ -36,12 +36,7 @@
 #include "xenia/cpu/thread_state.h"
 #include "xenia/cpu/xex_module.h"
 
-// TODO(benvanik): based on compiler support
-#if XE_ARCH_AMD64
-#include "xenia/cpu/backend/x64/x64_backend.h"
-#elif XE_ARCH_ARM64
 #include "xenia/cpu/backend/a64/a64_backend.h"
-#endif
 
 #if 0 && DEBUG
 #define DEFAULT_DEBUG_FLAG true
@@ -1138,13 +1133,7 @@ bool Processor::OnThreadBreakpointHit(Exception* ex) {
 
   // Apply thread context changes.
   // TODO(benvanik): apply to all threads?
-#if XE_ARCH_AMD64
-  ex->set_resume_pc(thread_info->host_context.rip);
-#elif XE_ARCH_ARM64
   ex->set_resume_pc(thread_info->host_context.pc);
-#else
-#error Instruction pointer not specified for the target CPU architecture.
-#endif  // XE_ARCH
 
   // Resume execution.
   return true;
