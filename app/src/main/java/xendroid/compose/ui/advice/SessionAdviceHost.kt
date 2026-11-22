@@ -146,10 +146,9 @@ object SessionReviews {
     /** Writes [advice] to the game's config; returns the values it had, for Undo (null: none of its own). */
     fun apply(context: Context, titleId: String, advice: SessionAdvice.Advice): Map<String, String?> {
         val store = ConfigStore(context)
-        val game = store.openGameConfig(titleId)
-        val before = try {
+        val before = store.readGame(titleId) { game ->
             advice.values.keys.associateWith { key -> game.getString(key.substringBefore('|'), key.substringAfter('|')) }
-        } finally { game.closeDiscard() }
+        }
         write(store, titleId, advice.values)
         return before
     }

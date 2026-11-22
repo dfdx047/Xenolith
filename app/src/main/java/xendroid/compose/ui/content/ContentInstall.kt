@@ -33,11 +33,10 @@ sealed interface ContentInstallState {
  *  Imported saved-game packages are installed under it: a game only looks for its saves
  *  under the signed-in profile (DEGROUCHO/xendroid-mali a741b69). Blocking: off-main. */
 fun saveOwnerXuid(context: Context): String = runCatching {
-    val handle = xendroid.compose.settings.ConfigStore(context).openLiveSnapshot()
-    val active = try {
+    val active = xendroid.compose.settings.ConfigStore(context).readLive { handle ->
         handle.getString(xendroid.compose.data.ProfileSlots.SECTION, xendroid.compose.data.ProfileSlots.key(0))
             ?.trim().orEmpty()
-    } finally { handle.closeDiscard() }
+    }
     val profiles = xendroid.compose.core.EmulatorRuntime.emulator
         ?.list_profiles(ContentPaths.contentRoot().absolutePath).orEmpty()
     ((profiles.firstOrNull { it.xuid.equals(active, ignoreCase = true) } ?: profiles.firstOrNull())

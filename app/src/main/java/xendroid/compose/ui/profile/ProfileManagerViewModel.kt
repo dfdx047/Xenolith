@@ -270,11 +270,8 @@ class ProfileManagerViewModel(
     }
 
     private fun readSlots(): List<String?> {
-        val h = configStore.openLiveSnapshot()
-        return try {
+        return configStore.readLive { h ->
             ProfileSlots.normalize(List(ProfileSlots.COUNT) { slot -> h.getString(ProfileSlots.SECTION, ProfileSlots.key(slot)) })
-        } finally {
-            h.closeDiscard()
         }
     }
 

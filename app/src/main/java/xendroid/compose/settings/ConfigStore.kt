@@ -73,6 +73,26 @@ class ConfigStore(private val appContext: Context, private val fileOverride: Fil
         return ConfigHandle.openString(file.readText())
     }
 
+    /** [read] over a live snapshot ([openLiveSnapshot]), freed afterwards whatever happens. */
+    inline fun <T> readLive(read: (ConfigHandle) -> T): T {
+        val handle = openLiveSnapshot()
+        try {
+            return read(handle)
+        } finally {
+            handle.closeDiscard()
+        }
+    }
+
+    /** [read] over the game's own sparse snapshot ([openGameConfig]), freed afterwards whatever happens. */
+    inline fun <T> readGame(titleId: String, read: (ConfigHandle) -> T): T {
+        val handle = openGameConfig(titleId)
+        try {
+            return read(handle)
+        } finally {
+            handle.closeDiscard()
+        }
+    }
+
     /** Read-only baseline parsed from the bundled asset template, for modified-from-default diffing. */
     fun openTemplateBaseline(): ConfigHandle =
         ConfigHandle.openString(defaultTemplateText())

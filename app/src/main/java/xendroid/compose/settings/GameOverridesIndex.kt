@@ -31,10 +31,9 @@ class GameOverridesIndex(
         private val FILE = Regex("(?i)([0-9a-f]{8})\\.config\\.toml")
 
         private fun ownValues(store: ConfigStore, titleId: String): Map<String, String> {
-            val handle = store.openGameConfig(titleId)
-            try {
-                return SettingsSchema.allSettings.mapNotNull { s -> handle.getString(s.section, s.name)?.let { s.key to it } }.toMap()
-            } finally { handle.closeDiscard() }
+            return store.readGame(titleId) { handle ->
+                SettingsSchema.allSettings.mapNotNull { s -> handle.getString(s.section, s.name)?.let { s.key to it } }.toMap()
+            }
         }
 
         /** Setting key to the Title IDs with their own value of it. */

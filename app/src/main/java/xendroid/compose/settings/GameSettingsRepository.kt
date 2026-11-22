@@ -28,14 +28,11 @@ class GameSettingsRepository(private val store: ConfigStore, val titleId: String
     fun open() {
         if (opened) return
         // Never reset a malformed override. Report it; an editor cannot safely patch it.
-        val h = store.openGameConfig(titleId)
         val loaded = mutableMapOf<String, String>()
-        try {
+        store.readGame(titleId) { h ->
             SettingsSchema.allSettings.forEach { s ->
                 h.getString(s.section, s.name)?.let { loaded[s.key] = it }
             }
-        } finally {
-            h.closeDiscard()
         }
         overrides.clear()
         overrides.putAll(loaded)
@@ -43,11 +40,9 @@ class GameSettingsRepository(private val store: ConfigStore, val titleId: String
         //    did, globalValues would stay empty and every row would show the schema default instead
         //    of the real global value.
         runCatching {
-            val snap = store.openLiveSnapshot()
-            globalValues = SettingsSchema.allSettings.associate { s ->
-                s.key to snap.getString(s.section, s.name)
+            globalValues = store.readLive { snap ->
+                SettingsSchema.allSettings.associate { s -> s.key to snap.getString(s.section, s.name) }
             }
-            snap.closeDiscard()
         }.onFailure { Log.w("GameSettingsRepo", "global snapshot failed", it) }
         opened = true
     }

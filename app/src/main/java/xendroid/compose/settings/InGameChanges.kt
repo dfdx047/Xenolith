@@ -128,8 +128,7 @@ class InGameChangesStore(private val config: ConfigStore, private val prefs: InG
     override fun gameValue(key: String): String? {
         if (key.startsWith(InGameChanges.APP)) return prefs.gameValue(key, titleId)
         val (section, name) = key.split('|', limit = 2)
-        val handle = config.openGameConfig(titleId)
-        return try { handle.getString(section, name) } finally { handle.closeDiscard() }
+        return config.readGame(titleId) { it.getString(section, name) }
     }
 
     override fun writeGame(values: Map<String, String?>) {

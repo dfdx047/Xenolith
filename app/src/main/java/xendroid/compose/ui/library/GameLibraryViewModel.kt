@@ -270,8 +270,7 @@ class GameLibraryViewModel(
     /** The core's cache root, honoring Storage|cache_root as the core does at boot. */
     private fun shaderCacheRoot(): java.io.File {
         val configured = runCatching {
-            val handle = xendroid.compose.settings.ConfigStore(appContext).openLiveSnapshot()
-            try { handle.getString("Storage", "cache_root") } finally { handle.closeDiscard() }
+            xendroid.compose.settings.ConfigStore(appContext).readLive { it.getString("Storage", "cache_root") }
         }.getOrNull()
         return xendroid.compose.core.ShaderCaches.cacheRoot(java.io.File(xendroid.compose.Utils.get_storage_root_path()), configured)
     }
@@ -350,12 +349,11 @@ class GameLibraryViewModel(
 
     /** U11: the profile of each player slot (P1–P4) in the config; null = nobody. */
     private fun configuredSlots(): List<String?> {
-        val handle = xendroid.compose.settings.ConfigStore(appContext).openLiveSnapshot()
-        return try {
+        return xendroid.compose.settings.ConfigStore(appContext).readLive { handle ->
             xendroid.compose.data.ProfileSlots.normalize(List(xendroid.compose.data.ProfileSlots.COUNT) { slot ->
                 handle.getString(xendroid.compose.data.ProfileSlots.SECTION, xendroid.compose.data.ProfileSlots.key(slot))
             })
-        } finally { handle.closeDiscard() }
+        }
     }
 
     /** Writes the slots that differ from [before], under the config lock. */

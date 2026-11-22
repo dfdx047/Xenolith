@@ -97,12 +97,7 @@ object SessionLogs {
     }
 
     private fun readKeep(context: Context): Int = runCatching {
-        val handle = xendroid.compose.settings.ConfigStore(context).openLiveSnapshot()
-        try {
-            handle.getInt("Logging", "log_sessions_keep", 4)
-        } finally {
-            handle.closeDiscard()
-        }
+        xendroid.compose.settings.ConfigStore(context).readLive { it.getInt("Logging", "log_sessions_keep", 4) }
     }.getOrDefault(4)
 
     private fun findOwnLogcatPids(): List<Int> {

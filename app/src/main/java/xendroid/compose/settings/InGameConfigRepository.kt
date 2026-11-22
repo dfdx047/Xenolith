@@ -12,13 +12,9 @@ data class FpsConfigSnapshot(
 /** Persistent settings only. Applying live changes remains the host/session's responsibility. */
 class InGameConfigRepository(private val store: ConfigStore) {
     fun fpsSnapshot(titleId: String?): FpsConfigSnapshot {
-        val global = store.openLiveSnapshot()
-        val globalLimit = try { global.getInt("GPU", "framerate_limit", 60).coerceAtLeast(0) }
-            finally { global.closeDiscard() }
-        val gameLimit = if (titleId == null) null else {
-            val game = store.openGameConfig(titleId)
-            try { game.getString("GPU", "framerate_limit")?.let { ConfigValueShape.parseInt(it, 60).coerceAtLeast(0) } }
-            finally { game.closeDiscard() }
+        val globalLimit = store.readLive { it.getInt("GPU", "framerate_limit", 60).coerceAtLeast(0) }
+        val gameLimit = titleId?.let { id ->
+            store.readGame(id) { game -> game.getString("GPU", "framerate_limit")?.let { ConfigValueShape.parseInt(it, 60).coerceAtLeast(0) } }
         }
         return FpsConfigSnapshot(titleId, globalLimit, gameLimit)
     }
@@ -46,24 +42,17 @@ class InGameConfigRepository(private val store: ConfigStore) {
      *  global one (on by default). Read when a run starts, as the core read it at boot. */
     fun guestRefreshCap(titleId: String?): Boolean {
         val game = titleId?.let { id ->
-            val handle = store.openGameConfig(id)
-            try { handle.getString("GPU", "guest_display_refresh_cap")?.let { ConfigValueShape.parseBool(it, true) } }
-            finally { handle.closeDiscard() }
+            store.readGame(id) { handle -> handle.getString("GPU", "guest_display_refresh_cap")?.let { ConfigValueShape.parseBool(it, true) } }
         }
         if (game != null) return game
-        val global = store.openLiveSnapshot()
-        return try { global.getBool("GPU", "guest_display_refresh_cap", true) } finally { global.closeDiscard() }
+        return store.readLive { it.getBool("GPU", "guest_display_refresh_cap", true) }
     }
 
     /** U01: the Vulkan driver setting for [titleId] ("" = the system driver): its own, else the global one. */
     fun driverPath(titleId: String?): String {
-        val game = titleId?.let { id ->
-            val handle = store.openGameConfig(id)
-            try { handle.getString("Vulkan", "vulkan_lib_path") } finally { handle.closeDiscard() }
-        }
+        val game = titleId?.let { id -> store.readGame(id) { it.getString("Vulkan", "vulkan_lib_path") } }
         if (game != null) return game
-        val global = store.openLiveSnapshot()
-        return try { global.getString("Vulkan", "vulkan_lib_path").orEmpty() } finally { global.closeDiscard() }
+        return store.readLive { it.getString("Vulkan", "vulkan_lib_path").orEmpty() }
     }
 
     fun saveGameFps(titleId: String, limit: Int) {
