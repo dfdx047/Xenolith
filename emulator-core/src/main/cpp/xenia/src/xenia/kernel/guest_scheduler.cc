@@ -19,6 +19,9 @@
 #if XE_PLATFORM_LINUX
 #include <unistd.h>
 #endif
+#if defined(__ANDROID__)
+#include <sys/system_properties.h>
+#endif
 
 #include "xenia/base/assert.h"
 #include "xenia/base/clock.h"
@@ -2273,6 +2276,29 @@ void GuestScheduler::WatchdogLoop() {
                           std::chrono::milliseconds(100));
       continue;
     }
+#if defined(__ANDROID__)
+    // debug.xendroid.sched_dump: every new value dumps the fibers once, for a
+    // title that keeps presenting the same frame - the present counter then
+    // moves and the no-progress report below never fires. Polled once a
+    // second.
+    {
+      const uint64_t now_ms = Clock::QueryHostUptimeMillis();
+      if (now_ms - sched_dump_polled_ms_ >= 1000) {
+        sched_dump_polled_ms_ = now_ms;
+        // A value already set at launch is only remembered.
+        char value[PROP_VALUE_MAX] = {};
+        __system_property_get("debug.xendroid.sched_dump", value);
+        if (!sched_dump_seen_) {
+          sched_dump_seen_ = true;
+          sched_dump_value_ = value;
+        } else if (sched_dump_value_ != value) {
+          sched_dump_value_ = value;
+          XELOGW("debug.xendroid.sched_dump = {}", sched_dump_value_);
+          ReportNoProgress();
+        }
+      }
+    }
+#endif
     // No-progress detection, outside lock_ (ReportNoProgress takes it).
     // Only meaningful once something has been dispatched, so a title still
     // loading is not reported.

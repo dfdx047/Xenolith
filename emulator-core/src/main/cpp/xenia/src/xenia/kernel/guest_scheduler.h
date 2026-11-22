@@ -17,6 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <queue>
+#include <string>
 #include <unordered_set>
 #include <vector>
 
@@ -375,6 +376,10 @@ class GuestScheduler {
   uint32_t no_progress_ticks_ = 0;
   bool no_progress_reported_ = false;
   void ReportNoProgress();
+  // debug.xendroid.sched_dump (Android): the value last acted on.
+  uint64_t sched_dump_polled_ms_ = 0;
+  std::string sched_dump_value_;
+  bool sched_dump_seen_ = false;
 
   // Watchdog-only stall detection state, touched under lock_.
   static constexpr uint32_t kStallReportTicks = 2000;  // ~2 s at a 1 ms period
