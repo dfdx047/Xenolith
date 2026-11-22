@@ -1532,6 +1532,14 @@ void CommandProcessor::WorkerThreadMain() {
         }
         loop_count++;
         SubmitHeldSignals();
+        if (loop_count > cvars::gpu_stall_spin_iterations &&
+            has_held_guest_signals()) {
+          // Out of commands with a signal still held: the guest may be
+          // polling for it, and PollCompletedSubmission never sees the
+          // submission complete, so await the GPU instead of holding the
+          // signal until kMaxHold.
+          PerformHeldSignals(held_guest_signals_.size());
+        }
         write_ptr_index = write_ptr_index_.load();
       } while (worker_running_ &&
                !has_pending_fns_.load(std::memory_order_acquire) &&
@@ -2237,10 +2245,16 @@ void CommandProcessor::SubmitHeldSignals() {
 }
 
 void CommandProcessor::AwaitHeldSignalsWriting(uint32_t physical_address) {
+  // A held interrupt counts as a writer of any address: its ISR is guest code.
+  // Halo 3 and Reach wait for their flip flag here, cleared by the ISR of the
+  // interrupt held just before. PollCompletedSubmission only re-reads the
+  // completed index, so nothing saw that submission finish while the command
+  // processor sat in this wait: the flag was released by kMaxHold, one frame
+  // per second (Odin 3, Adreno 830).
   size_t await_count = held_guest_signals_.size();
   for (; await_count; --await_count) {
     const HeldGuestSignal& signal = held_guest_signals_[await_count - 1];
-    if (signal.destination &&
+    if (!signal.destination ||
         !((signal.physical_address ^ physical_address) & 0x1FFFFFFFu)) {
       break;
     }
