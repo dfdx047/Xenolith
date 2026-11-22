@@ -121,8 +121,6 @@ DECLARE_bool(debug);
 DECLARE_bool(host_present_from_non_ui_thread);
 DECLARE_string(vulkan_lib_path);
 
-DEFINE_bool(discord, false, "Enable Discord rich presence", "General");
-
 extern JavaVM* g_jvm;
 namespace ae{
     extern std::unique_ptr<xe::ui::WindowedApp> g_windowed_app;

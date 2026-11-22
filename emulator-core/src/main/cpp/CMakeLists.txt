@@ -191,8 +191,6 @@ target_link_libraries(emu
         xenia-vfs
         capstone
         fmt
-        dxbc
-        discord-rpc
         glslang-spirv
         imgui
         libavcodec

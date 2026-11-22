@@ -10,7 +10,16 @@
 #include "xenia/app/emulator_window.h"
 
 #include "third_party/imgui/imgui.h"
+// The only stb_image_write user (screenshots), so the implementation lives here.
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#ifdef __clang__
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#endif
 #include "third_party/stb/stb_image_write.h"
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
 #if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wabsolute-value"

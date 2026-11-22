@@ -104,50 +104,6 @@ add_library(tomlplusplus INTERFACE)
 target_include_directories(tomlplusplus INTERFACE tomlplusplus/include)
 
 # ==============================================================================
-# dxbc
-# ==============================================================================
-add_library(dxbc STATIC
-  dxbc/DXBCChecksum.cpp
-)
-target_include_directories(dxbc PUBLIC dxbc)
-
-# ==============================================================================
-# discord-rpc
-# ==============================================================================
-add_library(discord-rpc STATIC
-  discord-rpc/src/connection.h
-  discord-rpc/src/discord_rpc.cpp
-  discord-rpc/src/msg_queue.h
-  discord-rpc/src/rpc_connection.cpp
-  discord-rpc/src/rpc_connection.h
-  discord-rpc/src/serialization.cpp
-  discord-rpc/src/serialization.h
-)
-if(XE_TARGET_X86_64)
-  target_compile_definitions(discord-rpc PRIVATE RAPIDJSON_SSE42)
-elseif(XE_TARGET_ARM64)
-  target_compile_definitions(discord-rpc PRIVATE RAPIDJSON_NEON)
-endif()
-target_include_directories(discord-rpc PUBLIC discord-rpc/include PRIVATE rapidjson/include)
-if(WIN32)
-  target_sources(discord-rpc PRIVATE
-    discord-rpc/src/connection_win.cpp
-    discord-rpc/src/discord_register_win.cpp
-  )
-elseif(APPLE)
-  target_sources(discord-rpc PRIVATE
-    discord-rpc/src/connection_unix.cpp
-    discord-rpc/src/discord_register_osx.m
-  )
-  target_link_libraries(discord-rpc PRIVATE "-framework AppKit")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  target_sources(discord-rpc PRIVATE
-    discord-rpc/src/connection_unix.cpp
-    discord-rpc/src/discord_register_linux.cpp
-  )
-endif()
-
-# ==============================================================================
 # fmt
 # ==============================================================================
 add_library(fmt STATIC
@@ -158,8 +114,7 @@ target_include_directories(fmt PUBLIC fmt/include)
 
 # ==============================================================================
 # glslang-spirv (runtime: SPIR-V emission primitives for Xenia's own
-# SpirvShaderTranslator; used by the Vulkan backend and by the Metal backend's
-# SPIRV-Cross path)
+# SpirvShaderTranslator, used by the Vulkan backend)
 # ==============================================================================
 file(GLOB _glslang_spirv_cpp "glslang/SPIRV/*.cpp")
 file(GLOB _glslang_spirv_h "glslang/SPIRV/*.h")
@@ -173,104 +128,6 @@ add_library(glslang-spirv STATIC
   glslang/glslang/Include/visibility.h
 )
 target_include_directories(glslang-spirv PUBLIC glslang)
-
-# Cross-compiling x64-host → ARM64-target on Windows: the cross
-# toolchain produces an ARM64 PE for xenia-shader-cc that won't run on
-# the x64 host, so reuse the binary from a previous native build instead
-# (Windows-on-ARM runs x64 fine via Prism, and macOS handles its own
-# x86_64↔arm64 via Rosetta — both directions are unaffected).
-set(_xe_use_host_shader_cc FALSE)
-if(WIN32 AND CMAKE_CROSSCOMPILING AND XE_TARGET_AARCH64
-    AND CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "AMD64|x86_64")
-  set(_xe_use_host_shader_cc TRUE)
-endif()
-
-if(NOT _xe_use_host_shader_cc)
-
-# ==============================================================================
-# SPIRV-Headers + SPIRV-Tools (host: SPIR-V optimization + disassembly
-# support for glslang's ENABLE_OPT path; used by the xenia-shader-cc tool)
-# ==============================================================================
-# Point SPIRV-Tools at our in-tree SPIRV-Headers checkout instead of the
-# external/spirv-headers path it expects by default.
-set(SPIRV-Headers_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/SPIRV-Headers"
-    CACHE INTERNAL "")
-set(SPIRV_SKIP_TESTS ON CACHE INTERNAL "")
-set(SPIRV_SKIP_EXECUTABLES ON CACHE INTERNAL "")
-set(SKIP_SPIRV_TOOLS_INSTALL ON CACHE INTERNAL "")
-set(SPIRV_WERROR OFF CACHE INTERNAL "")
-set(SPIRV_BUILD_FUZZER OFF CACHE INTERNAL "")
-add_subdirectory(SPIRV-Tools EXCLUDE_FROM_ALL)
-
-# SPIRV-Tools unconditionally forces /W2 /WX on MSVC via its own
-# target_compile_options, which conflicts with the directory-level /W0 and
-# produces D9025 "overriding /W0 with /W2" for every translation unit. Strip
-# the /W* and /WX flags it added so only the directory-level /W0 survives.
-if(MSVC)
-  foreach(_spvt_target
-      SPIRV-Tools-static SPIRV-Tools-shared SPIRV-Tools-opt
-      SPIRV-Tools-link SPIRV-Tools-reduce SPIRV-Tools-diff)
-    if(TARGET ${_spvt_target})
-      get_target_property(_opts ${_spvt_target} COMPILE_OPTIONS)
-      if(_opts)
-        list(FILTER _opts EXCLUDE REGEX "^/[Ww]([0-9]|all|X)$")
-        set_target_properties(${_spvt_target} PROPERTIES COMPILE_OPTIONS "${_opts}")
-      endif()
-    endif()
-  endforeach()
-endif()
-
-# ==============================================================================
-# glslang (host: full frontend + SPIR-V emission for the xenia-shader-cc
-# build-time tool; all platforms, including macOS)
-# ==============================================================================
-# Read glslang's own version file to generate build_info.h in sync with the
-# pinned submodule, matching what glslang's own CMakeLists does.
-include(${CMAKE_CURRENT_SOURCE_DIR}/glslang/parse_version.cmake)
-parse_version(${CMAKE_CURRENT_SOURCE_DIR}/glslang/CHANGES.md GLSLANG)
-set(major ${GLSLANG_VERSION_MAJOR})
-set(minor ${GLSLANG_VERSION_MINOR})
-set(patch ${GLSLANG_VERSION_PATCH})
-set(flavor ${GLSLANG_VERSION_FLAVOR})
-configure_file(
-  ${CMAKE_CURRENT_SOURCE_DIR}/glslang/build_info.h.tmpl
-  ${CMAKE_CURRENT_BINARY_DIR}/glslang-build-info/glslang/build_info.h
-  @ONLY)
-
-file(GLOB _glslang_mi
-  "glslang/glslang/MachineIndependent/*.cpp"
-  "glslang/glslang/MachineIndependent/preprocessor/*.cpp"
-  "glslang/glslang/GenericCodeGen/*.cpp")
-file(GLOB _glslang_spirv_all "glslang/SPIRV/*.cpp")
-add_library(glslang STATIC
-  ${_glslang_mi}
-  ${_glslang_spirv_all}
-  glslang/glslang/ResourceLimits/ResourceLimits.cpp
-)
-if(WIN32)
-  target_sources(glslang PRIVATE glslang/glslang/OSDependent/Windows/ossource.cpp)
-else()
-  target_sources(glslang PRIVATE glslang/glslang/OSDependent/Unix/ossource.cpp)
-endif()
-target_include_directories(glslang PUBLIC
-  ${CMAKE_CURRENT_SOURCE_DIR}/glslang
-  ${CMAKE_CURRENT_BINARY_DIR}/glslang-build-info)
-target_compile_features(glslang PUBLIC cxx_std_17)
-# Enable glslang's SpvTools.cpp optimizer/disassembler bridge to SPIRV-Tools.
-target_compile_definitions(glslang PRIVATE ENABLE_OPT=1)
-target_link_libraries(glslang PUBLIC SPIRV-Tools-opt SPIRV-Tools-static)
-# glslang relies on exceptions internally.
-if(MSVC)
-  target_compile_options(glslang PRIVATE /EHsc)
-endif()
-if(NOT WIN32)
-  find_package(Threads)
-  if(Threads_FOUND)
-    target_link_libraries(glslang PUBLIC Threads::Threads)
-  endif()
-endif()
-
-endif()  # NOT _xe_use_host_shader_cc (SPIRV-Tools + glslang block)
 
 # ==============================================================================
 # SPIRV-Cross (Apple only — used at runtime by xenia-gpu-metal for SPIR-V → MSL
@@ -396,55 +253,6 @@ if(APPLE)
   # the final binary.
   target_link_options(MoltenVK INTERFACE
     "LINKER:-force_load,$<TARGET_FILE:MoltenVK>")
-endif()
-
-# ==============================================================================
-# xenia-shader-cc (build-time host tool: GLSL/XeSL -> SPIR-V -> .h, and on
-# Apple, XeSL -> MSL metallib -> .h via xcrun metal)
-# ==============================================================================
-if(NOT _xe_use_host_shader_cc)
-
-add_executable(xenia-shader-cc ${PROJECT_SOURCE_DIR}/tools/build/shader_cc.cc)
-target_link_libraries(xenia-shader-cc PRIVATE glslang SPIRV-Tools-static)
-target_include_directories(xenia-shader-cc PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}/glslang/StandAlone)
-set_target_properties(xenia-shader-cc PROPERTIES
-  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/host_tools")
-if(APPLE)
-  target_compile_definitions(xenia-shader-cc PRIVATE
-    XE_SHADER_CC_METAL=1
-    XE_METAL_MIN_OS="${CMAKE_OSX_DEPLOYMENT_TARGET}")
-endif()
-if(MSVC)
-  target_compile_options(xenia-shader-cc PRIVATE /EHsc)
-endif()
-
-else()  # _xe_use_host_shader_cc: x64→ARM64 cross-compile, use native build's binary
-
-# Native x64 build lives at <repo>/build/ (xenia-build.py: get_build_dir(None)).
-set(_xe_host_shader_cc_dir "${CMAKE_SOURCE_DIR}/build/host_tools")
-set(_xe_host_shader_cc_any "")
-foreach(_cfg Release Checked Debug)
-  if(EXISTS "${_xe_host_shader_cc_dir}/${_cfg}/xenia-shader-cc.exe")
-    set(_xe_host_shader_cc_any "${_xe_host_shader_cc_dir}/${_cfg}/xenia-shader-cc.exe")
-    break()
-  endif()
-endforeach()
-if(NOT _xe_host_shader_cc_any)
-  message(FATAL_ERROR
-    "Cross-compile to ARM64 needs a host xenia-shader-cc.exe but none was found "
-    "under ${_xe_host_shader_cc_dir}/<Config>/.\n"
-    "  Run a native build first to produce it, e.g.:\n"
-    "    xb build --target xenia-shader-cc --config=release\n"
-    "  Then re-run the cross-compile.")
-endif()
-add_executable(xenia-shader-cc IMPORTED GLOBAL)
-set_target_properties(xenia-shader-cc PROPERTIES
-  IMPORTED_LOCATION "${_xe_host_shader_cc_any}"
-  IMPORTED_LOCATION_RELEASE "${_xe_host_shader_cc_dir}/Release/xenia-shader-cc.exe"
-  IMPORTED_LOCATION_CHECKED "${_xe_host_shader_cc_dir}/Checked/xenia-shader-cc.exe"
-  IMPORTED_LOCATION_DEBUG "${_xe_host_shader_cc_dir}/Debug/xenia-shader-cc.exe")
-
 endif()
 
 # ==============================================================================
@@ -711,103 +519,6 @@ if(WIN32)
     libusb/libusb/os/windows_winusb.h
   )
   target_include_directories(libusb PUBLIC libusb/libusb PRIVATE libusb/msvc)
-endif()
-
-# ==============================================================================
-# SDL3
-# ==============================================================================
-# Build SDL3 from source on every platform using upstream's own CMake. Xenia
-# drives windowing/rendering/GPU directly, so the SDL subsystems we don't
-# consume are switched off. Only audio + joystick/gamepad/haptic + events are
-# exercised by xenia-apu-sdl / xenia-hid-sdl. Linux builds shared so the
-# runtime dlopen("libSDL3.so.0") path in system_gnulinux.cc can resolve and so
-# linuxdeploy can bundle the .so into the AppImage; Windows/macOS build static.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  set(SDL_SHARED ON CACHE INTERNAL "")
-  set(SDL_STATIC OFF CACHE INTERNAL "")
-else()
-  set(SDL_SHARED OFF CACHE INTERNAL "")
-  set(SDL_STATIC ON CACHE INTERNAL "")
-endif()
-set(SDL_TEST_LIBRARY OFF CACHE INTERNAL "")
-set(SDL_INSTALL OFF CACHE INTERNAL "")
-set(SDL_DISABLE_INSTALL ON CACHE INTERNAL "")
-set(SDL_CAMERA OFF CACHE INTERNAL "")
-set(SDL_DIALOG OFF CACHE INTERNAL "")
-set(SDL_GPU OFF CACHE INTERNAL "")
-set(SDL_RENDER OFF CACHE INTERNAL "")
-set(SDL_SENSOR OFF CACHE INTERNAL "")
-set(SDL_HIDAPI_LIBUSB OFF CACHE INTERNAL "")
-
-# We never create an SDL window, so the video backends are dead weight.
-# SDL_VIDEO and SDL_X11 must stay on: system_gnulinux.cc dlopens
-# SDL_ShowSimpleMessageBox(), which dispatches through the video bootstrap list.
-set(SDL_WAYLAND OFF CACHE INTERNAL "")
-set(SDL_KMSDRM OFF CACHE INTERNAL "")
-set(SDL_VULKAN OFF CACHE INTERNAL "")
-set(SDL_OPENGL OFF CACHE INTERNAL "")
-set(SDL_OPENGLES OFF CACHE INTERNAL "")
-
-# Of the X11 extensions only Xdbe and Xrandr are reachable from the messagebox
-# toolkit. The rest guard windowing and input code we never enter.
-set(SDL_X11_XCURSOR OFF CACHE INTERNAL "")
-set(SDL_X11_XFIXES OFF CACHE INTERNAL "")
-set(SDL_X11_XINPUT OFF CACHE INTERNAL "")
-set(SDL_X11_XSCRNSAVER OFF CACHE INTERNAL "")
-set(SDL_X11_XSHAPE OFF CACHE INTERNAL "")
-set(SDL_X11_XSYNC OFF CACHE INTERNAL "")
-set(SDL_X11_XTEST OFF CACHE INTERNAL "")
-set(SDL_FRIBIDI OFF CACHE INTERNAL "")
-set(SDL_LIBTHAI OFF CACHE INTERNAL "")
-
-# SDL3's sdlcommands.cmake uses file(GLOB CONFIGURE_DEPENDS ...) for its
-# source lists. CMake honours that by emitting a "Re-checking globbed
-# directories" probe on every build — slow and pointless for a submodule
-# pinned to a release tag. Strip the flag in place at configure time;
-# .gitmodules marks SDL3 as ignore=dirty so the in-tree edit doesn't pollute
-# git status. Same pattern as snappy and zlib-ng.
-set(_sdl3_cmd "${CMAKE_CURRENT_SOURCE_DIR}/SDL3/cmake/sdlcommands.cmake")
-if(EXISTS "${_sdl3_cmd}")
-  file(READ "${_sdl3_cmd}" _sdl3_cmd_content)
-  string(REPLACE " CONFIGURE_DEPENDS " " " _sdl3_cmd_patched "${_sdl3_cmd_content}")
-  if(NOT "${_sdl3_cmd_patched}" STREQUAL "${_sdl3_cmd_content}")
-    file(WRITE "${_sdl3_cmd}" "${_sdl3_cmd_patched}")
-  endif()
-endif()
-
-# SDL3's target_precompile_headers emits /Yu on MSVC, which sccache cannot
-# cache. Disable PCH so each source compiles standalone and caches across CI.
-set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
-# SDL3 puts /GL- on SDL_mslibc.c to keep its hand-written memcpy out of
-# whole-program opt. Our inherited Release /GL then trips D9025, so drop /GL
-# for the SDL3 subtree and restore it afterward.
-get_directory_property(_xe_save_opts COMPILE_OPTIONS)
-set(_xe_sdl_opts "${_xe_save_opts}")
-list(FILTER _xe_sdl_opts EXCLUDE REGEX "/GL>$")
-set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "${_xe_sdl_opts}")
-add_subdirectory(SDL3 EXCLUDE_FROM_ALL)
-set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "${_xe_save_opts}")
-# Consistent target name for downstream link calls.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  add_library(SDL3 ALIAS SDL3-shared)
-else()
-  add_library(SDL3 ALIAS SDL3-static)
-endif()
-
-# SDL3 explicitly bakes /W3 into its target COMPILE_OPTIONS, which clashes
-# with the directory-level /W0 above and produces D9025 noise on every TU.
-# Strip the /W* and /WX flags it added so only the directory-level /W0
-# survives. Mirrors the same workaround we apply to SPIRV-Tools.
-if(MSVC)
-  foreach(_sdl3_target SDL3-static SDL_uclibc)
-    if(TARGET ${_sdl3_target})
-      get_target_property(_opts ${_sdl3_target} COMPILE_OPTIONS)
-      if(_opts)
-        list(FILTER _opts EXCLUDE REGEX "^/[Ww]([0-9]|all|X)$")
-        set_target_properties(${_sdl3_target} PROPERTIES COMPILE_OPTIONS "${_opts}")
-      endif()
-    endif()
-  endforeach()
 endif()
 
 # ==============================================================================
