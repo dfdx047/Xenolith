@@ -1655,7 +1655,14 @@ static void EmitTryAcquireReservation(A64Emitter& e, const I64Op& guest) {
   e.ubfx(e.w15, e.w1, A64_RESERVE_GRANULE_SHIFT, A64_RESERVE_ENTRY_BITS);
   e.add(e.x14, e.x14, e.x15, Xbyak_aarch64::LSL, 2);
   // Snapshot the generation first, the acquire pins the value read after.
-  e.ldar(e.w16, ptr(e.x14));
+  // LDAPR keeps that and, unlike LDAR, needn't wait for this thread's earlier
+  // STLR of another granule (a previous stwcx.), an order the guest gets only
+  // from a sync, which is a barrier of its own (neon-arm.md #7).
+  if (e.IsFeatureEnabled(A64Emitter::kA64EmitRCPC)) {
+    e.ldapr(e.w16, ptr(e.x14));
+  } else {
+    e.ldar(e.w16, ptr(e.x14));
+  }
   e.str(e.w1, e.BackendCtxPtr(offsetof(A64BackendContext, reserve_address)));
   // lwarx replaces any reservation this thread already held.
   e.ldr(e.w17, e.BackendCtxPtr(offsetof(A64BackendContext, flags)));

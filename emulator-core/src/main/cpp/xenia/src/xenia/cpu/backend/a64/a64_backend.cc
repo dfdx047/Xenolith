@@ -1152,7 +1152,12 @@ void* A64HelperEmitter::EmitTryAcquireReservationHelper() {
   ldr(x8, bctx(offsetof(A64BackendContext, reserve_helper_)));
   ubfx(w9, w1, A64_RESERVE_GRANULE_SHIFT, A64_RESERVE_ENTRY_BITS);
   add(x8, x8, x9, LSL, 2);
-  ldar(w10, ptr(x8));
+  // LDAPR on FEAT_LRCPC, as the inline acquire (EmitTryAcquireReservation).
+  if (IsFeatureEnabled(kA64EmitRCPC)) {
+    ldapr(w10, ptr(x8));
+  } else {
+    ldar(w10, ptr(x8));
+  }
   str(w1, bctx(offsetof(A64BackendContext, reserve_address)));
   ldr(w11, bctx(offsetof(A64BackendContext, flags)));
   orr(w11, w11, kReserveFlagBit);

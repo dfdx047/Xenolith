@@ -211,6 +211,11 @@ class A64Emitter : public Xbyak_aarch64::CodeGenerator {
   // which would flush a denormal operand or round in the wrong mode (edge
   // fc0ed6e81). Clobbers w0 when it switches.
   void LeaveVmxFpcrMode() { ChangeFpcrMode(FPCRMode::Fpu); }
+  // Backend-only feature bits, above the xe::arm64::A64FeatureFlags ones.
+  // LDAPR (FEAT_LRCPC, ARMv8.3): xbyak_aarch64 doesn't detect it, the
+  // backend reads HWCAP_LRCPC itself.
+  static constexpr uint64_t kA64EmitRCPC = uint64_t(1) << 32;
+  static uint64_t BackendFeatureFlags();
   bool IsFeatureEnabled(uint64_t feature_flag) const {
     return (feature_flags_ & feature_flag) == feature_flag;
   }

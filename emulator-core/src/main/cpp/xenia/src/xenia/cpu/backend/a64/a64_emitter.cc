@@ -12,6 +12,10 @@
 #include <cstring>
 #include <unordered_set>
 
+#if XE_PLATFORM_LINUX
+#include <sys/auxv.h>
+#endif
+
 #include "xenia/base/debugging.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/math.h"
@@ -27,6 +31,11 @@
 #include "xenia/cpu/hir/label.h"
 #include "xenia/cpu/ppc/ppc_context.h"
 #include "xenia/cpu/processor.h"
+
+DEFINE_bool(a64_use_rcpc, true,
+            "Read the lwarx granule generation with LDAPR instead of LDAR on "
+            "CPUs with FEAT_LRCPC (ARMv8.3; not the Cortex-A73/A53).",
+            "a64");
 
 DECLARE_int64(a64_max_stackpoints);
 DECLARE_bool(a64_enable_host_guest_stack_synchronization);
@@ -106,7 +115,19 @@ A64Emitter::A64Emitter(A64Backend* backend, XbyakA64Allocator* allocator)
       backend_(backend),
       code_cache_(backend->code_cache()),
       allocator_(allocator),
-      feature_flags_(arm64::GetFeatureFlags()) {}
+      feature_flags_(arm64::GetFeatureFlags() | BackendFeatureFlags()) {}
+
+uint64_t A64Emitter::BackendFeatureFlags() {
+  uint64_t flags = 0;
+#if XE_PLATFORM_LINUX
+  // HWCAP_LRCPC is bit 15 of AT_HWCAP on arm64 Linux.
+  constexpr unsigned long kHwcapLrcpc = 1ul << 15;
+  if (cvars::a64_use_rcpc && (getauxval(AT_HWCAP) & kHwcapLrcpc)) {
+    flags |= kA64EmitRCPC;
+  }
+#endif
+  return flags;
+}
 
 A64Emitter::~A64Emitter() = default;
 
