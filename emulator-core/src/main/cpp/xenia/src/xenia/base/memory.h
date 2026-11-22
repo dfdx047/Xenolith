@@ -194,48 +194,42 @@ inline void* low_address(void* address) {
 
 void copy_128_aligned(void* dest, const void* src, size_t count);
 
-void copy_and_swap_16_aligned(void* dest, const void* src, size_t count);
 void copy_and_swap_16_unaligned(void* dest, const void* src, size_t count);
-void copy_and_swap_32_aligned(void* dest, const void* src, size_t count);
 void copy_and_swap_32_unaligned(void* dest, const void* src, size_t count);
-void copy_and_swap_64_aligned(void* dest, const void* src, size_t count);
 void copy_and_swap_64_unaligned(void* dest, const void* src, size_t count);
-void copy_and_swap_16_in_32_aligned(void* dest, const void* src, size_t count);
 void copy_and_swap_16_in_32_unaligned(void* dest, const void* src,
                                       size_t count);
+// The copies have no alignment requirement; the _aligned names are kept for
+// the callers.
+inline void copy_and_swap_16_aligned(void* dest, const void* src,
+                                     size_t count) {
+  copy_and_swap_16_unaligned(dest, src, count);
+}
+inline void copy_and_swap_32_aligned(void* dest, const void* src,
+                                     size_t count) {
+  copy_and_swap_32_unaligned(dest, src, count);
+}
+inline void copy_and_swap_64_aligned(void* dest, const void* src,
+                                     size_t count) {
+  copy_and_swap_64_unaligned(dest, src, count);
+}
+inline void copy_and_swap_16_in_32_aligned(void* dest, const void* src,
+                                           size_t count) {
+  copy_and_swap_16_in_32_unaligned(dest, src, count);
+}
 
 template <typename T>
 void copy_and_swap(T* dest, const T* src, size_t count) {
-  bool is_aligned = reinterpret_cast<uintptr_t>(dest) % 32 == 0 &&
-                    reinterpret_cast<uintptr_t>(src) % 32 == 0;
-  if (sizeof(T) == 1) {
+  if constexpr (sizeof(T) == 1) {
     std::memcpy(dest, src, count);
-  } else if (sizeof(T) == 2) {
-    auto ps = reinterpret_cast<const uint16_t*>(src);
-    auto pd = reinterpret_cast<uint16_t*>(dest);
-    if (is_aligned) {
-      copy_and_swap_16_aligned(pd, ps, count);
-    } else {
-      copy_and_swap_16_unaligned(pd, ps, count);
-    }
-  } else if (sizeof(T) == 4) {
-    auto ps = reinterpret_cast<const uint32_t*>(src);
-    auto pd = reinterpret_cast<uint32_t*>(dest);
-    if (is_aligned) {
-      copy_and_swap_32_aligned(pd, ps, count);
-    } else {
-      copy_and_swap_32_unaligned(pd, ps, count);
-    }
-  } else if (sizeof(T) == 8) {
-    auto ps = reinterpret_cast<const uint64_t*>(src);
-    auto pd = reinterpret_cast<uint64_t*>(dest);
-    if (is_aligned) {
-      copy_and_swap_64_aligned(pd, ps, count);
-    } else {
-      copy_and_swap_64_unaligned(pd, ps, count);
-    }
+  } else if constexpr (sizeof(T) == 2) {
+    copy_and_swap_16_unaligned(dest, src, count);
+  } else if constexpr (sizeof(T) == 4) {
+    copy_and_swap_32_unaligned(dest, src, count);
+  } else if constexpr (sizeof(T) == 8) {
+    copy_and_swap_64_unaligned(dest, src, count);
   } else {
-    assert_always("Invalid xe::copy_and_swap size");
+    static_assert(sizeof(T) == 0, "Invalid xe::copy_and_swap size");
   }
 }
 
