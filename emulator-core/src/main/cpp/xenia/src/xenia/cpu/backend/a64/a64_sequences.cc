@@ -5014,6 +5014,114 @@ static void EmulateLog2(void* /*ctx*/, void* vdata) {
   }
 }
 
+// vexptefp/vlogefp inline (neon-arm.md #8), instead of a thunk call to the
+// helpers above: each pair of lanes is widened to double, reduced, evaluated
+// with a polynomial and narrowed once, which gives the correctly rounded
+// exp2/log2 (no difference on 1.2M inputs against it,
+// build/lab/jit-tests/scripts/exp_log_sim.py); the helpers' libm was within an
+// ulp of that. In the Vmx mode FZ flushes a denormal result, as the helpers
+// did by hand. Uses v0-v3 and x16.
+static void LoadF64x2Const(A64Emitter& e, int idx, double value) {
+  uint64_t bits;
+  std::memcpy(&bits, &value, sizeof(bits));
+  LoadV128Const(e, idx, V128FromU64(bits, bits));
+}
+
+// Horner's rule on v<x>.2d with coefficients c[n-1]..c[0], the accumulator
+// alternating between v2 and v3 so each step is one constant load and one
+// fmla. Returns the register holding the result.
+static int EmitF64x2Horner(A64Emitter& e, int x, const double* c, int n) {
+  int acc = 2;
+  LoadF64x2Const(e, acc, c[n - 1]);
+  for (int k = n - 2; k >= 0; --k) {
+    const int next = 5 - acc;
+    LoadF64x2Const(e, next, c[k]);
+    e.fmla(VReg(next).d2, VReg(acc).d2, VReg(x).d2);
+    acc = next;
+  }
+  return acc;
+}
+
+static void EmitWidenHalf(A64Emitter& e, int dest, int src, bool high) {
+  if (high) {
+    e.fcvtl2(VReg(dest).d2, VReg(src).s4);
+  } else {
+    e.fcvtl(VReg(dest).d2, VReg(src).s2);
+  }
+}
+
+// 2^x of one half of v<src> into v<result>.2d: x = n + f, |f| <= 1/2, then
+// p(f) ~ 2^f (Taylor, degree 11, error < 1e-14) and n added to p's exponent.
+// The clamp keeps n a valid exponent and sends +-inf to 2^130 and 2^-160,
+// which narrow to inf and 0; a NaN passes fmin/fmax and comes out quiet.
+static int EmitPow2Half(A64Emitter& e, int src, bool high) {
+  static const double kCoeffs[12] = {
+      1.0,
+      0.6931471805599453,
+      0.2402265069591007,
+      0.055504108664821576,
+      0.009618129107628477,
+      0.0013333558146428441,
+      0.00015403530393381606,
+      1.5252733804059838e-05,
+      1.3215486790144305e-06,
+      1.0178086009239696e-07,
+      7.054911620801121e-09,
+      4.44553827187081e-10,
+  };
+  EmitWidenHalf(e, 0, src, high);
+  LoadF64x2Const(e, 3, 130.0);
+  e.fmin(VReg(0).d2, VReg(0).d2, VReg(3).d2);
+  LoadF64x2Const(e, 3, -160.0);
+  e.fmax(VReg(0).d2, VReg(0).d2, VReg(3).d2);
+  e.frintn(VReg(1).d2, VReg(0).d2);
+  e.fsub(VReg(0).d2, VReg(0).d2, VReg(1).d2);
+  e.fcvtzs(VReg(1).d2, VReg(1).d2);
+  const int r = EmitF64x2Horner(e, 0, kCoeffs, 12);
+  e.shl(VReg(1).d2, VReg(1).d2, 52);
+  e.add(VReg(r).d2, VReg(r).d2, VReg(1).d2);
+  return r;
+}
+
+// log2(x) of one half of v<src> into v1.2s for a positive normal x:
+// x = 2^k * m with m in [sqrt(1/2), sqrt(2)) (the bits offset by those of
+// sqrt(1/2) give k and m), t = (m - 1) / (m + 1), log2(m) = t * P(t^2) with
+// P the atanh series times 2/ln2 to degree 6 (error < 1e-12). Other inputs
+// are fixed up by the caller.
+static constexpr uint64_t kLog2ReduceOffset = 0x3FE6A09E667F3BCDull;
+static void EmitLog2Half(A64Emitter& e, int src, bool high) {
+  static const double kCoeffs[7] = {
+      2.8853900817779268,
+      0.9617966939259756,
+      0.5770780163555853,
+      0.4121985831111324,
+      0.3205988979753252,
+      0.2623081892525388,
+      0.22195308321368667,
+  };
+  EmitWidenHalf(e, 0, src, high);
+  LoadV128Const(e, 3, V128FromU64(kLog2ReduceOffset, kLog2ReduceOffset));
+  e.sub(VReg(1).d2, VReg(0).d2, VReg(3).d2);
+  e.ushr(VReg(1).d2, VReg(1).d2, 52);
+  e.shl(VReg(1).d2, VReg(1).d2, 52);
+  e.sub(VReg(0).d2, VReg(0).d2, VReg(1).d2);  // m
+  e.fmov(VReg(1).d2, 1.0);
+  e.fadd(VReg(3).d2, VReg(0).d2, VReg(1).d2);
+  e.fsub(VReg(0).d2, VReg(0).d2, VReg(1).d2);
+  e.fdiv(VReg(0).d2, VReg(0).d2, VReg(3).d2);  // t
+  e.fmul(VReg(1).d2, VReg(0).d2, VReg(0).d2);  // t^2
+  const int p = EmitF64x2Horner(e, 1, kCoeffs, 7);
+  const int other = 5 - p;
+  // k again from the input, now that t^2 is dead, then k + t * P.
+  EmitWidenHalf(e, 1, src, high);
+  LoadV128Const(e, other, V128FromU64(kLog2ReduceOffset, kLog2ReduceOffset));
+  e.sub(VReg(1).d2, VReg(1).d2, VReg(other).d2);
+  e.sshr(VReg(1).d2, VReg(1).d2, 52);
+  e.scvtf(VReg(1).d2, VReg(1).d2);
+  e.fmla(VReg(1).d2, VReg(0).d2, VReg(p).d2);
+  e.fcvtn(VReg(1).s2, VReg(1).d2);
+}
+
 // ============================================================================
 // OPCODE_POW2
 // ============================================================================
@@ -5029,16 +5137,23 @@ struct POW2_F64 : Sequence<POW2_F64, I<OPCODE_POW2, F64Op, F64Op>> {
 };
 struct POW2_V128 : Sequence<POW2_V128, I<OPCODE_POW2, V128Op, V128Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    // No hardware FP emitted — the C++ helper does all math.
-    // GuestToHostThunk restores FPCR after the native call.
-    int s = SrcVReg(e, i.src1, 0);
-    int d = i.dest.reg().getIdx();
-    e.str(QReg(s),
-          ptr(e.sp, static_cast<uint32_t>(StackLayout::GUEST_SCRATCH)));
-    e.add(e.x1, e.sp, static_cast<uint32_t>(StackLayout::GUEST_SCRATCH));
-    e.CallNativeSafe(reinterpret_cast<void*>(EmulatePow2));
-    e.ldr(QReg(d),
-          ptr(e.sp, static_cast<uint32_t>(StackLayout::GUEST_SCRATCH)));
+    const int d = i.dest.reg().getIdx();
+    if (i.src1.is_constant) {
+      vec128_t value = i.src1.constant();
+      EmulatePow2(nullptr, &value);
+      LoadV128Const(e, d, value);
+      return;
+    }
+    const int s = i.src1.reg().getIdx();
+    e.ChangeFpcrMode(FPCRMode::Vmx);
+    // High half first, parked in x16, as the low half's narrowing into the
+    // destination clears its upper half (and the destination may be v<s>).
+    int r = EmitPow2Half(e, s, true);
+    e.fcvtn(VReg(r).s2, VReg(r).d2);
+    e.fmov(e.x16, DReg(r));
+    r = EmitPow2Half(e, s, false);
+    e.fcvtn(VReg(d).s2, VReg(r).d2);
+    e.ins(VReg(d).d2[1], e.x16);
   }
 };
 EMITTER_OPCODE_TABLE(OPCODE_POW2, POW2_F32, POW2_F64, POW2_V128);
@@ -5058,16 +5173,40 @@ struct LOG2_F64 : Sequence<LOG2_F64, I<OPCODE_LOG2, F64Op, F64Op>> {
 };
 struct LOG2_V128 : Sequence<LOG2_V128, I<OPCODE_LOG2, V128Op, V128Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
-    // No hardware FP emitted — the C++ helper does all math.
-    // GuestToHostThunk restores FPCR after the native call.
-    int s = SrcVReg(e, i.src1, 0);
-    int d = i.dest.reg().getIdx();
-    e.str(QReg(s),
-          ptr(e.sp, static_cast<uint32_t>(StackLayout::GUEST_SCRATCH)));
-    e.add(e.x1, e.sp, static_cast<uint32_t>(StackLayout::GUEST_SCRATCH));
-    e.CallNativeSafe(reinterpret_cast<void*>(EmulateLog2));
-    e.ldr(QReg(d),
-          ptr(e.sp, static_cast<uint32_t>(StackLayout::GUEST_SCRATCH)));
+    const int d = i.dest.reg().getIdx();
+    if (i.src1.is_constant) {
+      vec128_t value = i.src1.constant();
+      EmulateLog2(nullptr, &value);
+      LoadV128Const(e, d, value);
+      return;
+    }
+    const int s = i.src1.reg().getIdx();
+    e.ChangeFpcrMode(FPCRMode::Vmx);
+    EmitLog2Half(e, s, true);
+    e.fmov(e.x16, DReg(1));
+    EmitLog2Half(e, s, false);
+    e.ins(VReg(1).d2[1], e.x16);
+    // Fix up the lanes the reduction doesn't cover, from the input bits (the
+    // later fixup wins): negative -> the default NaN, zero or denormal (FZ)
+    // -> -inf, +inf -> +inf, NaN -> the input quieted (the VMX result; the
+    // helper's libm left a signaling NaN signaling).
+    e.cmlt(VReg(0).s4, VReg(s).s4, 0);
+    LoadV128Const(e, 2, vec128i(0x7FC00000u));
+    e.bit(VReg(1).b16, VReg(2).b16, VReg(0).b16);
+    LoadV128Const(e, 3, vec128i(0x7F800000u));
+    e.and_(VReg(0).b16, VReg(s).b16, VReg(3).b16);
+    e.cmeq(VReg(0).s4, VReg(0).s4, 0);
+    LoadV128Const(e, 2, vec128i(0xFF800000u));
+    e.bit(VReg(1).b16, VReg(2).b16, VReg(0).b16);
+    e.cmeq(VReg(0).s4, VReg(s).s4, VReg(3).s4);
+    e.bit(VReg(1).b16, VReg(3).b16, VReg(0).b16);
+    e.shl(VReg(0).s4, VReg(s).s4, 1);
+    LoadV128Const(e, 2, vec128i(0xFF000000u));
+    e.cmhi(VReg(0).s4, VReg(0).s4, VReg(2).s4);
+    e.mov(VReg(2).b16, VReg(s).b16);
+    e.orr(VReg(2).s4, 0x40, Xbyak_aarch64::LSL, 16);
+    e.bit(VReg(1).b16, VReg(2).b16, VReg(0).b16);
+    e.mov(VReg(d).b16, VReg(1).b16);
   }
 };
 EMITTER_OPCODE_TABLE(OPCODE_LOG2, LOG2_F32, LOG2_F64, LOG2_V128);
