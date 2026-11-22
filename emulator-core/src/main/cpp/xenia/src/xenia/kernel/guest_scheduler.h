@@ -136,6 +136,17 @@ class GuestScheduler {
 
   bool shutting_down() const { return shutting_down_.load(); }
 
+  // Host pause (the in-game menu, the app in the background): every fiber
+  // leaves its CPU at its next safepoint, wait or yield, and nothing is
+  // dispatched until it is lifted, so a guest spin-wait stops burning a core.
+  // A fiber holding the global critical region or above PASSIVE IRQL parks
+  // once it leaves it (the safepoint keeps deferring until then). No-op until
+  // the scheduler has started.
+  void SetHostPaused(bool paused);
+  bool host_paused() const {
+    return host_paused_.load(std::memory_order_acquire);
+  }
+
   // Waits on a host Fence. On a fiber it polls and parks instead of blocking
   // the dispatch thread, so an unbounded wait such as a UI dialog does not
   // freeze the guest threads sharing it. The Fence must have one waiter.
@@ -385,6 +396,7 @@ class GuestScheduler {
 
   std::atomic<bool> started_{false};
   std::atomic<bool> shutting_down_{false};
+  std::atomic<bool> host_paused_{false};
   // Set once Shutdown has joined the dispatch threads and reclaimed every
   // leftover fiber. TerminateThread then frees threads directly.
   std::atomic<bool> stopped_{false};

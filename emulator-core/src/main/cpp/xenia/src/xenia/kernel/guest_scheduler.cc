@@ -1784,6 +1784,15 @@ void GuestScheduler::RunLoop(int cpu_index) {
   XELOGI("GuestScheduler: CPU {} dispatch loop started", cpu_index);
 
   while (!shutting_down_.load()) {
+    if (host_paused_.load(std::memory_order_acquire)) {
+      // Paused by the host: run nothing, the fibers keep their place in the
+      // queues. SetHostPaused(false) sets the event; the timeout is a backstop.
+      cpu.parked.store(true);
+      xe::threading::Wait(cpu.ready_event.get(), false,
+                          std::chrono::milliseconds(200));
+      cpu.parked.store(false);
+      continue;
+    }
     if (cpu_index == 0) {
       ReportStatsIfDue();
     }
@@ -1880,6 +1889,35 @@ void GuestScheduler::RunLoop(int cpu_index) {
   }
   XELOGI("GuestScheduler: CPU {} dispatch loop exited (shutting_down={})",
          cpu_index, shutting_down_.load());
+}
+
+void GuestScheduler::SetHostPaused(bool paused) {
+  if (!started_.load()) {
+    return;
+  }
+  if (host_paused_.exchange(paused, std::memory_order_acq_rel) == paused) {
+    return;
+  }
+  if (paused) {
+    // Each running fiber yields at its next safepoint, and RunLoop then holds.
+    std::lock_guard<std::mutex> lock(lock_);
+    for (int i = 0; i < kMaxCpus; ++i) {
+      if (XThread* running = cpus_[i].current_thread) {
+        running->thread_state()->context()->preempt_requested = 1;
+      }
+    }
+    XELOGI("GuestScheduler: paused by the host");
+  } else {
+    for (int i = 0; i < kMaxCpus; ++i) {
+      if (cpus_[i].ready_event) {
+        cpus_[i].ready_event->Set();
+      }
+    }
+    if (watchdog_event_) {
+      watchdog_event_->Set();
+    }
+    XELOGI("GuestScheduler: resumed by the host");
+  }
 }
 
 void GuestScheduler::EnterBackgroundMode() {
@@ -2217,6 +2255,23 @@ void GuestScheduler::WatchdogLoop() {
     }
     if (shutting_down_.load()) {
       break;
+    }
+    if (host_paused_.load(std::memory_order_acquire)) {
+      // Nothing runs while paused: re-raise the flag of a fiber whose raise
+      // raced its dispatch, then idle instead of ticking every quantum.
+      {
+        std::lock_guard<std::mutex> lock(lock_);
+        for (int i = 0; i < kMaxCpus; ++i) {
+          if (XThread* running = cpus_[i].current_thread) {
+            running->thread_state()->context()->preempt_requested = 1;
+          }
+          stall_ticks_[i] = 0;
+        }
+      }
+      no_progress_ticks_ = 0;
+      xe::threading::Wait(watchdog_event_.get(), false,
+                          std::chrono::milliseconds(100));
+      continue;
     }
     // No-progress detection, outside lock_ (ReportNoProgress takes it).
     // Only meaningful once something has been dispatched, so a title still

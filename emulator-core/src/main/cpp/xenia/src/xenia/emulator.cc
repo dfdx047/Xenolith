@@ -1632,6 +1632,15 @@ void Emulator::Pause() {
   audio_system_->Pause();
   graphics_system_->Pause();
 
+  // Then the guest CPUs: with the command processor parked nothing waits on
+  // guest memory any more, and each fiber leaves its CPU at a safepoint or a
+  // wait, never mid-operation (the hard suspend lost cross-thread completions:
+  // Skate 3). A spin-wait would otherwise keep a host core at 100% under the
+  // in-game menu.
+  if (kernel_state_ && kernel_state_->guest_scheduler()) {
+    kernel_state_->guest_scheduler()->SetHostPaused(true);
+  }
+
   // Only once every thread is parked: the guest time must not advance while
   // paused, but it has to advance until the park has actually happened.
   Clock::HoldGuestTime(true);
@@ -1650,6 +1659,9 @@ void Emulator::Resume() {
   XELOGI("! EMULATOR RESUMED !");
 
   // Reverse of Pause().
+  if (kernel_state_ && kernel_state_->guest_scheduler()) {
+    kernel_state_->guest_scheduler()->SetHostPaused(false);
+  }
   graphics_system_->Resume();
   audio_system_->Resume();
 }
