@@ -30,6 +30,10 @@ upstream BSD/MIT files.
 | Snapdragon Game Super Resolution 1 | SnapdragonStudios/snapdragon-gsr `d926f074bcb9d714e179f1ce0fcb9ee2eeb5074e` (`sgsr/v1/include/glsl/sgsr1_shader_mobile.frag`) | `third_party/sgsr/LICENSE` (BSD-3-Clause); ported to XESL as `xenia/src/xenia/ui/shaders/guest_output_sgsr.xesli` with the notice kept |
 
 Paths above are relative to `emulator-core/src/main/cpp` unless fully qualified.
+Upstream Xenia's desktop-only third-party code (discord-rpc, rapidjson, the DXBC
+checksum, SDL3, SPIRV-Tools/SPIRV-Headers, SPIRV-Cross, MoltenVK, cereal, metal-cpp,
+DirectX-Headers, DirectXShaderCompiler, wxWidgets, libusb, xbyak, Catch2) was removed;
+none of it is built or shipped.
 XenDroid-specific modifications are recorded in each `XENDROID_INTEGRATION.md`.
 The Win-FG adapter adds bounded allocation/error handling and scratch cleanup;
 the LSFG adapter replaces compositor dispatch, bounds cache parsing and provides

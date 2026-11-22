@@ -204,8 +204,8 @@ that a normal build leaves out (`-DXENIA_ENABLE_GPU_TRACE=ON`; its hooks cost
 beside Screenshot: the next whole frame's GPU commands go to `traces/<title>_<frame>.xtr`
 in the app's storage, and the log says when it is written. The file is in Xenia
 Edge's trace format, with the EDRAM (at a draw resolution scale of 1 only) and the
-frame's textures, for its trace viewer and dump on the desktop. Build it for a bug
-report, not for players.
+frame's textures; open it with Xenia Edge's desktop trace viewer or dump (upstream
+tools, not part of this repository). Build it for a bug report, not for players.
 
 ## Windows notes
 

@@ -50,8 +50,7 @@ the dumped output to make it easy to pipe to `xe-gpu-shader-compiler`.
 
 A standalone shader compiler exists to allow for quick shader translation
 testing. You can pass a binary ucode shader in and get either disassembled
-ucode or translated source out. This is best used through the Shader
-Playground tool.
+ucode or translated source out. (Upstream desktop tool; not built here.)
 
 ```
   xe-gpu-shader-compiler \
@@ -60,56 +59,13 @@ Playground tool.
       --shader_output_type=ucode (or spirvtext)
 ```
 
-#### Shader Playground
+### GPU traces
 
-Built separately (for now) under [tools/shader-playground/](../tools/shader-playground/)
-is a GUI for interactive shader assembly, disassembly, validation, and
-translation.
-
-![Shader Playground Screenshot](images/shader_playground.png?raw=true)
-
-Entering shader microcode on the left will invoke the XNA Game Studio
-D3D compiler to translate the ucode to binary. The D3D compiler is then
-used to disassemble the binary and display the optimized form. If
-`xe-gpu-shader-compiler` has been built the ucode will be passed to that
-for disassembly and that will then be passed through D3D compiler. If
-the output of D3D compiler on the xenia disassembly doesn't match the
-original D3D compiler output the box will turn red, indicating that the
-disassembly is broken. Finally, the right most box will show the
-translated shader in the desired format.
-
-For more information and setup instructions see
-[tools/shader-playground/README.md](../tools/shader-playground/README.md).
-
-### xe-gpu-trace-viewer
-
-To quickly iterate on graphical issues, xenia can dump frames (or sequences of
-frames) while running that can be opened and inspected in a separate app.
-
-The basic workflow is:
-
-1. Capture the frame in game (using F4) or a stream of frames.
-2. Add the file path to the xe-gpu-trace-viewer Debugging command line in
-Visual Studio.
-3. Launch xe-gpu-trace-viewer.
-4. Poke around, find issues, etc.
-5. Modify code.
-6. Build and relaunch.
-7. Goto 4.
-
-#### Capturing Frames
-
-First, specify a path to capture traces to with
-`--trace_gpu_prefix=path/file_prefix_`. All files will have a randomish name
-based on that.
-
-When running xenia.exe you can hit F4 at any time to capture the next frame the
-game tries to draw (up until a VdSwap call). The file can be used immediately.
-
-#### Capturing Sequences
-
-Passing `--trace_gpu_stream` will write all frames rendered to a file, allowing
-you to seek through them in the trace viewer. These files will get large.
+A diagnostic build (`XENDROID_GPU_TRACE=true`, see BUILD.md at the repository
+root) adds **Capture frame** to the in-game menu. It writes the next frame's GPU
+commands to `traces/<title>_<frame>.xtr` in Xenia Edge's trace format; the trace
+viewer and dump tools that open it are desktop tools from upstream Xenia Edge and
+are not part of this tree.
 
 ## References
 

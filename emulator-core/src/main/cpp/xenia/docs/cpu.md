@@ -25,9 +25,9 @@ purposes. Compiler passes are defined in src/xenia/cpu/compiler/passes with
 descriptive class names.
 
 Finally, the backend consumes the HIR and emits code that runs natively on the
-host. Currently, the only backend that exists is the x64 backend, with all the
-emission done in
-[x64_sequences.cc](../src/xenia/cpu/backend/x64/x64_sequences.cc).
+host. The only backend here is the AArch64 (A64) one, with the emission done in
+the `a64_seq_*.cc` files under
+[src/xenia/cpu/backend/a64/](../src/xenia/cpu/backend/a64/).
 
 ## ABI
 
@@ -36,35 +36,9 @@ through APIs provided by Xenia. Xenia will first execute a thunk to transition
 the host context to a state dependent on the JIT backend, and that will call the
 guest code.
 
-### x64
-
-Transition thunks defined in [x64_backend.cc](../src/xenia/cpu/backend/x64/x64_backend.cc#L389).
-Registers are stored on the stack as defined by [StackLayout::Thunk](../src/xenia/cpu/backend/x64/x64_stack_layout.h#L96)
-for later transitioning back to the host.
-
-Some registers are reserved for usage by the JIT to store temporary variables.
-See: [X64Emitter::gpr_reg_map_ and X64Emitter::xmm_reg_map_](../src/xenia/cpu/backend/x64/x64_emitter.cc#L57).
-
-#### Integer Registers
-
-Register | Usage
----      | ---
-RAX      | Scratch
-RBX      | JIT temp
-RCX      | Scratch
-RDX      | Scratch
-RSP      | Stack Pointer
-RBP      | Unused
-RSI      | PowerPC Context
-RDI      | Virtual Memory Base
-R8-R11   | Unused (parameters)
-R12-R15  | JIT temp
-
-#### Floating Point Registers
-Register   | Usage
----        | ---
-XMM0-XMM5  | Scratch
-XMM6-XMM15 | JIT temp
+See [a64_backend.cc](../src/xenia/cpu/backend/a64/a64_backend.cc) for the
+transition thunks and [a64_emitter.h](../src/xenia/cpu/backend/a64/a64_emitter.h)
+for the registers the JIT reserves.
 
 ## Memory
 
@@ -131,9 +105,3 @@ instructions, though, which are only documented in a few places (like the gcc so
 * [AltiVec PEM](https://web.archive.org/web/20151110180336/https://cache.freescale.com/files/32bit/doc/ref_manual/ALTIVECPEM.pdf)
 * [VMX128 Opcodes](http://biallas.net/doc/vmx128/vmx128.txt)
 * [AltiVec Decoding](https://github.com/kakaroto/ps3ida/blob/master/plugins/PPCAltivec/src/main.cpp)
-
-### x64
-
-* [Intel Manuals](https://software.intel.com/en-us/articles/intel-sdm)
-   * [Combined Intel Manuals](https://www.intel.com/content/dam/www/public/us/en/documents/manuals/64-ia-32-architectures-software-developer-manual-325462.pdf)
-* [Apple AltiVec/SSE Migration Guide](https://developer.apple.com/legacy/library/documentation/Performance/Conceptual/Accelerate_sse_migration/Accelerate_sse_migration.pdf)
