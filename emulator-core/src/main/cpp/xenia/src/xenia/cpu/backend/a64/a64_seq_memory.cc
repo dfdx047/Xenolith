@@ -722,9 +722,11 @@ struct LOAD_F32 : Sequence<LOAD_F32, I<OPCODE_LOAD, F32Op, I64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
     auto mem = GuestMemOperand(e, i.src1);
     if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-      e.ldr(e.w0, mem);
-      e.rev(e.w0, e.w0);
-      e.fmov(i.dest, e.w0);
+      // Swapped in the vector bank: no GPR and no cross-bank fmov. REV is no
+      // FP operation, so a signaling NaN keeps its bits (neon-arm.md #5).
+      e.ldr(i.dest, mem);
+      const auto idx = i.dest.reg().getIdx();
+      e.rev32(VReg(idx).b8, VReg(idx).b8);
     } else {
       e.ldr(i.dest, mem);
     }
@@ -740,9 +742,10 @@ struct LOAD_F64 : Sequence<LOAD_F64, I<OPCODE_LOAD, F64Op, I64Op>> {
   static void Emit(A64Emitter& e, const EmitArgType& i) {
     auto mem = GuestMemOperand(e, i.src1);
     if (i.instr->flags & LoadStoreFlags::LOAD_STORE_BYTE_SWAP) {
-      e.ldr(e.x0, mem);
-      e.rev(e.x0, e.x0);
-      e.fmov(i.dest, e.x0);
+      // Swapped in the vector bank (neon-arm.md #5).
+      e.ldr(i.dest, mem);
+      const auto idx = i.dest.reg().getIdx();
+      e.rev64(VReg(idx).b8, VReg(idx).b8);
     } else {
       e.ldr(i.dest, mem);
     }
@@ -959,11 +962,12 @@ struct STORE_F32 : Sequence<STORE_F32, I<OPCODE_STORE, VoidOp, I64Op, F32Op>> {
         uint32_t val =
             xe::byte_swap(static_cast<uint32_t>(i.src2.value->constant.i32));
         e.mov(e.w17, static_cast<uint64_t>(val));
+        e.str(e.w17, mem);
       } else {
-        e.fmov(e.w17, i.src2);
-        e.rev(e.w17, e.w17);
+        // Swapped in the vector bank (neon-arm.md #5).
+        e.rev32(VReg(0).b8, VReg(i.src2.reg().getIdx()).b8);
+        e.str(e.s0, mem);
       }
-      e.str(e.w17, mem);
     } else {
       if (i.src2.is_constant) {
         e.mov(e.w17, static_cast<uint64_t>(i.src2.value->constant.i32));
@@ -988,11 +992,12 @@ struct STORE_F64 : Sequence<STORE_F64, I<OPCODE_STORE, VoidOp, I64Op, F64Op>> {
         uint64_t val =
             xe::byte_swap(static_cast<uint64_t>(i.src2.value->constant.i64));
         e.mov(e.x17, val);
+        e.str(e.x17, mem);
       } else {
-        e.fmov(e.x17, i.src2);
-        e.rev(e.x17, e.x17);
+        // Swapped in the vector bank (neon-arm.md #5).
+        e.rev64(VReg(0).b8, VReg(i.src2.reg().getIdx()).b8);
+        e.str(e.d0, mem);
       }
-      e.str(e.x17, mem);
     } else {
       if (i.src2.is_constant) {
         e.mov(e.x17, static_cast<uint64_t>(i.src2.value->constant.i64));
