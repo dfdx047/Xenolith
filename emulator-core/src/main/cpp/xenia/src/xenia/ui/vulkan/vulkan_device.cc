@@ -36,6 +36,18 @@ DEFINE_string(
     "string (e.g. 'r43p0' or 'r49p0') when applying the Mali errata table.",
     "Vulkan");
 
+DEFINE_bool(
+    vulkan_mali_r44_compatibility, true,
+    "On Arm Mali r44 drivers (Mali-G615 r44p1 on Dimensity 7300/8200/8300), "
+    "turn off the render target shortcuts - direct host resolves "
+    "(vulkan_direct_host_resolve and its variants) and in-pass ownership "
+    "transfers (vulkan_in_pass_transfers) - which take the plain EDRAM dump "
+    "and pass-breaking transfer paths instead. DEGROUCHO/xendroid-mali "
+    "(a546fcc) found the guest image black on r44 with its equivalents on; "
+    "extended dynamic state is already off there. Takes effect at startup; "
+    "vulkan_mali_driver_override=r44p1 tests it on another driver.",
+    "Vulkan");
+
 DEFINE_int32(
     vulkan_clamp_storage_buffer_range, 0,
     "If > 0, clamp the reported maxStorageBufferRange to this many bytes. "
@@ -1449,6 +1461,17 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
       XELOGI(
           "* Mali errata (r{}p{} < r47p0): capping guest SPIR-V to 1.3 and "
           "rewriting scalar OpSelect",
+          mali_major_r, mali_minor_p);
+    }
+    // Idea from DEGROUCHO/xendroid-mali a546fcc (mali_auto_compatibility_
+    // rendering), adapted to our own shortcuts; see
+    // vulkan_mali_r44_compatibility.
+    if (with_gpu_emulation && mali_major_r == 44 &&
+        cvars::vulkan_mali_r44_compatibility) {
+      device->properties_.maliBlockRenderTargetShortcuts = true;
+      XELOGI(
+          "* Mali errata (r{}p{}): turning off direct host resolves and "
+          "in-pass render target transfers (vulkan_mali_r44_compatibility)",
           mali_major_r, mali_minor_p);
     }
   }

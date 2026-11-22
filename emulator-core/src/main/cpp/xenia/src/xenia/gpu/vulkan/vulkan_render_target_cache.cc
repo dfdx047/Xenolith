@@ -1007,6 +1007,13 @@ bool VulkanRenderTargetCache::Initialize(uint32_t shared_memory_binding_count) {
     XELOGI("VulkanRenderTargetCache: normalizing mixed DONT_CARE/LOAD "
            "attachments for Mali < r38p1");
   }
+  // Set by the device on Arm r44 drivers (vulkan_mali_r44_compatibility).
+  mali_block_render_target_shortcuts_ =
+      device_properties.maliBlockRenderTargetShortcuts;
+  if (mali_block_render_target_shortcuts_) {
+    XELOGI("VulkanRenderTargetCache: Mali r44 compatibility - direct host "
+           "resolves and in-pass transfers off");
+  }
 
   // Load persistent global pipeline cache (shaders/local/render_targets.vk.bin).
   rt_pipeline_cache_ = VK_NULL_HANDLE;
@@ -4481,7 +4488,10 @@ bool VulkanRenderTargetCache::Resolve(
           }
         }
       }
+      // Off on Arm r44 (DEGROUCHO/xendroid-mali a546fcc, adapted): with it
+      // the _to_texture, _2x2 and other variants inside are off too.
       if (!copied && cvars::vulkan_direct_host_resolve &&
+          !mali_block_render_target_shortcuts_ &&
           copy_shader != draw_util::ResolveCopyShaderIndex::kUnknown) {
         copied = TryDirectHostResolveCopy(
             resolve_info, copy_shader_constants, copy_shader, dump_base,
@@ -5179,7 +5189,9 @@ bool VulkanRenderTargetCache::Update(
         }
       }
       if (any_transfers) {
-        if (cvars::vulkan_in_pass_transfers) {
+        // Off on Arm r44 (DEGROUCHO/xendroid-mali a546fcc, adapted).
+        if (cvars::vulkan_in_pass_transfers &&
+            !mali_block_render_target_shortcuts_) {
           // Try to queue each render target's transfers for in-pass execution;
           // transfers that can't be merged into the active pass fall back to
           // the immediate (pass-breaking) path.

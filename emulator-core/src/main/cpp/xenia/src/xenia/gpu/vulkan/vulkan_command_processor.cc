@@ -127,6 +127,16 @@ DEFINE_bool(
     "(workgroup Y = draw index).",
     "Vulkan");
 
+// From DEGROUCHO/xendroid-mali 46ea903 (there on by default).
+DEFINE_bool(
+    vulkan_guest_output_probe, false,
+    "Diagnostics: read the guest output back once at guest frames 600 and "
+    "3000 and log its average color and the share of non-black pixels "
+    "([GUEST-OUTPUT-PROBE]), to tell from a user log whether a black screen "
+    "is drawn black by the game's rendering or lost later while presenting "
+    "it. Two small blocking readbacks per session.",
+    "Vulkan");
+
 DEFINE_bool(
     vulkan_tight_render_area, true,
     "Shrink each Vulkan render pass renderArea to the bounding box of its "
@@ -4514,7 +4524,7 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr,
 
   auto aspect = graphics_system_->GetScaledAspectRatio();
 
-  presenter->RefreshGuestOutput(
+  const bool guest_output_refreshed = presenter->RefreshGuestOutput(
       frontbuffer_width_scaled, frontbuffer_height_scaled, aspect.first,
       aspect.second,
       [this, frontbuffer_width_scaled, frontbuffer_height_scaled,
@@ -5073,6 +5083,44 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr,
   // End the frame even if did not present for any reason (the image refresher
   // was not called), to prevent leaking per-frame resources.
   EndSubmission(true);
+
+  // vulkan_guest_output_probe, from DEGROUCHO/xendroid-mali 46ea903: whether
+  // the guest output itself is black (game rendering) or the picture is lost
+  // later (presentation). After the frame's submission, so the capture's own
+  // submission doesn't interleave with ours.
+  if (guest_output_refreshed) {
+    ++guest_output_probe_frames_;
+    if (cvars::vulkan_guest_output_probe &&
+        (guest_output_probe_frames_ == 600 ||
+         guest_output_probe_frames_ == 3000)) {
+      ui::RawImage image;
+      if (presenter->CaptureGuestOutput(image) && image.width &&
+          image.height && !image.data.empty()) {
+        uint64_t sum[3] = {}, lit = 0, count = 0;
+        // Every 4th pixel of every 4th row is plenty for a mean. R8 G8 B8 X8.
+        for (uint32_t y = 0; y < image.height; y += 4) {
+          const uint8_t* row = image.data.data() + image.stride * y;
+          for (uint32_t x = 0; x < image.width; x += 4) {
+            const uint8_t* px = row + size_t(x) * 4;
+            sum[0] += px[0];
+            sum[1] += px[1];
+            sum[2] += px[2];
+            lit += (px[0] | px[1] | px[2]) > 8 ? 1 : 0;
+            ++count;
+          }
+        }
+        XELOGI(
+            "[GUEST-OUTPUT-PROBE] frame={} size={}x{} avg_rgb={},{},{} "
+            "non_black={:.1f}%",
+            guest_output_probe_frames_, image.width, image.height,
+            sum[0] / count, sum[1] / count, sum[2] / count,
+            double(lit) * 100.0 / double(count));
+      } else {
+        XELOGW("[GUEST-OUTPUT-PROBE] frame={} readback failed",
+               guest_output_probe_frames_);
+      }
+    }
+  }
 }
 
 void VulkanCommandProcessor::OnPrimaryBufferEnd() {

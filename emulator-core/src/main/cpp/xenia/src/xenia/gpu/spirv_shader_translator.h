@@ -45,7 +45,10 @@ class SpirvShaderTranslator : public ShaderTranslator {
     // version number! Backends add it to their dated
     // PipelineDescription::kVersion, so bumping either one is enough. Only
     // ever raise it, a reverted layout change needs another bump.
-    static constexpr uint32_t kVersion = 19;
+    // 20: ports from TheCafeGuy/XDroid360 6e75cb2e2 (loop skip before the
+    // push, setp_clr predicate, 2D register gradients, unnormalized stacked
+    // layer clamp).
+    static constexpr uint32_t kVersion = 20;
 
     enum class DepthStencilMode : uint32_t {
       kNoModifiers,

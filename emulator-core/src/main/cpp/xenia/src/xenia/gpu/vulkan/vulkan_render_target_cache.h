@@ -1328,6 +1328,10 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
   bool msaa_4x_as_2x2_ = false;
   bool msaa_single_sample_storage_ = false;
   bool mali_normalize_mixed_load_ops_ = false;
+  // Arm r44 (vulkan_mali_r44_compatibility): direct host resolves and in-pass
+  // transfers stay off whatever their cvars say (DEGROUCHO/xendroid-mali
+  // a546fcc, adapted).
+  bool mali_block_render_target_shortcuts_ = false;
   bool rasterization_order_color_access_ = false;
 
   VkPipelineCache UseRtPipelineCache();

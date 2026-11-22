@@ -1734,6 +1734,9 @@ class VulkanCommandProcessor final : public CommandProcessor {
   bool memexport_batch_supported_ = false;
   uint64_t memexport_batched_draws_ = 0;
   uint64_t memexport_batch_dispatches_ = 0;
+  // Successful guest output refreshes, for vulkan_guest_output_probe
+  // (DEGROUCHO/xendroid-mali 46ea903).
+  uint32_t guest_output_probe_frames_ = 0;
   void PushMemexportBeforeBarrier();
   void PushMemexportAfterBarrier();
   void AddToMemExportBatch(VkPipeline pipeline, VkPipelineLayout layout,

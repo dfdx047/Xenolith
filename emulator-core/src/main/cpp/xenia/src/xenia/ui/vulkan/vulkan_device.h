@@ -339,6 +339,11 @@ class VulkanDevice {
     int32_t maliDriverMinorP = 0;
     bool maliCapSpirv13 = false;
     bool maliRewriteScalarSelect = false;
+    // Arm r44 drivers (Mali-G615 r44p1): the render target shortcuts
+    // (vulkan_direct_host_resolve*, vulkan_in_pass_transfers) are turned off,
+    // as DEGROUCHO/xendroid-mali a546fcc found the guest image black with its
+    // own equivalents on (vulkan_mali_r44_compatibility).
+    bool maliBlockRenderTargetShortcuts = false;
   };
 
   // Properties of the core API and enabled extensions, and enabled features.
