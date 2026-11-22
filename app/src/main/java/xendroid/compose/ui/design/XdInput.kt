@@ -52,7 +52,6 @@ object InputModeStore {
     fun read(prefs: SharedPreferences): InputModePref = InputModePref.parse(prefs.getString(KEY, null))
     fun read(context: Context): InputModePref = read(prefs(context))
     fun write(context: Context, pref: InputModePref) = prefs(context).edit { putString(KEY, pref.name) }
-    fun isKey(key: String?) = key == KEY
 }
 
 val LocalInputMode = compositionLocalOf { InputMode.TOUCH }

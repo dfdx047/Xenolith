@@ -17,24 +17,19 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,12 +38,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -566,23 +559,6 @@ fun XdSlider(
     }
 }
 
-/** A horizontally scrolling row of chips (the library filters). */
-@Composable
-fun XdChipRow(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp), content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier.horizontalScroll(rememberScrollState()).padding(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
-}
-
-/** A thin vertical separator between chip groups. */
-@Composable
-fun XdChipSeparator() {
-    Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(20.dp).background(Xd.colors.line2))
-}
-
 /** A text link in the accent ("Ver detalhes", "Limpar filtros"). */
 @Composable
 fun XdLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, style: TextStyle = XdText.labelSm) {
@@ -593,11 +569,6 @@ fun XdLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, sty
         modifier = modifier.focusRing(shape).clip(shape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 2.dp),
     )
 }
-
-/** Content colour for a block, as Material's [LocalContentColor]. */
-@Composable
-fun WithContentColor(color: Color, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalContentColor provides color, content = content)
 
 /** Minimum height of a list row: larger touch targets in controller mode. */
 @Composable

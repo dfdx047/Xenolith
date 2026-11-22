@@ -27,7 +27,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import xendroid.compose.AppContainer
-import xendroid.compose.data.GameFormat
 import xendroid.compose.gamepad.GamepadController
 import xendroid.compose.gamepad.GamepadEditorScreen
 import xendroid.compose.settings.GameSettingsViewModel
@@ -60,7 +59,6 @@ object Routes {
     const val KEYMAP = "keymap"
     const val ABOUT = "about"
     const val PROFILES = "profiles"
-    const val USERDATA = "userdata"   // action, not a destination (see GameLibraryScreen)
     const val GAMEPAD_EDITOR = "gamepad_editor"
     // "$PER_GAME_SETTINGS/{titleId}?name={name}&format={format}&uri={uri}"
     const val PER_GAME_SETTINGS = "per_game_settings"

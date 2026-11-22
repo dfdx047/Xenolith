@@ -60,5 +60,4 @@ class KeymapViewModel(private val store: KeymapStore) : ViewModel() {
 
     fun onResetDefaults() = viewModelScope.launch { store.resetToDefaults() }
 
-    fun onVibrateChanged(enabled: Boolean) = viewModelScope.launch { store.setVibrate(enabled) }
 }

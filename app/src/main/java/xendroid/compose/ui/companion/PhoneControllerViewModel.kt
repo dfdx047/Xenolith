@@ -90,8 +90,6 @@ class PhoneControllerViewModel(app: Application) : AndroidViewModel(app) {
         vibrate(0)
     }
 
-    fun cycleIntensity() = setIntensity(intensity.value.next())
-
     fun setIntensity(next: RumbleIntensity) {
         intensity.value = next
         intensityNow = next

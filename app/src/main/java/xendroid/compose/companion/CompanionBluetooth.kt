@@ -41,9 +41,6 @@ object CompanionBluetooth {
     private fun adapter(context: Context): BluetoothAdapter? =
         runCatching { context.getSystemService(BluetoothManager::class.java)?.adapter }.getOrNull()
 
-    fun isAvailable(context: Context): Boolean =
-        hasConnectPermission(context) && adapter(context)?.isEnabled == true
-
     @SuppressLint("MissingPermission")
     fun pairedDevices(context: Context): List<PairedDevice> {
         if (!hasConnectPermission(context)) return emptyList()

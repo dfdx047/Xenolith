@@ -90,10 +90,6 @@ class KeymapStore(private val appContext: Context) {
         store.updateData { dto -> dto.copy(initialized = true, bindings = defaults) }
     }
 
-    suspend fun setVibrate(enabled: Boolean) {
-        store.updateData { dto -> dto.copy(initialized = true, vibrate = enabled) }
-    }
-
     private fun readBindings(stored: Map<Int, Int>): Map<Int, Int> {
         val out = HashMap<Int, Int>(GameButtons.ALL.size)
         for (b in GameButtons.ALL) out[b.index] = stored[b.index] ?: b.defaultAndroidKey

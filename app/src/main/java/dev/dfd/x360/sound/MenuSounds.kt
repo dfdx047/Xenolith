@@ -227,9 +227,3 @@ private class MusicTrack(private val assets: AssetManager, intro: String?, priva
         }
     }
 }
-
-/** [action] with [sfx] played first, for click handlers. */
-fun withSfx(sfx: Sfx = Sfx.CONFIRM, action: () -> Unit): () -> Unit = {
-    MenuSounds.play(sfx)
-    action()
-}

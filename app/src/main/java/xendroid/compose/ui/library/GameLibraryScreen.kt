@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,8 +52,6 @@ import xendroid.compose.ui.design.XdNote
 import xendroid.compose.ui.design.XdSheet
 import xendroid.compose.ui.design.XdSingleScreen
 import xendroid.compose.ui.design.XdText
-import xendroid.compose.ui.settings.GameSettingsEditing
-import xendroid.compose.ui.settings.XdQuickSettings
 import xendroid.compose.ui.userdata.openUserData
 import xendroid.compose.ui.design.LocalXdToast
 
@@ -363,15 +360,6 @@ fun GameLibraryScreen(
         onUpdates = { menuOpen = false; onOpenUpdates() },
     )
     GameActionDialogs(actions)
-}
-
-@Composable
-private fun PanelQuickSettings(vm: GameSettingsViewModel, pinned: List<String>) {
-    val overrides by vm.overrides.collectAsStateWithLifecycle()
-    val ready by vm.ready.collectAsStateWithLifecycle()
-    if (!ready) return
-    XdQuickSettings(GameSettingsEditing(vm, overrides), pinned.filter { it != "Vulkan|vulkan_lib_path" })
-    DisposableEffect(vm) { onDispose { vm.flush() } }
 }
 
 /** The library's own actions (folders, missing games, rescan, assistant, user data, updates). */

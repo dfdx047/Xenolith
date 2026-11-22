@@ -47,7 +47,6 @@ class GyroCamera(context: Context, private val emit: (Int, Boolean, Int) -> Unit
     val available: Boolean get() = sensor != null
     private var enabled = false
     private val calibration = GyroCalibration()
-    val calibrated: Boolean get() = calibration.ready
     fun calibrate() { calibration.reset() }
     var sensitivity = 0.35f
     fun start(): Boolean {

@@ -1,9 +1,5 @@
 package xendroid.compose.ui.ingame
 
-import androidx.compose.ui.res.pluralStringResource
-import xendroid.compose.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.runtime.Composable
 
 /**
  * What the game is doing before its first frame (U09): the screen is otherwise black
@@ -32,11 +28,3 @@ fun bootProgress(stage: BootStatus.Stage): Float = when (stage) {
 
 /** 15e: past this, the loading screen says the start is still going (and why it can be slow). */
 const val BOOT_STILL_WORKING_SECONDS = 15L
-
-@Composable
-internal fun bootStatusText(status: BootStatus): String = when (status.stage) {
-    BootStatus.Stage.EMULATOR -> stringResource(R.string.boot_emulator)
-    BootStatus.Stage.GAME -> stringResource(R.string.boot_game, status.seconds)
-    BootStatus.Stage.GRAPHICS -> pluralStringResource(R.plurals.boot_graphics, status.pipelines.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), status.pipelines, status.seconds)
-    BootStatus.Stage.FIRST_FRAME -> stringResource(R.string.boot_first_frame, status.seconds)
-}

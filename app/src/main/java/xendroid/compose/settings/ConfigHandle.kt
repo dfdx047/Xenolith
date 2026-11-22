@@ -32,9 +32,6 @@ class ConfigHandle private constructor(
     fun getInt(section: String, name: String, def: Int): Int =
         ConfigValueShape.parseInt(getString(section, name), def)
 
-    fun getDouble(section: String, name: String, def: Double): Double =
-        getString(section, name)?.toDoubleOrNull() ?: def
-
     // ---- Type-preserving puts (emit the canonical shape the native re-infers) ----
 
     fun putBool(section: String, name: String, v: Boolean) =

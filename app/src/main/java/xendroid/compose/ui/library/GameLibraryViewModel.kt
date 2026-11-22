@@ -61,8 +61,6 @@ const val EXTRA_GAME_ART = "game_art"
  *  doesn't outrun its reveal animation and leave it visually stuck. */
 private const val MIN_REFRESH_INDICATOR_MS = 500L
 
-/** Which long-press action triggered title-id resolution (both need the id, then branch). */
-enum class GameAction { PER_GAME_SETTINGS, GAME_PATCHES, MANAGE_CONTENT, SAVES, DIAGNOSTICS }
 enum class LibrarySort(val label: String) {
     NAME_ASC("Name A–Z"), NAME_DESC("Name Z–A"), FORMAT("Format"), RECENT("Recently played"),
 }
@@ -71,15 +69,6 @@ enum class LibrarySort(val label: String) {
 fun sortByRecent(games: List<Game>, activity: Map<String, xendroid.compose.sessions.TitleActivity>): List<Game> =
     games.sortedWith(compareByDescending<Game> { game -> game.titleId?.uppercase()?.let { activity[it]?.lastPlayedAt } ?: Long.MIN_VALUE }
         .thenBy { it.name.lowercase() })
-
-/** Async resolution of a game's title id (needed before the per-game settings editor or the
- *  patches screen can open). Driven by the long-press dialog; all formats resolve boot-free. */
-sealed interface TitleIdState {
-    data object Idle : TitleIdState
-    data class Loading(val game: Game, val action: GameAction) : TitleIdState
-    data class Resolved(val game: Game, val titleId: String, val action: GameAction) : TitleIdState
-    data class Error(val game: Game, val message: String) : TitleIdState
-}
 
 class GameLibraryViewModel(
     private val repo: GameLibraryRepository,
@@ -129,9 +118,6 @@ class GameLibraryViewModel(
 
     private val _state = MutableStateFlow<LibraryUiState>(LibraryUiState.Loading)
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
-
-    private val _titleId = MutableStateFlow<TitleIdState>(TitleIdState.Idle)
-    val titleIdState: StateFlow<TitleIdState> = _titleId.asStateFlow()
 
     /** True while a scan is running. Drives the swipe-down (pull-to-refresh) indicator
      *  WITHOUT flashing the full-screen spinner over an already-loaded list. */
@@ -265,7 +251,6 @@ class GameLibraryViewModel(
         }
     }
 
-    fun clearDetails() { _details.value = null }
 
     /** The core's cache root, honoring Storage|cache_root as the core does at boot. */
     private fun shaderCacheRoot(): java.io.File {
@@ -575,29 +560,6 @@ class GameLibraryViewModel(
             refresh()
         }
     }
-
-    fun requestPerGameSettings(game: Game) = request(game, GameAction.PER_GAME_SETTINGS)
-    fun requestGamePatches(game: Game) = request(game, GameAction.GAME_PATCHES)
-    fun requestContentManager(game: Game) = request(game, GameAction.MANAGE_CONTENT)
-    fun requestSaves(game: Game) = request(game, GameAction.SAVES)
-    fun requestDiagnostics(game: Game) = request(game, GameAction.DIAGNOSTICS)
-
-    /** Resolve a game's title id off-main, then the long-press dialog opens the matching screen. */
-    private fun request(game: Game, action: GameAction) {
-        _titleId.value = TitleIdState.Loading(game, action)
-        viewModelScope.launch(Dispatchers.IO) {
-            _titleId.value = runCatching {
-                EmulatorRuntime.ensureLoaded()
-                val tid = repo.readTitleId(appContext, game)
-                // 00000000 is the unknown/placeholder title id (no real game carries it).
-                if (tid.isNullOrBlank() || tid == "00000000")
-                    TitleIdState.Error(game, appContext.getString(xendroid.compose.R.string.lib_title_id_unreadable))
-                else TitleIdState.Resolved(game, tid, action)
-            }.getOrElse { TitleIdState.Error(game, it.message ?: appContext.getString(xendroid.compose.R.string.lib_title_id_unreadable)) }
-        }
-    }
-
-    fun clearTitleIdRequest() { _titleId.value = TitleIdState.Idle }
 
     /** Build the launch Intent that the host Activity resolves. Caller startActivity()s it. */
     /** Packages [game]'s disc carries that are not installed yet, i.e. the payload a

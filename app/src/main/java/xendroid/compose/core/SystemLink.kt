@@ -59,11 +59,6 @@ object SystemLink {
         return mac
     }
 
-    /** A new Ethernet address, for a device whose data was copied from another one. */
-    fun resetMacAddress(context: Context) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_MAC).apply()
-    }
-
     /** The network to play on: a VPN with IPv4 when asked for and up, else the Wi-Fi (or the active one). */
     private fun activeLink(context: Context, overVpn: Boolean): LinkProperties? {
         val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java) ?: return null

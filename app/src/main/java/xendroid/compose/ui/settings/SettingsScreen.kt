@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -24,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -53,7 +51,6 @@ import xendroid.compose.ui.design.XdCard
 import xendroid.compose.ui.design.XdEmpty
 import xendroid.compose.ui.design.XdIcons
 import xendroid.compose.ui.design.XdKv
-import xendroid.compose.ui.design.XdLink
 import xendroid.compose.ui.design.XdListRow
 import xendroid.compose.ui.design.XdNote
 import xendroid.compose.ui.design.XdSearchField
@@ -148,9 +145,6 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
     var overridingOf by remember { mutableStateOf<Setting?>(null) }
     var tomlOpen by remember { mutableStateOf(false) }
 
-    val groupGeneral = stringResource(R.string.xd_set_group_general)
-    val groupEmulation = stringResource(R.string.xd_set_group_emulation)
-    val groupApp = stringResource(R.string.xd_set_group_app)
     val jump: (xendroid.compose.settings.SettingGroup) -> Unit = { section = "set:${it.name}" }
     val panelFor: @Composable (xendroid.compose.settings.SettingGroup?) -> Unit = { group ->
         XdSettingsPanel(editing, panel, pinned, onPinned, group = group, onToml = { tomlOpen = true },
@@ -249,7 +243,6 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
             }
         })
     }
-    @Suppress("UNUSED_VARIABLE") val unusedGroups = listOf(groupGeneral, groupEmulation, groupApp, groupGo)
     // dfd.x360: the basics first, one under the other; the rest under Advanced.
     val order = listOf("x360:graphics", "x360:look", "x360:system", "go:controls", "go:drivers", Ids.DATA,
         "go:setup", "x360:all", Ids.UI, Ids.UPDATES, Ids.DIAGNOSTICS, Ids.COMMUNITY, Ids.ABOUT)

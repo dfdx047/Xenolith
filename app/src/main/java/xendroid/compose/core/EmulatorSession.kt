@@ -162,9 +162,6 @@ class EmulatorSession {
     /** Last presented guest-frame interval in ms (0 before first present / after pause). */
     fun lastFrameTimeMs(): Double = if (booted) core.last_frame_time_ms() else 0.0
 
-    /** Instant fps, NOT the average. */
-    fun instantFps(): Double = if (booted) core.instant_fps() else 0.0
-
     fun averageFps(): Double = if (booted) core.average_fps() else 0.0
     fun hostPresentSubmissionCount(): Long =
         if (booted) core.host_present_submission_count() else 0L
@@ -221,11 +218,6 @@ class EmulatorSession {
     }
     fun audioVolume(): Int = if (booted) core.audio_volume() else 100
     fun setAudioVolume(percent: Int) { if (booted) core.set_audio_volume(percent.coerceIn(0, 100)) }
-
-/** Effective show_debug_overlay (global + per-game override). The override lands on the
- * detached boot thread, so callers must POLL this after boot. */
-fun showDebugOverlayEnabled(): Boolean =
-    if (booted) core.show_debug_overlay_enabled() else false
 
 fun showTouchOverlayEnabled(): Boolean =
     if (booted) core.show_touch_overlay_enabled() else true
