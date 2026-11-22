@@ -1110,7 +1110,7 @@ struct PERMUTE_V128
   static void EmitByInt8(A64Emitter& e, const EmitArgType& i) {
     int d = i.dest.reg().getIdx();
     // rev32 of the tables replaces XORing the control with 3.
-    int zip_form = 0;
+    int zip_form = 0;  // 1: vmrghb, 2: vmrglb
     if (i.src1.is_constant) {
       vec128_t ctrl = i.src1.constant();
       for (int k = 0; k < 16; k++) {
@@ -1121,9 +1121,22 @@ struct PERMUTE_V128
       static const vec128_t kMrglbCtrl =
           vec128b(8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31);
       zip_form = (ctrl == kMrghbCtrl) ? 1 : (ctrl == kMrglbCtrl) ? 2 : 0;
-      if (!zip_form) {
-        LoadV128Const(e, 2, ctrl);
+      if (zip_form) {
+        // vmrghb/vmrglb: zip the bytes the other way round and swap the words
+        // of each doubleword, as EmitByInt16 does for halfwords. Two
+        // instructions instead of rev32 x3 + zip (verified on the backend's
+        // byte layout, build/lab/pesquisa/bench/permute_check.py).
+        const int a = SrcVReg(e, i.src2, 0);
+        const int b = SrcVReg(e, i.src3, 1);
+        if (zip_form == 1) {
+          e.zip1(VReg(d).b16, VReg(b).b16, VReg(a).b16);
+        } else {
+          e.zip2(VReg(d).b16, VReg(b).b16, VReg(a).b16);
+        }
+        e.rev64(VReg(d).s4, VReg(d).s4);
+        return;
       }
+      LoadV128Const(e, 2, ctrl);
     } else {
       e.movi(VReg(2).b16, 0x1F);
       e.and_(VReg(2).b16, VReg(i.src1.reg().getIdx()).b16, VReg(2).b16);
@@ -1143,15 +1156,6 @@ struct PERMUTE_V128
     };
     load_table(i.src2, 0);
     load_table(i.src3, 1);
-    if (zip_form) {
-      if (zip_form == 1) {
-        e.zip1(VReg(d).b16, VReg(0).b16, VReg(1).b16);
-      } else {
-        e.zip2(VReg(d).b16, VReg(0).b16, VReg(1).b16);
-      }
-      e.rev32(VReg(d).b16, VReg(d).b16);
-      return;
-    }
     // TBL with 2-register table {v0, v1}.
     e.tbl(VReg(d).b16, VReg(0).b16, 2, VReg(2).b16);
   }
