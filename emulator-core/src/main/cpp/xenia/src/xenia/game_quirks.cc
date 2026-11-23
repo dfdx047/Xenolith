@@ -47,6 +47,12 @@ bool IsTurnipAdreno750OrNewer() {
   return !cvars::vulkan_lib_path.empty() && AdrenoModel() >= 750;
 }
 
+// The Qualcomm proprietary Vulkan driver (an Adreno with no custom driver
+// loaded).
+bool IsQualcommProprietaryDriver() {
+  return cvars::vulkan_lib_path.empty() && AdrenoModel() > 0;
+}
+
 // Adreno 6xx and older (Snapdragon 865 and below): GPU-bound in the heavy
 // titles at a fraction of the newer parts' fill rate.
 bool IsAdrenoBelow700() {
@@ -582,6 +588,14 @@ static const Quirk kQuirks[] = {
     // catalog r5 runs both with fake).
     {0x545407E7, "occlusion_query", "fake", "occlusion query results"},
     {0x5454087C, "occlusion_query", "fake", "occlusion query results"},
+    // Split/Second: on the Qualcomm driver, the host-mapped path that driver
+    // now takes by default leaves it stuck loading, losing the device or with
+    // exploded geometry; correct only with zero-copy (Odin 3, Adreno 830,
+    // 2026-11-23). The same path is corrupted on Turnip too - a separate bug,
+    // not investigated yet.
+    {0x425607E7, "shared_memory_zero_copy_qualcomm", true,
+     "the host-mapped shared memory path breaks it",
+     IsQualcommProprietaryDriver},
 };
 
 // Same path/priority as a per-game config file.
