@@ -273,6 +273,18 @@ void test_cache_partitions_and_utility_drive_remount(
   expect(vfs.ResolvePath("cache:\\shader_table.bin") == nullptr,
          "formatting Cache0 emptied title cache: folder");
 
+  // XMountUtilityDrive then opens the partition as its volume root and checks
+  // the cluster size it formatted (a mismatch makes it format again).
+  File* volume = nullptr;
+  action = FileAction::kDoesNotExist;
+  expect(vfs.OpenFile(nullptr, "\\Device\\Harddisk0\\Cache0\\",
+                      FileDisposition::kOpen, FileAccess::kFileReadData, true,
+                      false, &volume, &action) == X_STATUS_SUCCESS &&
+             volume->entry() == cache0_part &&
+             volume->entry()->sectors_per_allocation_unit() == 8,
+         "open the formatted Cache0 as a directory, reporting its cluster size");
+  volume->Destroy();
+
   // Reload header into a fresh NullDevice (simulating RelaunchTitle / next
   // boot) and verify both Partition0 table and Cache0 cluster size persist.
   auto next_raw =
