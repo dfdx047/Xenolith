@@ -791,6 +791,14 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             withContext(Dispatchers.IO) {
                 persistFullscreenStretchConfig(fullscreenStretchEnabled.value)
             }
+            // The core reads game patches only from disk: the catalog files that switch a
+            // patch on by default are copied there (a copy the user changed is kept).
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    xendroid.compose.patches.PatchStore(xendroid.compose.patches.AssetPatchAssets(applicationContext),
+                        xendroid.compose.patches.PatchPaths.patchesDir()).prepareForLaunch()
+                }.onFailure { Log.w(TAG, "Preparing game patches failed", it) }
+            }
 
             if (bootCancelled) return@launch
             installSurfaceView()
