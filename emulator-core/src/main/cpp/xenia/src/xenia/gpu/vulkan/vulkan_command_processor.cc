@@ -26,6 +26,9 @@
 #if defined(__ANDROID__)
 #include <sys/system_properties.h>
 #endif
+#if defined(__ANDROID__) || defined(__linux__)
+#include <unistd.h>
+#endif
 
 #include "xenia/base/assert.h"
 #include "xenia/base/bit_range.h"
@@ -362,6 +365,37 @@ DEFINE_int32(
     "a frame: at the start line of its first race, 11.8-12.1 -> 19.6-19.7 fps "
     "with 100 (50: 18.4-19.2, 200: 15.3, POCO F7, Adreno 825). Read per draw "
     "(debug.xendroid.drained_submit_draws on Android).",
+    "GPU");
+
+DEFINE_int32(
+    vulkan_submission_gpu_budget_ms, -1,
+    "End and submit the current command buffer before its estimated GPU time "
+    "passes this many milliseconds, also while pipelines are being created "
+    "(the CPU then waits for them). The estimate counts the draws, resolves, "
+    "texture loads and uploads recorded so far, at the cost per unit the GPU "
+    "timestamps of the completed submissions measured (2 ms a draw until the "
+    "first one is measured). The Qualcomm kernel driver (kgsl) faults a "
+    "command buffer that runs about 2 s with \"gpu timeout\" and the device "
+    "is lost: Minecraft: Story Mode - Season Two after Continue on an Adreno "
+    "610 with the Qualcomm driver (0.65 ms a draw, 600-900 draws a "
+    "submission). -1: 400 on Qualcomm's own Vulkan driver, off elsewhere. "
+    "0: off.",
+    "GPU");
+
+DEFINE_int32(
+    vulkan_submission_max_commands, -1,
+    "End and submit the current command buffer once it has this many draws, "
+    "resolves, texture loads and dispatches, also while pipelines are being "
+    "created (the CPU then waits for them). The Qualcomm kernel driver (kgsl) "
+    "allocates a physically contiguous buffer for every command buffer it "
+    "puts in the ring, larger the more commands it has; with the memory "
+    "fragmented the allocation fails (\"Unable to submit command to the "
+    "ringbuffer -12\"), the command buffer is retried until it fits and the "
+    "game can freeze for good (Minecraft: Story Mode - Season Two after "
+    "Continue on a 4 GB Adreno 610 with the Qualcomm driver: 2 of 5 runs "
+    "froze with the default submissions, 0 of 5 with 50 draws each). -1: on "
+    "Qualcomm's own Vulkan driver 50 with up to 4.5 GB of RAM, 200 with up to "
+    "6.5 GB, off with more; off on other drivers. 0: off.",
     "GPU");
 
 DEFINE_int32(
@@ -2379,8 +2413,55 @@ bool VulkanCommandProcessor::SetupContext() {
   zpd_host_query_pool_ = std::make_unique<VulkanZPDQueryPool>();
   EnsureZPDQueryResources();
 
-  // Per-submission GPU timestamps for the frame time breakdown diagnostics.
-  if (cvars::log_gpu_frame_time_breakdown &&
+  // vulkan_submission_gpu_budget_ms, which needs the per-submission
+  // timestamps below.
+  {
+    int32_t budget_ms = cvars::vulkan_submission_gpu_budget_ms;
+    if (budget_ms < 0) {
+      budget_ms = device_properties.driverID ==
+                          VK_DRIVER_ID_QUALCOMM_PROPRIETARY
+                      ? 400
+                      : 0;
+    }
+    submission_gpu_budget_ns_ = uint64_t(budget_ms) * 1000000;
+    // Until a submission is measured: 2 ms a draw.
+    submission_gpu_ns_per_unit_ = 2.0e6;
+    submission_gpu_budget_cuts_ = 0;
+    if (submission_gpu_budget_ns_) {
+      XELOGI("Vulkan: submissions ended at an estimated {} ms of GPU time",
+             budget_ms);
+    }
+  }
+  {
+    int32_t max_commands = cvars::vulkan_submission_max_commands;
+    if (max_commands < 0) {
+      max_commands = 0;
+      if (device_properties.driverID == VK_DRIVER_ID_QUALCOMM_PROPRIETARY) {
+        uint64_t ram_mb = 0;
+#if defined(__ANDROID__) || defined(__linux__)
+        const long pages = sysconf(_SC_PHYS_PAGES);
+        const long page_size = sysconf(_SC_PAGESIZE);
+        if (pages > 0 && page_size > 0) {
+          ram_mb = (uint64_t(pages) * uint64_t(page_size)) >> 20;
+        }
+#endif
+        if (ram_mb && ram_mb <= 4608) {
+          max_commands = 50;
+        } else if (ram_mb && ram_mb <= 6656) {
+          max_commands = 200;
+        }
+      }
+    }
+    submission_max_commands_ = uint32_t(max_commands);
+    submission_command_cap_cuts_ = 0;
+    if (submission_max_commands_) {
+      XELOGI("Vulkan: submissions ended at {} commands",
+             submission_max_commands_);
+    }
+  }
+  // Per-submission GPU timestamps for the frame time breakdown diagnostics
+  // and the submission GPU time budget.
+  if ((cvars::log_gpu_frame_time_breakdown || submission_gpu_budget_ns_) &&
       vulkan_device->properties().timestampPeriod > 0.0f) {
     VkQueryPoolCreateInfo timestamp_pool_create_info = {
         VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
@@ -2413,7 +2494,8 @@ bool VulkanCommandProcessor::SetupContext() {
   }
   // Per-resolve GPU timestamps, ring-buffered per submission; only meaningful
   // alongside the per-submission pair above.
-  if (frame_timestamp_mapping_ && cvars::log_gpu_frame_time_breakdown_passes) {
+  if (frame_timestamp_mapping_ && cvars::log_gpu_frame_time_breakdown &&
+      cvars::log_gpu_frame_time_breakdown_passes) {
     VkQueryPoolCreateInfo resolve_ts_pool_info = {
         VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
     resolve_ts_pool_info.queryType = VK_QUERY_TYPE_TIMESTAMP;
@@ -2443,7 +2525,8 @@ bool VulkanCommandProcessor::SetupContext() {
     }
   }
   // Per-render-pass timestamps, bucketed by framebuffer extent.
-  if (frame_timestamp_mapping_ && cvars::log_gpu_frame_time_breakdown_passes) {
+  if (frame_timestamp_mapping_ && cvars::log_gpu_frame_time_breakdown &&
+      cvars::log_gpu_frame_time_breakdown_passes) {
     VkQueryPoolCreateInfo pass_ts_pool_info = {
         VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
     pass_ts_pool_info.queryType = VK_QUERY_TYPE_TIMESTAMP;
@@ -9028,6 +9111,7 @@ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type,
                            ? std::min(submission_draws, drained_draws)
                            : drained_draws;
   }
+  EndSubmissionIfTooLarge();
   if (submission_draws && draws_since_submission_ >= submission_draws &&
       submission_open_ && !scratch_buffer_used_ &&
       CanEndSubmissionImmediately()) {
@@ -9035,6 +9119,116 @@ bool VulkanCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type,
   }
 
   return true;
+}
+
+double VulkanCommandProcessor::SubmissionWorkUnits(const SubmissionWork& work,
+                                                   uint32_t draws) {
+  // A draw is the unit; a resolve and a texture load (with its untiling
+  // dispatch) cost more, and so do their texels and uploaded bytes (Minecraft:
+  // Story Mode - Season Two while loading on an Adreno 610: 50 draws, 36
+  // texture loads of 6.7 M texels, 224 ms; 50 draws alone, 30 ms).
+  return double(draws) + 4.0 * double(work.resolves) +
+         2.0 * double(work.texture_loads) +
+         double(work.texture_load_texels) * (1.0 / 262144.0) +
+         double(work.upload_bytes) * (1.0 / 4194304.0);
+}
+
+void VulkanCommandProcessor::UpdateSubmissionGpuCost(
+    const SubmissionWork& work, uint64_t exec_ns) {
+  const double units = SubmissionWorkUnits(work, work.draws);
+  // A few units don't tell their cost from the submission's fixed work (the
+  // presentation, the barriers).
+  if (units < 16.0) {
+    return;
+  }
+  const double sample = double(exec_ns) / units;
+  if (sample >= submission_gpu_ns_per_unit_) {
+    submission_gpu_ns_per_unit_ = sample;
+  } else {
+    submission_gpu_ns_per_unit_ +=
+        (sample - submission_gpu_ns_per_unit_) * 0.125;
+  }
+}
+
+void VulkanCommandProcessor::EndSubmissionIfTooLarge() {
+  if ((!submission_gpu_budget_ns_ && !submission_max_commands_) ||
+      !submission_open_ || scratch_buffer_used_) {
+    return;
+  }
+  const char* reason = nullptr;
+  uint64_t cuts = 0;
+  if (submission_max_commands_ &&
+      draws_since_submission_ + submission_work_.resolves +
+              submission_work_.texture_loads +
+              submission_in_progress_.dispatch_count >=
+          submission_max_commands_) {
+    reason = "vulkan_submission_max_commands";
+    cuts = ++submission_command_cap_cuts_;
+  } else if (submission_gpu_budget_ns_) {
+    if (SubmissionWorkUnits(submission_work_, draws_since_submission_) *
+            submission_gpu_ns_per_unit_ >=
+        double(submission_gpu_budget_ns_)) {
+      reason = "vulkan_submission_gpu_budget_ms";
+      cuts = ++submission_gpu_budget_cuts_;
+    }
+  }
+  if (!reason) {
+    return;
+  }
+  // 1, 2, 4, 8... so it is seen without a line for every cut.
+  if (!(cuts & (cuts - 1))) {
+    XELOGI(
+        "Vulkan: submission {} ended by {} ({} so far): {} draws, {} "
+        "resolves, {} texture loads, {} dispatches, estimated {:.0f} ms of "
+        "GPU time at {:.3f} ms a unit",
+        GetCurrentSubmission(), reason, cuts, draws_since_submission_,
+        submission_work_.resolves, submission_work_.texture_loads,
+        submission_in_progress_.dispatch_count,
+        SubmissionWorkUnits(submission_work_, draws_since_submission_) *
+            submission_gpu_ns_per_unit_ * 1e-6,
+        submission_gpu_ns_per_unit_ * 1e-6);
+  }
+  if (!CanEndSubmissionImmediately()) {
+    // The draw split skips the submissions recorded while pipelines are being
+    // created, which then grow past what the driver handles (a new scene of
+    // Minecraft: Story Mode - Season Two: 570 draws); here they are awaited.
+    pipeline_cache_->AwaitPipelineCompletion();
+  }
+  EndSubmission(false);
+}
+
+void VulkanCommandProcessor::ConsumeSubmissionGpuTimes() {
+  const uint64_t completed = GetCompletedSubmission();
+  bool timestamps_invalidated = false;
+  while (!vk_submit_times_.empty() &&
+         vk_submit_times_.front().submission <= completed) {
+    const SubmitTimeRecord& record = vk_submit_times_.front();
+    if (record.timestamp_slot != UINT32_MAX && frame_timestamp_mapping_) {
+      const ui::vulkan::VulkanDevice* const vulkan_device = GetVulkanDevice();
+      if (!timestamps_invalidated) {
+        // The readback memory type is not guaranteed to be host-coherent.
+        VkMappedMemoryRange invalidate_range = {
+            VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE};
+        invalidate_range.memory = frame_timestamp_buffer_memory_;
+        invalidate_range.offset = 0;
+        invalidate_range.size = VK_WHOLE_SIZE;
+        vulkan_device->functions().vkInvalidateMappedMemoryRanges(
+            vulkan_device->device(), 1, &invalidate_range);
+        timestamps_invalidated = true;
+      }
+      const uint64_t ts_top =
+          frame_timestamp_mapping_[record.timestamp_slot * 2];
+      const uint64_t ts_bottom =
+          frame_timestamp_mapping_[record.timestamp_slot * 2 + 1];
+      if (ts_bottom > ts_top) {
+        UpdateSubmissionGpuCost(
+            record.work,
+            uint64_t(double(ts_bottom - ts_top) *
+                     double(vulkan_device->properties().timestampPeriod)));
+      }
+    }
+    vk_submit_times_.pop_front();
+  }
 }
 
 bool VulkanCommandProcessor::EnsureMemexportRangeInDeviceBuffer(
@@ -10889,6 +11083,9 @@ void VulkanCommandProcessor::CheckSubmissionCompletionAndDeviceLoss(
             double(GetVulkanDevice()->properties().timestampPeriod);
         if (ts_bottom > ts_top) {
           const uint64_t exec_ns = uint64_t((ts_bottom - ts_top) * period_ns);
+          if (submission_gpu_budget_ns_) {
+            UpdateSubmissionGpuCost(record.work, exec_ns);
+          }
           vk_frame_sync_stats_.gpu_exec_ns += exec_ns;
           vk_frame_sync_stats_.gpu_exec_max_ns =
               std::max(vk_frame_sync_stats_.gpu_exec_max_ns, exec_ns);
@@ -11018,6 +11215,9 @@ void VulkanCommandProcessor::CheckSubmissionCompletionAndDeviceLoss(
     }
   } else {
     completion_timeline_.AwaitSubmissionAndUpdateCompleted(await_submission);
+    if (frame_timestamp_mapping_) {
+      ConsumeSubmissionGpuTimes();
+    }
   }
 
   const ui::vulkan::VulkanDevice* const vulkan_device = GetVulkanDevice();
@@ -11720,7 +11920,7 @@ bool VulkanCommandProcessor::EndSubmission(bool is_swap) {
     submission_work_ = SubmissionWork();
     draws_since_submission_ = 0;
     vk_frame_sync_stats_.submissions++;
-    if (cvars::log_gpu_frame_time_breakdown) {
+    if (cvars::log_gpu_frame_time_breakdown || frame_timestamp_mapping_) {
       uint32_t resolve_base = 0;
       uint32_t resolve_pairs = 0;
       if (resolve_timestamp_mapping_ &&

@@ -1046,6 +1046,25 @@ class VulkanCommandProcessor final : public CommandProcessor {
     uint64_t upload_bytes = 0;
   };
   SubmissionWork submission_work_;
+  // vulkan_submission_gpu_budget_ms: the submission is ended before its
+  // estimated GPU time passes this, 0 if off.
+  uint64_t submission_gpu_budget_ns_ = 0;
+  // Estimated GPU time per unit of SubmissionWorkUnits, from the timestamps of
+  // completed submissions: rises at once to a slower sample, decays by an
+  // eighth of the difference toward a faster one.
+  double submission_gpu_ns_per_unit_ = 0.0;
+  uint64_t submission_gpu_budget_cuts_ = 0;
+  // vulkan_submission_max_commands: the submission is ended once it has this
+  // many draws, resolves, texture loads and dispatches, 0 if off.
+  uint32_t submission_max_commands_ = 0;
+  uint64_t submission_command_cap_cuts_ = 0;
+  static double SubmissionWorkUnits(const SubmissionWork& work,
+                                    uint32_t draws);
+  void UpdateSubmissionGpuCost(const SubmissionWork& work, uint64_t exec_ns);
+  // Reads the timestamps of the completed submissions when
+  // log_gpu_frame_time_breakdown is off (the budget alone needs them).
+  void ConsumeSubmissionGpuTimes();
+  void EndSubmissionIfTooLarge();
   struct SubmitTimeRecord {
     uint64_t submission;
     uint64_t submit_ns;
@@ -1064,7 +1083,9 @@ class VulkanCommandProcessor final : public CommandProcessor {
   // the readback buffer so completion never requires host query calls (see
   // the Turnip/kgsl note in the completion timeline about blocking fence
   // status polls - vkGetQueryPoolResults would have the same hazard).
-  static constexpr uint32_t kFrameTimestampSlots = 32;
+  // More than the submissions in flight with small mid-frame submissions (50
+  // draws: 20+ a frame, 3 frames), so a slot isn't reused before it is read.
+  static constexpr uint32_t kFrameTimestampSlots = 128;
   VkQueryPool frame_timestamp_pool_ = VK_NULL_HANDLE;
   // Draws recorded into the currently open submission, for
   // vulkan_mid_frame_submission_draws.
