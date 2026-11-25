@@ -60,6 +60,15 @@ bool IsAdrenoBelow700() {
   return model > 0 && model < 700;
 }
 
+// Arm Mali GPU (Dimensity / Exynos / Tensor).
+bool IsMali() {
+#if XE_PLATFORM_xendroid || XE_PLATFORM_ANDROID
+  return access("/dev/mali0", F_OK) == 0;
+#else
+  return false;
+#endif
+}
+
 }  // namespace
 
 using QuirkValue = std::variant<bool, int64_t, double, const char*>;
@@ -245,6 +254,13 @@ static const Quirk kQuirks[] = {
     // in the same scene), no visible difference at 1080p (2026-11-22).
     {0x4D5309C9, "msaa_4x_as_2x", true,
      "4x MSAA stored as 2x on Adreno 6xx and older", IsAdrenoBelow700},
+    // POCO X6 Pro (Mali-G615 r44p1): vulkan_msaa_4x_as_2x2 turns the 1280x512
+    // 4x MSAA main pass into 2560x1024 1x (30.2 ms/frame in pass breakdown).
+    // Native hardware 4x MSAA lifts gameplay 13.0 -> 16.1 fps (+23.8%, 0
+    // faults/devlost, clean image, 2026-11-25).
+    {0x4D5309C9, "vulkan_msaa_4x_as_2x2", false,
+     "native hardware 4x MSAA avoids 2560x1024 4x fragment cost on Mali",
+     IsMali},
     // Forza Horizon 2 (the same engine family) takes Forza Horizon's GPU
     // quirks: racing in its first race at full throttle, GPU time 41.1 / 36.4
     // -> 20.2 / 20.2 ms per frame, 24-27 -> 29.95 fps, frames over 37 ms
@@ -293,6 +309,8 @@ static const Quirk kQuirks[] = {
      "scalar FPU NaNs by the host's rules"},
     {0x4D530AA4, "a64_vmx_nan_fixup", false,
      "VMX NaNs by the host's rules"},
+    {0x4D530AA4, "vulkan_msaa_4x_as_2x2", false,
+     "native hardware 4x MSAA avoids 2x2 fragment cost on Mali", IsMali},
     // Gears of War 3 (Unreal Engine 3) draws the depth of each projected
     // shadow at 4x MSAA into EDRAM it then reads as 1x - 20 shadows a frame in
     // its first checkpoint, each a 4x -> 1x and a 1x -> 4x transfer: 96

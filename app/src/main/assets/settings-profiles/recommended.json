@@ -261,6 +261,87 @@
           "date": "2026-11-17"
         }
       ]
+    },
+    {
+      "id": "fallout-nv-turnip",
+      "name": "Turnip lighting & 59% FPS boost",
+      "titleIds": ["425307E0"],
+      "reason": "Fixes dark interior lighting artifacts present on Qualcomm proprietary Adreno 6xx drivers and raises gameplay throughput by +59%.",
+      "settings": {
+        "GPU|framerate_limit": "30",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Doc Mitchell's house lighting fixed; gameplay lifted from 9.7 to 15.4 FPS (+59%) with 0 faults",
+          "build": "Xenolith integ15",
+          "gpu": "Adreno (TM) 650",
+          "driver": "purple-turnip T30",
+          "date": "2026-11-25"
+        }
+      ]
+    },
+    {
+      "id": "rottr-turnip-fast",
+      "name": "Turnip HDR & near-30 FPS",
+      "titleIds": ["53510823"],
+      "reason": "Pairs Rise of the Tomb Raider's signed HDR resolve and depth clamp quirks with Turnip for +18% higher gameplay FPS on Adreno 830.",
+      "settings": {
+        "GPU|framerate_limit": "30",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Syria gameplay lifted from 24.2 to 28.6 FPS (+18%) with clean HDR and 0 faults",
+          "build": "Xenolith integ15",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-11-25"
+        }
+      ]
+    },
+    {
+      "id": "saints-row-3-turnip",
+      "name": "Turnip interior lighting & +47% FPS",
+      "titleIds": ["5451086D"],
+      "reason": "Brightens dark interior scenes and raises gameplay FPS by +47% compared to Qualcomm proprietary drivers on Adreno 830.",
+      "settings": {
+        "GPU|framerate_limit": "60",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Opening bank heist lifted from 28.3 to 41.5 FPS (+47%) with proper interior brightness",
+          "build": "Xenolith integ15",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-11-25"
+        }
+      ]
+    },
+    {
+      "id": "forza-horizon-mali-msaa",
+      "name": "Native HW 4x MSAA on Mali (+24% FPS)",
+      "titleIds": ["4D5309C9"],
+      "reason": "Disables 2x2 1x-emulated MSAA on Mali so the 1280x512 4x MSAA scene pass runs in hardware tile memory instead of 2560x1024.",
+      "settings": {
+        "GPU|framerate_limit": "30",
+        "Vulkan|vulkan_msaa_4x_as_2x2": "false",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Colorado highway gameplay lifted from 13.0 to 16.1 FPS (+23.8%) with clean image and 0 faults",
+          "build": "Xenolith integ15",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-11-25"
+        }
+      ]
     }
   ]
 }
