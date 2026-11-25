@@ -167,13 +167,26 @@ void NullDevice::FormatCachePartition(const Entry* entry,
   }
 }
 
+// Through a temporary file, so a write that fails (a full disk) or is cut
+// short keeps the previous header instead of an empty one, which would make
+// the title format its cache again on the next boot.
 void NullDevice::SaveCacheHeader() {
   std::error_code ec;
   std::filesystem::create_directories(cache_header_path_.parent_path(), ec);
+  auto temp_path = cache_header_path_;
+  temp_path += ".tmp";
   if (!xe::filesystem::WriteAllBytes(
-          cache_header_path_, {reinterpret_cast<const uint8_t*>(&cache_header_),
-                               sizeof(cache_header_)})) {
+          temp_path, {reinterpret_cast<const uint8_t*>(&cache_header_),
+                      sizeof(cache_header_)})) {
+    std::filesystem::remove(temp_path, ec);
     XELOGE("Unable to write the cache header {}",
+           xe::path_to_utf8(cache_header_path_));
+    return;
+  }
+  std::filesystem::rename(temp_path, cache_header_path_, ec);
+  if (ec) {
+    std::filesystem::remove(temp_path, ec);
+    XELOGE("Unable to replace the cache header {}",
            xe::path_to_utf8(cache_header_path_));
   }
 }
