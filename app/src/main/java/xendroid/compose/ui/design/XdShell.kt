@@ -173,7 +173,7 @@ private fun RailItem(area: XdArea, selected: Boolean, height: Dp = 56.dp, horizo
         androidx.compose.animation.core.spring(stiffness = 800f), label = "press")
     val tint = androidx.compose.ui.graphics.lerp(if (focused) c.fg else c.fg3, c.acc, mark)
     Box(
-        Modifier.then(if (horizontal) Modifier.height(height).width(72.dp) else Modifier.width(78.dp).height(height))
+        Modifier.then(if (horizontal) Modifier.height(height).fillMaxWidth() else Modifier.width(78.dp).height(height))
             .clickable(source, indication = null, role = Role.Tab) {
                 if (!selected) dev.dfd.x360.sound.MenuSounds.play(dev.dfd.x360.sound.Sfx.NAVIGATE)
                 onClick()
@@ -191,12 +191,13 @@ private fun RailItem(area: XdArea, selected: Boolean, height: Dp = 56.dp, horizo
             Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
                 .clip(dev.dfd.x360.ui.FacetShape(10.dp, 8.dp))
                 .background(c.acc.copy(alpha = 0.14f * mark + if (focused) 0.12f else 0f))
-                .padding(horizontal = 8.dp, vertical = 5.dp),
+                .padding(horizontal = if (horizontal) 4.dp else 8.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Icon(area.icon, null, Modifier.size(22.dp), tint = tint)
-            Text(stringResource(area.label), style = XdText.railLabel, color = tint, maxLines = 1, softWrap = false)
+            Text(stringResource(area.label), style = XdText.railLabel, color = tint, maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -251,7 +252,8 @@ fun BTopBar(
                     }
                     if (actions != null && !portrait) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
                 }
-                if (actions != null && portrait) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                if (actions != null && portrait) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically, content = actions)
             }
         }

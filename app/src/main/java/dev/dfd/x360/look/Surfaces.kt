@@ -55,7 +55,8 @@ fun Modifier.panel(shape: Shape, color: Color, edge: Boolean = true, clipContent
 fun Modifier.frosted(shape: Shape, tint: Color, light: Boolean, rim: Dp = 1.dp): Modifier = composed {
     val backdrop = LocalBackdrop.current
     val view = LocalView.current
-    var origin by remember { mutableStateOf(Offset.Zero) }
+    // Stored outside Compose snapshot state so scrolling updates coordinates in drawBehind without recomposing.
+    val origin = remember { floatArrayOf(0f, 0f) }
     val rimBrush = remember(light) {
         Brush.linearGradient(
             listOf(Color.White.copy(alpha = if (light) 0.85f else 0.30f), Color.White.copy(alpha = if (light) 0.25f else 0.05f),
@@ -63,7 +64,11 @@ fun Modifier.frosted(shape: Shape, tint: Color, light: Boolean, rim: Dp = 1.dp):
         )
     }
     this
-        .onGloballyPositioned { origin = it.positionInWindow() }
+        .onGloballyPositioned {
+            val pos = it.positionInWindow()
+            origin[0] = pos.x
+            origin[1] = pos.y
+        }
         .cachedClip(shape)
         .drawBehind {
             if (backdrop != null) {
@@ -74,8 +79,8 @@ fun Modifier.frosted(shape: Shape, tint: Color, light: Boolean, rim: Dp = 1.dp):
                 val ox = (ww - backdrop.width * s) / 2f
                 val oy = (wh - backdrop.height * s) / 2f
                 val sb = s * backdrop.width / backdrop.blurred.width
-                val sx = ((origin.x - ox) / sb).coerceAtLeast(0f)
-                val sy = ((origin.y - oy) / sb).coerceAtLeast(0f)
+                val sx = ((origin[0] - ox) / sb).coerceAtLeast(0f)
+                val sy = ((origin[1] - oy) / sb).coerceAtLeast(0f)
                 val sw = (size.width / sb).coerceAtLeast(1f)
                 val sh = (size.height / sb).coerceAtLeast(1f)
                 val src = IntOffset(sx.roundToInt().coerceAtMost(backdrop.blurred.width - 1), sy.roundToInt().coerceAtMost(backdrop.blurred.height - 1))

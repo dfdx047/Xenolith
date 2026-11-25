@@ -29,14 +29,17 @@ import kotlin.random.Random
 @Composable
 fun AnimatedWallpaper(id: WallpaperId, p: WallpaperPalette, time: () -> Float, modifier: Modifier = Modifier) {
     val stars = remember { List(70) { Random(it * 7919).let { r -> floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }
+    val scratchPath = remember { Path() }
+    val scratchBottom = remember { ArrayList<Offset>(48) }
+    val scratchEdge = remember { ArrayList<Offset>(48) }
     Canvas(modifier) {
         val t = time()
         when (id) {
-            WallpaperId.RIBBONS -> ribbons(p, t, stars)
-            WallpaperId.ASTROLABE -> astrolabe(p, t, stars)
+            WallpaperId.RIBBONS -> ribbons(p, t, stars, scratchPath, scratchBottom, scratchEdge)
+            WallpaperId.ASTROLABE -> astrolabe(p, t, stars, scratchEdge)
             WallpaperId.CORRIDOR -> corridor(p, t)
-            WallpaperId.MONOLITHS -> monoliths(p, t)
-            WallpaperId.TESSERA -> tessera(p, t)
+            WallpaperId.MONOLITHS -> monoliths(p, t, scratchPath)
+            WallpaperId.TESSERA -> tessera(p, t, scratchPath)
             else -> drawRect(p.base)
         }
     }
@@ -50,7 +53,14 @@ private fun DrawScope.sky(p: WallpaperPalette, glowAt: Offset, glow: Color, radi
 // ------------------------------------------------------------------ ribbons (the base look)
 
 /** Flowing bands of light over a faint perspective floor: the dashboard's ribbons, our way. */
-private fun DrawScope.ribbons(p: WallpaperPalette, t: Float, stars: List<FloatArray>) {
+private fun DrawScope.ribbons(
+    p: WallpaperPalette,
+    t: Float,
+    stars: List<FloatArray>,
+    top: Path,
+    bottom: ArrayList<Offset>,
+    edge: ArrayList<Offset>,
+) {
     val w = size.width
     val h = size.height
     sky(p, Offset(w * 0.72f, h * 0.38f), p.accent.copy(alpha = if (p.light) 0.18f else 0.22f), max(w, h) * 0.75f)
@@ -67,16 +77,16 @@ private fun DrawScope.ribbons(p: WallpaperPalette, t: Float, stars: List<FloatAr
     }
     // Ribbons: each a band between two curves, drawn as a gradient fill and a bright edge.
     val bands = 4
+    val steps = 32
     for (b in 0 until bands) {
         val phase = b * 1.7f
         val speed = 0.11f + b * 0.03f
         val amp = h * (0.07f + b * 0.025f)
         val baseY = h * (0.30f + b * 0.11f)
         val thick = h * (0.05f + 0.02f * sin(t * 0.3f + b))
-        val top = Path()
-        val bottom = ArrayList<Offset>(48)
-        val edge = ArrayList<Offset>(48)
-        val steps = 40
+        top.reset()
+        bottom.clear()
+        edge.clear()
         for (s in 0..steps) {
             val x = -w * 0.1f + (w * 1.2f) * s / steps
             val u = x / w
@@ -105,7 +115,7 @@ private fun DrawScope.ribbons(p: WallpaperPalette, t: Float, stars: List<FloatAr
 // ------------------------------------------------------------------ astrolabe (dynamic look)
 
 /** Renaissance astrolabe: nested rings with measured ticks turning at their own pace. */
-private fun DrawScope.astrolabe(p: WallpaperPalette, t: Float, stars: List<FloatArray>) {
+private fun DrawScope.astrolabe(p: WallpaperPalette, t: Float, stars: List<FloatArray>, spiral: ArrayList<Offset>) {
     val w = size.width
     val h = size.height
     val center = if (w > h) Offset(w * 0.70f, h * 0.52f) else Offset(w * 0.5f, h * 0.36f)
@@ -142,15 +152,16 @@ private fun DrawScope.astrolabe(p: WallpaperPalette, t: Float, stars: List<Float
         drawLine(line, Offset(center.x - r, center.y), Offset(center.x + r, center.y), 1f)
         drawLine(line, Offset(center.x, center.y - r), Offset(center.x, center.y + r), 1f)
     }
-    // Golden spiral, faint, around the hub.
-    val spiral = ArrayList<Offset>(160)
-    val phi = 1.618034f
+    // Golden spiral, faint, around the hub (multiplicative growth instead of Math.pow per step).
+    spiral.clear()
+    val stepA = 0.11f
+    val growth = Math.pow(1.618034, (stepA / (PI / 2.0))).toFloat()
+    var rad = r * 0.012f
     var a = 0f
     while (a < 4.5f * PI.toFloat()) {
-        val rad = r * 0.012f * Math.pow(phi.toDouble(), (a / (PI.toFloat() / 2f)).toDouble()).toFloat()
-        val pt = Offset(center.x + cos(a - t * 0.05f) * rad, center.y + sin(a - t * 0.05f) * rad)
-        spiral.add(pt)
-        a += 0.09f
+        spiral.add(Offset(center.x + cos(a - t * 0.05f) * rad, center.y + sin(a - t * 0.05f) * rad))
+        rad *= growth
+        a += stepA
     }
     polyline(spiral, p.accent.copy(alpha = 0.30f), 1.4f)
     drawCircle(p.accent.copy(alpha = 0.9f), r * 0.018f, center)
@@ -196,10 +207,10 @@ private fun DrawScope.corridor(p: WallpaperPalette, t: Float) {
 private val monolithSpecs = List(9) { i ->
     val r = Random(1000 + i * 31)
     floatArrayOf(r.nextFloat(), 0.25f + r.nextFloat() * 0.75f, 0.4f + r.nextFloat() * 0.6f, r.nextFloat() * 6.28f, 0.6f + r.nextFloat() * 0.8f)
-}
+}.sortedBy { it[1] }
 
 /** Black slabs floating over an endless plain at dusk, drifting at their own depths. */
-private fun DrawScope.monoliths(p: WallpaperPalette, t: Float) {
+private fun DrawScope.monoliths(p: WallpaperPalette, t: Float, shadow: Path) {
     val w = size.width
     val h = size.height
     val horizon = h * 0.62f
@@ -214,7 +225,7 @@ private fun DrawScope.monoliths(p: WallpaperPalette, t: Float) {
         drawLine(p.ink.copy(alpha = 0.05f + 0.02f * k), Offset(0f, y), Offset(w, y), 1f)
     }
     val slab = if (p.light) lerp(p.ink, p.deep, 0.2f) else Color(0xFF030304)
-    for (spec in monolithSpecs.sortedBy { it[1] }) {
+    for (spec in monolithSpecs) {
         val depth = spec[1]                       // 0.25 far .. 1 near
         val x = ((spec[0] + t * 0.006f * depth) % 1.2f - 0.1f) * w
         val bob = sin(t * 0.25f * spec[4] + spec[3]) * h * 0.015f * depth
@@ -226,10 +237,9 @@ private fun DrawScope.monoliths(p: WallpaperPalette, t: Float) {
         val fog = (1f - depth) * 0.75f
         val col = lerp(slab, lerp(p.deep, p.accent, 0.3f), fog)
         // Shadow on the plain, long and to the right (the low sun at the left).
-        val shadow = Path().apply {
-            moveTo(x - sw / 2, baseY); lineTo(x + sw / 2, baseY)
-            lineTo(x + sw / 2 + sh * 1.6f, baseY + sh * 0.10f); lineTo(x - sw / 2 + sh * 1.5f, baseY + sh * 0.12f); close()
-        }
+        shadow.reset()
+        shadow.moveTo(x - sw / 2, baseY); shadow.lineTo(x + sw / 2, baseY)
+        shadow.lineTo(x + sw / 2 + sh * 1.6f, baseY + sh * 0.10f); shadow.lineTo(x - sw / 2 + sh * 1.5f, baseY + sh * 0.12f); shadow.close()
         drawPath(shadow, Color.Black.copy(alpha = 0.18f * depth))
         drawRect(col, Offset(x - sw / 2, top), Size(sw, sh))
         // Lit edge facing the sun.
@@ -241,11 +251,11 @@ private fun DrawScope.monoliths(p: WallpaperPalette, t: Float) {
 // ------------------------------------------------------------------ tessera (mosaic)
 
 /** An isometric mosaic of cubes; waves of light run across it like a living floor. */
-private fun DrawScope.tessera(p: WallpaperPalette, t: Float) {
+private fun DrawScope.tessera(p: WallpaperPalette, t: Float, path: Path) {
     val w = size.width
     val h = size.height
     drawRect(Brush.linearGradient(listOf(p.deep, p.base), start = Offset(0f, 0f), end = Offset(w, h)))
-    val cell = max(w, h) / 22f
+    val cell = max(w, h) / 14f
     val dx = cell * sqrt(3f) / 2f
     val cols = (w / dx).toInt() + 3
     val rows = (h / (cell * 1.5f)).toInt() + 3
@@ -253,7 +263,6 @@ private fun DrawScope.tessera(p: WallpaperPalette, t: Float) {
     val top = lerp(p.base, p.ink, if (p.light) 0.10f else 0.10f)
     val left = lerp(p.base, p.deep, 0.5f)
     val right = lerp(p.base, p.ink, if (p.light) 0.04f else 0.05f)
-    val path = Path()
     for (row in -1 until rows) {
         for (col in -1 until cols) {
             val cx = col * dx * 2f + (if (row % 2 == 0) 0f else dx)

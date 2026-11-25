@@ -115,18 +115,32 @@ private fun named(prefix: String, e: Enum<*>): String {
     return if (id != 0) stringResource(id) else e.name
 }
 
-/** The three looks as cards with a small drawing of each, side by side (stacked when narrow). */
+/** The three looks as cards with a small drawing of each, side by side (horizontal strip when narrow). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StylePicker(look: Look, edit: ((Look) -> Look) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-        maxItemsInEachRow = 3) {
-        for (s in LookStyle.entries) {
-            val preview = remember(look, s) { LookColors.of(context, look.copy(style = s), InputMode.TOUCH, true, null) }
-            ChoiceCard(styleName(s), look.style == s, { edit { it.copy(style = s) } },
-                Modifier.weight(1f).widthIn(min = 150.dp), subtitle = styleNote(s)) {
-                StyleThumb(preview)
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        if (maxWidth < 480.dp) {
+            LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(LookStyle.entries) { s ->
+                    val preview = remember(look, s) { LookColors.of(context, look.copy(style = s), InputMode.TOUCH, true, null) }
+                    ChoiceCard(styleName(s), look.style == s, { edit { it.copy(style = s) } },
+                        Modifier.width(210.dp), subtitle = styleNote(s)) {
+                        StyleThumb(preview)
+                    }
+                }
+            }
+        } else {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                maxItemsInEachRow = 3) {
+                for (s in LookStyle.entries) {
+                    val preview = remember(look, s) { LookColors.of(context, look.copy(style = s), InputMode.TOUCH, true, null) }
+                    ChoiceCard(styleName(s), look.style == s, { edit { it.copy(style = s) } },
+                        Modifier.weight(1f).widthIn(min = 150.dp), subtitle = styleNote(s)) {
+                        StyleThumb(preview)
+                    }
+                }
             }
         }
     }

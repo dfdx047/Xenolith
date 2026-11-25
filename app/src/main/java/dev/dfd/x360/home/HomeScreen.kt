@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -90,7 +91,9 @@ import xendroid.compose.ui.design.XdArea
 import xendroid.compose.ui.design.XdButton
 import xendroid.compose.ui.design.XdButtonKind
 import xendroid.compose.ui.design.XdButtonSize
+import xendroid.compose.ui.design.XdIconButton
 import xendroid.compose.ui.design.XdIcons
+import xendroid.compose.ui.design.part
 import xendroid.compose.ui.design.XdMenuItem
 import xendroid.compose.ui.design.XdSheet
 import xendroid.compose.ui.design.XdText
@@ -184,13 +187,14 @@ fun HomeScreen(h: HomeHooks) {
         val bg = remember(selected?.stableId, artRev) { selected?.let { GameMeta.background(it) } }
         AnimatedContent(bg, Modifier.fillMaxSize(), label = "hero", transitionSpec = { fadeIn(tween(600)) togetherWith fadeOut(tween(600)) }) { file ->
             if (file != null) Box(Modifier.fillMaxSize()) {
-                AsyncImage(file, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = if (c.light) 0.22f else 0.30f)
+                val bgReq = remember(file) { coil.request.ImageRequest.Builder(context).data(file).size(720, 480).crossfade(false).build() }
+                AsyncImage(bgReq, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = if (c.light) 0.22f else 0.30f)
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(c.screen, c.screen.copy(alpha = 0.2f), c.screen))))
             }
         }
         Box(Modifier.fillMaxSize().background(c.screen.copy(alpha = c.screen.alpha * 0.55f)))
         val body: @Composable (Modifier) -> Unit = { m ->
-            Column(m.windowInsetsPadding(WindowInsets.safeDrawing.let { if (portrait) it else it })) {
+            Column(m.windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, start = portrait, end = true, bottom = !portrait))) {
                 TopBar(tabs, filterKey, setTab, h.gamertag, games.size,
                     onSearch = { searchOpen = true }, onSort = { sortOpen = true }, onLook = { lookOpen = true },
                     view = look.view, onView = { v -> MenuSounds.play(Sfx.SWAP); LookStore.update(context) { it.copy(view = v) } },
@@ -327,11 +331,13 @@ private fun ShowcaseBody(
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         if (portrait) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val frontH = (this@BoxWithConstraints.maxHeight * 0.50f).coerceAtMost(420.dp)
+            Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val maxByH = (this@BoxWithConstraints.maxHeight * 0.44f).coerceAtMost(360.dp)
+                val maxByW = ((this@BoxWithConstraints.maxWidth - 28.dp) * 0.60f) / 0.75f
+                val frontH = minOf(maxByH, maxByW).coerceAtLeast(150.dp)
                 Showcase(games, index, onIndex, cover, frontH, frontH * 0.62f, frontH + 6.dp,
-                    Modifier.fillMaxWidth().height(frontH + 16.dp).padding(top = 10.dp), focus, h.onPlay, h.onOpen, padKeys)
-                selected?.let { GameInfo(it, h, portrait = true, Modifier.fillMaxWidth()) }
+                    Modifier.fillMaxWidth().height(frontH + 14.dp).padding(top = 6.dp), focus, h.onPlay, h.onOpen, padKeys)
+                selected?.let { GameInfo(it, h, portrait = true, Modifier.weight(1f).fillMaxWidth()) }
             }
         } else {
             // Front cover's height: what the info strip under the covers behind leaves free.
@@ -368,6 +374,7 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
     // in the showcase composes a few lines of text instead of a whole new panel.
     Column(modifier.panel(FacetShape(16.dp, 18.dp), c.s1.copy(alpha = if (c.s1.alpha < 1f) c.s1.alpha else 0.88f), clipContent = false).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Box(if (portrait) Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
       AnimatedContent(game.identityKey, label = "info", transitionSpec = {
           (fadeIn(tween(200, delayMillis = 40)) + androidx.compose.animation.slideInVertically(tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 6 }) togetherWith
               fadeOut(tween(90))
@@ -397,13 +404,22 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
             }
         }
       }
+      }
             if (!portrait) Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 XdButton(stringResource(R.string.x_home_play), { MenuSounds.play(Sfx.LAUNCH); h.onPlay(game) }, kind = XdButtonKind.PRIMARY,
-                    size = XdButtonSize.LG, icon = XdIcons.play, enabled = !h.preparing)
-                XdButton(stringResource(R.string.x_home_details), { MenuSounds.play(Sfx.OPEN); h.onOpen(game) }, kind = XdButtonKind.SECONDARY, icon = XdIcons.info)
-                XdButton(if (fav) stringResource(R.string.x_home_unfavorite) else stringResource(R.string.x_home_favorite),
-                    { MenuSounds.play(Sfx.SWAP); h.onFavorite(game) }, kind = XdButtonKind.GHOST, icon = if (fav) XdIcons.starFilled else XdIcons.star)
+                    size = if (portrait) XdButtonSize.MD else XdButtonSize.LG, icon = XdIcons.play, enabled = !h.preparing)
+                XdButton(stringResource(R.string.x_home_details), { MenuSounds.play(Sfx.OPEN); h.onOpen(game) }, kind = XdButtonKind.SECONDARY,
+                    size = if (portrait) XdButtonSize.MD else XdButtonSize.MD, icon = XdIcons.info)
+                if (portrait) {
+                    Spacer(Modifier.weight(1f))
+                    XdIconButton(if (fav) XdIcons.starFilled else XdIcons.star,
+                        stringResource(if (fav) R.string.x_home_unfavorite else R.string.x_home_favorite),
+                        { MenuSounds.play(Sfx.SWAP); h.onFavorite(game) })
+                } else {
+                    XdButton(if (fav) stringResource(R.string.x_home_unfavorite) else stringResource(R.string.x_home_favorite),
+                        { MenuSounds.play(Sfx.SWAP); h.onFavorite(game) }, kind = XdButtonKind.GHOST, icon = if (fav) XdIcons.starFilled else XdIcons.star)
+                }
             }
     }
 }
@@ -443,33 +459,43 @@ private fun ListBody(
     val c = Xd.colors
     val state = rememberLazyListState()
     LaunchedEffect(index) { if (index !in state.layoutInfo.visibleItemsInfo.map { it.index }) state.animateScrollToItem(index) }
-    Row(modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        LazyColumn(Modifier.weight(1f).fillMaxHeight().onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && padKeys(e.key) }, state,
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            itemsIndexed(games, key = { _, g -> g.stableId }) { i, g ->
-                val interaction = remember { MutableInteractionSource() }
-                val focused by interaction.collectIsFocusedAsState()
-                LaunchedEffect(focused) { if (focused && i != index) { MenuSounds.play(Sfx.NAVIGATE); onIndex(i) } }
-                val sel = i == index
-                Row(Modifier.fillMaxWidth().panel(FacetShape(10.dp, 10.dp), if (sel) c.acc.copy(alpha = 0.14f) else c.s1, edge = false)
-                    .then(if (focused) Modifier.border(2.dp, c.acc, FacetShape(10.dp, 10.dp)) else Modifier)
-                    .clickable(interaction, null) { if (sel) h.onOpen(g) else { MenuSounds.play(Sfx.NAVIGATE); onIndex(i) } }
-                    .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && (e.key == Key.ButtonA || e.key == Key.Enter || e.key == Key.DirectionCenter)) { h.onPlay(g); true } else false }
-                    .padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GameCoverArt(g, cover(g), FacetShape(6.dp, 6.dp), Modifier.width(42.dp).aspectRatio(0.75f), title = false)
-                    Column(Modifier.weight(1f)) {
-                        Text(displayName(g), style = XdText.label, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val meta = GameMeta.of(g)
-                        val line = listOfNotNull(meta?.developer, meta?.year(), h.data.played(g)?.let { xendroid.compose.sessions.formatPlayTime(it.playedMs) })
-                        if (line.isNotEmpty()) Text(line.joinToString(" · "), style = XdText.note, color = c.fg3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.weight(1f).fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxHeight().onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && padKeys(e.key) }, state,
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                itemsIndexed(games, key = { _, g -> g.stableId }) { i, g ->
+                    val interaction = remember { MutableInteractionSource() }
+                    val focused by interaction.collectIsFocusedAsState()
+                    LaunchedEffect(focused) { if (focused && i != index) { MenuSounds.play(Sfx.NAVIGATE); onIndex(i) } }
+                    val sel = i == index
+                    Row(Modifier.fillMaxWidth().panel(FacetShape(10.dp, 10.dp), if (sel) c.acc.copy(alpha = 0.14f) else c.s1, edge = false)
+                        .then(if (focused) Modifier.border(2.dp, c.acc, FacetShape(10.dp, 10.dp)) else Modifier)
+                        .clickable(interaction, null) { if (sel) h.onOpen(g) else { MenuSounds.play(Sfx.NAVIGATE); onIndex(i) } }
+                        .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && (e.key == Key.ButtonA || e.key == Key.Enter || e.key == Key.DirectionCenter)) { h.onPlay(g); true } else false }
+                        .padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GameCoverArt(g, cover(g), FacetShape(6.dp, 6.dp), Modifier.width(42.dp).aspectRatio(0.75f), title = false)
+                        Column(Modifier.weight(1f)) {
+                            Text(displayName(g), style = XdText.label, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val meta = GameMeta.of(g)
+                            val line = listOfNotNull(meta?.developer, meta?.year(), h.data.played(g)?.let { xendroid.compose.sessions.formatPlayTime(it.playedMs) })
+                            if (line.isNotEmpty()) Text(line.joinToString(" · "), style = XdText.note, color = c.fg3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (h.data.favorite(g)) Icon(XdIcons.starFilled, null, Modifier.size(16.dp), tint = c.acc)
                     }
-                    if (h.data.favorite(g)) Icon(XdIcons.starFilled, null, Modifier.size(16.dp), tint = c.acc)
                 }
             }
+            if (!portrait && selected != null) GameInfo(selected, h, portrait = false, Modifier.weight(1.1f).padding(bottom = 10.dp))
         }
-        if (!portrait && selected != null) GameInfo(selected, h, portrait = false, Modifier.weight(1.1f).padding(bottom = 10.dp))
+        if (portrait && selected != null) {
+            Row(Modifier.fillMaxWidth().panel(FacetShape(0.dp, 0.dp), c.s1, edge = false).padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(displayName(selected), style = XdText.label, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                XdButton(stringResource(R.string.x_home_details), { h.onOpen(selected) }, kind = XdButtonKind.GHOST, size = XdButtonSize.SM)
+                XdButton(stringResource(R.string.x_home_play), { MenuSounds.play(Sfx.LAUNCH); h.onPlay(selected) }, kind = XdButtonKind.PRIMARY,
+                    size = XdButtonSize.SM, icon = XdIcons.play, enabled = !h.preparing)
+            }
+        }
     }
-    if (portrait && selected != null) Box(Modifier.padding(10.dp)) { }
 }
 
 @Composable
@@ -519,7 +545,7 @@ private fun SearchSheet(query: String, onQuery: (String) -> Unit, results: List<
                         onPick: (Game) -> Unit, onDismiss: () -> Unit) {
     val c = Xd.colors
     XdSheet(onDismiss = onDismiss, title = stringResource(R.string.x_home_search), wide = true) {
-        XdTextInput(query, onQuery, placeholder = stringResource(R.string.x_home_search_hint), mono = false, width = 520.dp)
+        XdTextInput(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = stringResource(R.string.x_home_search_hint), mono = false, width = 520.dp)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (g in results.take(12)) {
                 Row(Modifier.fillMaxWidth().clip(FacetShape(8.dp, 8.dp)).clickable { MenuSounds.play(Sfx.CONFIRM); onPick(g) }.padding(6.dp),

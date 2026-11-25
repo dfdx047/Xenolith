@@ -226,7 +226,7 @@ fun InGameMenu(
                     else drawRect(c.line2, topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f),
                         size = androidx.compose.ui.geometry.Size(w, size.height))
                 }
-                .windowInsetsPadding(WindowInsets.safeDrawing.part(top = !portrait, bottom = true, start = true))
+                .windowInsetsPadding(WindowInsets.safeDrawing.part(top = !portrait, bottom = true, start = true, end = true))
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -300,7 +300,7 @@ private fun PageTabs(state: InGameMenuState, controller: Boolean, onPage: (InGam
             val selected = page == state.page
             val label = page.label()
             Row(
-                Modifier.weight(if (selected) 2.6f else 1f).fillMaxHeight()
+                Modifier.weight(if (selected) 2.2f else 1f).fillMaxHeight()
                     .panel(dev.dfd.x360.ui.FacetShape(10.dp, 8.dp), if (selected) c.acc.copy(alpha = 0.18f) else Color.Transparent, edge = selected)
                     .clickable(role = Role.Tab) { onPage(page) }
                     .semantics { this.selected = selected; contentDescription = label },
