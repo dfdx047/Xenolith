@@ -678,6 +678,14 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                     // A game opened straight from a shortcut or a frontend, before the library
                     // ever ran, had no profile: Forza Horizon stops at "No Gamer Profiles".
                     runCatching { xendroid.compose.core.ProfileBootstrap.ensureDefaultProfile(applicationContext) }
+                    // Prevent unbounded shader/pipeline cache growth across many titles (4 GiB LRU cap;
+                    // never touches guest cache0/cache1 partitions or saves).
+                    runCatching {
+                        val configuredCache = ConfigStore(applicationContext).readLive { it.getString("Storage", "cache_root") }
+                        val cacheRoot = xendroid.compose.core.ShaderCaches.cacheRoot(java.io.File(Utils.get_storage_root_path()), configuredCache)
+                        val trimmed = xendroid.compose.core.ShaderCaches.trimToBudget(cacheRoot)
+                        if (trimmed.files > 0) Log.i(TAG, "Trimmed ${trimmed.files} old shader cache files (${trimmed.bytes / (1024 * 1024)} MB)")
+                    }
 
                     store.androidToGameKey.firstOrNull()
                         ?: GameButtons.DEFAULT_LOOKUP

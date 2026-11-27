@@ -342,6 +342,26 @@
           "date": "2026-11-25"
         }
       ]
+    },
+    {
+      "id": "space-marine-turnip-30fps",
+      "name": "Turnip v32 locked 30 FPS (+119%)",
+      "titleIds": ["5451082C"],
+      "reason": "Eliminates Qualcomm proprietary shader bottleneck in Warhammer 40,000: Space Marine on Adreno 830, doubling Ork combat throughput to a locked 30 FPS.",
+      "settings": {
+        "GPU|framerate_limit": "30",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Ork combat gameplay lifted from 13.7 FPS (Vendor 0891) to locked 30.0 FPS (+119%) with 0 faults",
+          "build": "Xenolith integ15",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-11-26"
+        }
+      ]
     }
   ]
 }
