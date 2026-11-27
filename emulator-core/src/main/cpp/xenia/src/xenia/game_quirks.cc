@@ -614,6 +614,52 @@ static const Quirk kQuirks[] = {
     {0x425607E7, "shared_memory_zero_copy_qualcomm", true,
      "the host-mapped shared memory path breaks it",
      IsQualcommProprietaryDriver},
+    // Gears of War: Judgment (UE3, same engine family as Gears of War 3):
+    // relaxed shader math, implicit 2D LOD, host rounding and 4x-as-1x shadow
+    // depth/simple-PS passes lift gameplay 12.5 -> 13.4 fps (+7.2%, 14 fps
+    // peak, 0 faults, identical image on POCO X6 Pro Mali-G615, 2026-11-27).
+    {0x4D530A26, "alu_round_toward_zero", false,
+     "vertex math with the host's rounding"},
+    {0x4D530A26, "spirv_vs_relaxed_math", int64_t(1),
+     "no SM3 zero-multiply emulation in vertex shaders"},
+    {0x4D530A26, "spirv_ps_relaxed_math", int64_t(1),
+     "no SM3 zero-multiply emulation in pixel shaders"},
+    {0x4D530A26, "spirv_texture_implicit_lod", true,
+     "2D texture fetches with the host's LOD"},
+    {0x4D530A26, "vulkan_depth_4x_as_1x", true,
+     "4x depth-only draws into the 1x surface of their samples"},
+    {0x4D530A26, "vulkan_samples_as_pixels_simple_ps", true,
+     "4x draws with simple pixel shaders into the 1x surface"},
+    // Batman: Arkham Asylum (UE3): same GPU shader/shadow optimization bundle
+    // lifts Intensive Treatment gameplay 17.4 -> 18.6 fps (+6.9%, 19 fps peak,
+    // 0 faults, identical image on POCO X6 Pro Mali-G615, 2026-11-27).
+    {0x534307F6, "alu_round_toward_zero", false,
+     "vertex math with the host's rounding"},
+    {0x534307F6, "spirv_vs_relaxed_math", int64_t(1),
+     "no SM3 zero-multiply emulation in vertex shaders"},
+    {0x534307F6, "spirv_ps_relaxed_math", int64_t(1),
+     "no SM3 zero-multiply emulation in pixel shaders"},
+    {0x534307F6, "spirv_texture_implicit_lod", true,
+     "2D texture fetches with the host's LOD"},
+    {0x534307F6, "vulkan_depth_4x_as_1x", true,
+     "4x depth-only draws into the 1x surface of their samples"},
+    {0x534307F6, "vulkan_samples_as_pixels_simple_ps", true,
+     "4x draws with simple pixel shaders into the 1x surface"},
+    // Assassin's Creed: Brotherhood (Anvil): shader relaxed math, implicit LOD
+    // and 4x-as-1x depth/simple-PS passes lift gameplay 18.3 -> 20.2 fps
+    // (+10.4%, 0 faults, clean image on POCO X6 Pro Mali-G615, 2026-11-27).
+    {0x5553085D, "alu_round_toward_zero", false,
+     "vertex math with the host's rounding"},
+    {0x5553085D, "spirv_vs_relaxed_math", int64_t(1),
+     "no SM3 zero-multiply emulation in vertex shaders"},
+    {0x5553085D, "spirv_ps_relaxed_math", int64_t(1),
+     "no SM3 zero-multiply emulation in pixel shaders"},
+    {0x5553085D, "spirv_texture_implicit_lod", true,
+     "2D texture fetches with the host's LOD"},
+    {0x5553085D, "vulkan_depth_4x_as_1x", true,
+     "4x depth-only draws into the 1x surface of their samples"},
+    {0x5553085D, "vulkan_samples_as_pixels_simple_ps", true,
+     "4x draws with simple pixel shaders into the 1x surface"},
 };
 
 // Same path/priority as a per-game config file.
