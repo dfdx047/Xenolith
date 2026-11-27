@@ -145,3 +145,39 @@ GPU/driver, not of a title:
   Qualcomm proprietary drivers — pixel shaders read zeros through
   dynamic-offset uniform descriptors (a650/a740/a830 blobs). Turnip handles it
   and may opt in for the small binding-update win.
+
+## Sprint-verified built-in quirks & driver findings (Xenolith `e944cb8d4`, 2026-11-27)
+
+The following title quirks are now **built into `game_quirks.cc`** (applied automatically at per-game-config priority — no manual `.config.toml` needed) and paired with curated entries in `app/src/main/assets/settings-profiles/recommended.json`:
+
+- **Forza Horizon (`4D5309C9`) & Forza Horizon 2 (`4D530AA4`) on Arm Mali**:
+  `vulkan_msaa_4x_as_2x2 = false` (scoped to `IsMali` only). Native hardware 4x MSAA avoids the 2560×1024 4× fragment cost on Mali-G615, lifting Forza Horizon gameplay from **13.0 → 16.1 fps (+23.8%)** with 0 faults and identical image. Do **not** set globally on Mali (tested A/B across 7 titles: regresses Mortal Kombat by -13% and crashes Halo: Reach).
+- **Forza Horizon (`4D5309C9`) on Adreno 6xx and older**:
+  `msaa_4x_as_2x = true` (`IsAdrenoBelow700`). Lifts Retroid Pocket 5 (Adreno 650, capped) gameplay from **8.7 → 11.0–12.0 fps** with no visible degradation at 1080p.
+- **Assassin's Creed: Brotherhood (`5553085D`), Batman: Arkham Asylum (`534307F6`), Gears of War: Judgment (`4D530A26`)**:
+  `alu_round_toward_zero = false`, `spirv_vs_relaxed_math = 1`, `spirv_ps_relaxed_math = 1`, `spirv_texture_implicit_lod = true`, `vulkan_depth_4x_as_1x = true`, `vulkan_samples_as_pixels_simple_ps = true`. Verified A/B on POCO X6 Pro (Mali-G615):
+  - AC: Brotherhood: **18.3 → 20.5 fps (+12.0%)**, 0 faults, clean image.
+  - Batman: Arkham Asylum: **17.4 → 18.6 fps (+6.9%, 19 fps peak)**, 0 faults.
+  - Gears of War: Judgment: **12.5 → 13.4 fps (+7.2%, 14 fps peak; +43% vs 22/11 baseline)**, 0 faults.
+- **Left 4 Dead (`45410830`)**:
+  `readback_resolve = "fast"` + automatic default-on install-to-cache patch (`ec0965f95` / `0fb053a89`). Fixes the `"PPPP PPP"` garbled VGUI glyph bug on Qualcomm vendor drivers while maintaining locked **30.0 fps** on RP5.
+
+### Verified driver wins (Turnip vs Qualcomm Vendor)
+- **Odin 3 (Adreno 830) — Turnip mainline v32 (`TU_DEBUG=sysmem`)**:
+  - **Warhammer 40,000: Space Marine (`5451082C`)**: **13.7 → 30.0 fps (+119%)** in full Ork combat, 0 faults.
+  - **Saints Row: The Third (`5451086D`)**: **28.3 → 41.5 fps (+47%)** + brighter interior lighting.
+  - **Rise of the Tomb Raider (`53510823`)**: **24.2 → 28.6 fps (+18%)** with clean HDR.
+  - **The Elder Scrolls V: Skyrim (`425307E6`)**: **27.4 → 30.0 fps (+9.5%)**.
+  - *Caveat:* **Split/Second (`425607E7`)** requires Qualcomm vendor zero-copy (`shared_memory_zero_copy_qualcomm = true`); Turnip and Mali both show black sky/white bands.
+- **Retroid Pocket 5 (Adreno 650, capped) — purple-turnip T30 / Turnip K11 R8**:
+  - **Fallout: New Vegas (`425307E0`)**: fixes dark interiors on Qualcomm vendor and lifts gameplay **9.7 → 15.4 fps (+59%)**.
+  - **Forza Horizon**: **11–12 → 20–21 fps** on purple-turnip T30 (note ~1-in-3 launch crash instability).
+  - **Call of Duty 4**: **24.4 → 34.9 fps** on Turnip K11 R8.
+
+### Known cross-GPU / driver-specific issues documented during sprint
+- **Arm Mali r44p1 shader compiler `SIGSEGV` in `libGLES_mali.so`**: confirmed in **Fracture**, **Midnight Club: Los Angeles**, and **Tekken Tag Tournament 2** (all three run cleanly on Adreno 650/830).
+- **Splinter Cell: Conviction (`5553080B`)**: HUD renders crisply over a pure black 3D world across all three GPUs (Adreno 830, Adreno 650, Mali-G615) — cross-GPU emulator issue, not driver-specific.
+- **Tomb Raider: Legend**: bright white overexposure wash on both Mali-G615 and Adreno 650.
+- **Skyrim (`425307E6`) & Mass Effect 2 (`454108CE`)**: Skyrim's grey floating polygon plane and Mass Effect 2's dark facial triangles reproduce identically on both Qualcomm vendor and Turnip v32 (emulator/engine bugs, not driver bugs).
+- **Halo: Combat Evolved Anniversary (`4D5308CE`)**: boots to Settings menu on POCO, hits guest data fault (`00000004` at `82927BE8`) around frame 2999.
+- **Non-playable / installer discs identified during audit**: *Watch Dogs (Disc 1)* (mandatory HDD installer), *Dark Souls II: SotFS (Disc 1)* (requires Compatibility Pack from Disc 2), *Splinter Cell: Blacklist (Disc 1)* (prompts Disc 2), *Mass Effect (USA)* Bonus/DLC Disc, *Gears of War 2 (USA)* Making-Of Bonus Disc.
