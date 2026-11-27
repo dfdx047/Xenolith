@@ -292,14 +292,14 @@ fun DriversScreen(
         onBack = onBack, headIcon = XdIcons.chip,
     ) {
         if (!xendroid.compose.driver.CustomDrivers.supported) XdNote(stringResource(R.string.xd_drv_unsupported), tone = NoteTone.WARN)
-        dev.dfd.x360.ui.XTitle(stringResource(R.string.x_drv_on_device), note = stringResource(R.string.x_drv_on_device_note))
+        dev.dfd.x360.ui.XTitle(stringResource(R.string.x_drv_on_device), note = stringResource(R.string.x_drv_on_device_note), collapsibleNote = true)
         InstalledStrip(state, current, gamesWithDriver, onImport = { pickZip.launch(arrayOf("application/zip")) }, onRemove = { removing = it })
         EffectiveNote(state, current)
-        androidx.compose.foundation.layout.Spacer(Modifier.height(18.dp))
-        dev.dfd.x360.ui.XTitle(stringResource(R.string.x_drv_get))
+        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+        dev.dfd.x360.ui.XTitle(stringResource(R.string.x_drv_get), note = stringResource(R.string.x_drv_devs_note), collapsibleNote = true)
         dev.dfd.x360.drivers.DriverDownloads(state.gpu, state.sources, current, state::installedPath, state.downloading, state.progress,
             download = { state.download(it, current) })
-        androidx.compose.foundation.layout.Spacer(Modifier.height(18.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
         dev.dfd.x360.ui.XRow(stringResource(R.string.x_drv_more), note = stringResource(R.string.x_drv_more_note), icon = XdIcons.sliders,
             onClick = { more = !more }, trailing = {
                 androidx.compose.material3.Icon(if (more) XdIcons.chevD else XdIcons.chevR, null, Modifier.size(16.dp), tint = Xd.colors.fg3)
@@ -442,28 +442,31 @@ private fun DriverTile(title: String, note: String, inUse: Boolean, icon: androi
                        onUse: () -> Unit, onRemove: (() -> Unit)?, dashed: Boolean = false, enabled: Boolean = true) {
     val c = Xd.colors
     val shape = dev.dfd.x360.ui.FacetShape(12.dp, 12.dp)
-    Box(Modifier.width(196.dp)) {
+    Box(Modifier.width(168.dp)) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 104.dp)
+            Modifier.fillMaxWidth().heightIn(min = 84.dp)
                 .clip(shape)
                 .background(if (inUse) c.acc.copy(alpha = 0.16f) else c.s1)
                 .border(if (inUse) 2.dp else 1.dp, if (inUse) c.acc else c.line.copy(alpha = if (dashed) 0.9f else 0.5f), shape)
                 .clickable(enabled = enabled && !inUse) { dev.dfd.x360.sound.MenuSounds.play(dev.dfd.x360.sound.Sfx.SWAP); onUse() }
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                androidx.compose.material3.Icon(if (inUse) XdIcons.check else icon, null, Modifier.size(18.dp), tint = if (inUse) c.acc else c.fg2)
+            Row(Modifier.padding(end = if (onRemove != null && !inUse) 24.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                androidx.compose.material3.Icon(if (inUse) XdIcons.check else icon, null, Modifier.size(16.dp), tint = if (inUse) c.acc else c.fg2)
                 Text(stringResource(if (inUse) R.string.x_drv_in_use else if (dashed) R.string.x_drv_add else R.string.x_drv_tap_use).uppercase(),
-                    style = XdText.eyebrow.copy(fontSize = 9.5.sp), color = if (inUse) c.acc else c.fg3, maxLines = 1)
+                    style = XdText.eyebrow.copy(fontSize = 9.sp), color = if (inUse) c.acc else c.fg3, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
-            Text(title, style = XdText.labelSm, color = c.fg, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(note, style = XdText.tiny, color = c.fg3, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(title, style = XdText.labelSm.copy(fontSize = 13.sp, lineHeight = 16.sp), color = c.fg, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(note, style = XdText.tiny, color = c.fg3, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         if (onRemove != null && !inUse) Box(
-            Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
                 .background(c.s2).clickable { onRemove() }, contentAlignment = Alignment.Center) {
-            androidx.compose.material3.Icon(XdIcons.x, stringResource(R.string.common_remove), Modifier.size(14.dp), tint = c.fg2)
+            androidx.compose.material3.Icon(XdIcons.x, stringResource(R.string.common_remove), Modifier.size(13.dp), tint = c.fg2)
         }
     }
 }

@@ -29,7 +29,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -88,10 +90,14 @@ fun XPanel(modifier: Modifier = Modifier, padding: Dp = 16.dp, color: Color = Xd
 
 /** A section title with the measuring rule under it (a short accent bar and a hairline). */
 @Composable
-fun XTitle(text: String, modifier: Modifier = Modifier, note: String? = null) {
+fun XTitle(text: String, modifier: Modifier = Modifier, note: String? = null, collapsibleNote: Boolean = false) {
     val c = Xd.colors
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(text, style = XdText.h1, color = c.fg)
+    var noteOpen by remember(text, note) { mutableStateOf(false) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text, style = XdText.h2, color = c.fg, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (collapsibleNote && !note.isNullOrBlank()) HelpButton(noteOpen) { noteOpen = !noteOpen }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(22.dp).height(3.dp).panel(FacetShape(2.dp, 2.dp), c.acc, edge = false))
             Canvas(Modifier.padding(start = 6.dp).width(60.dp).height(3.dp)) {
@@ -99,7 +105,10 @@ fun XTitle(text: String, modifier: Modifier = Modifier, note: String? = null) {
                 drawCircle(c.acc2.copy(alpha = 0.7f), 2.dp.toPx(), Offset(size.width, size.height / 2))
             }
         }
-        if (note != null) Text(note, style = XdText.bodySm, color = c.fg2)
+        if (note != null) {
+            if (collapsibleNote) HelpText(noteOpen, note)
+            else Text(note, style = XdText.note, color = c.fg2)
+        }
     }
 }
 
@@ -186,11 +195,12 @@ class HomeCard(val id: String, val icon: ImageVector, val title: String, val not
 @Composable
 fun HomeCards(cards: List<HomeCard>, onOpen: (String) -> Unit) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < 460.dp
         val columns = when { maxWidth >= 760.dp -> 3; maxWidth >= 460.dp -> 2; else -> 1 }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
             cards.chunked(columns).forEach { row ->
                 Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { card -> HubCard(card, Modifier.weight(1f).fillMaxHeight(), onOpen) }
+                    row.forEach { card -> HubCard(card, compact, Modifier.weight(1f).fillMaxHeight(), onOpen) }
                     repeat(columns - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -199,27 +209,27 @@ fun HomeCards(cards: List<HomeCard>, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun HubCard(card: HomeCard, modifier: Modifier, onOpen: (String) -> Unit) {
+private fun HubCard(card: HomeCard, compact: Boolean, modifier: Modifier, onOpen: (String) -> Unit) {
     val c = Xd.colors
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.97f else if (focused) 1.02f else 1f, label = "card")
-    val shape = FacetShape(14.dp, 14.dp)
+    val shape = FacetShape(12.dp, 12.dp)
     Row(
         modifier.graphicsLayer { scaleX = scale; scaleY = scale }
             .panel(shape, if (focused) c.acc.copy(alpha = 0.18f) else c.s1)
             .then(if (focused) Modifier.border(2.dp, c.acc, shape) else Modifier)
             .clickable(interaction, null, role = androidx.compose.ui.semantics.Role.Button) { MenuSounds.play(Sfx.OPEN); onOpen(card.id) }
-            .padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            .padding(if (compact) 11.dp else 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).background(c.acc.copy(alpha = 0.16f), FacetShape(10.dp, 8.dp)), contentAlignment = Alignment.Center) {
-            Icon(card.icon, null, Modifier.size(22.dp), tint = c.acc)
+        Box(Modifier.size(if (compact) 34.dp else 40.dp).background(c.acc.copy(alpha = 0.16f), FacetShape(9.dp, 7.dp)), contentAlignment = Alignment.Center) {
+            Icon(card.icon, null, Modifier.size(if (compact) 19.dp else 22.dp), tint = c.acc)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(card.title, style = XdText.label, color = c.fg)
-            Text(card.note, style = XdText.tiny, color = c.fg3)
+            Text(card.title, style = if (compact) XdText.labelSm else XdText.label, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(card.note, style = XdText.tiny, color = c.fg3, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

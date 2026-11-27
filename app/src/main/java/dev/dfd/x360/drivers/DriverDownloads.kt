@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.dfd.x360.look.panel
 import dev.dfd.x360.sound.MenuSounds
 import dev.dfd.x360.sound.Sfx
@@ -90,8 +91,7 @@ fun DriverDownloads(
     AnimatedContent(open, label = "dev", transitionSpec = {
         (fadeIn(tween(200)) + slideInHorizontally(tween(240)) { if (targetState != null) it / 10 else -it / 10 }) togetherWith fadeOut(tween(90))
     }) { dev ->
-        if (dev == null) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.x_drv_devs_note), style = XdText.bodySm, color = c.fg2)
+        if (dev == null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val cards = keys.mapNotNull { key ->
                 val st = states[key]
                 val n = st?.drivers?.size
@@ -107,12 +107,16 @@ fun DriverDownloads(
             }
             HomeCards(cards) { key -> MenuSounds.play(Sfx.OPEN); open = key }
             if (keys.all { states[it]?.drivers?.isEmpty() == true }) Text(stringResource(R.string.x_drv_none_dev), style = XdText.bodySm, color = c.fg3)
-        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        } else Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             val cat = DriverCatalog.byKey(dev)
-            XdButton(stringResource(R.string.x_drv_all_devs), { MenuSounds.play(Sfx.BACK); open = null }, kind = XdButtonKind.GHOST,
-                size = XdButtonSize.SM, icon = XdIcons.back)
-            Text(cat?.owner ?: dev.substringBefore('/'), style = XdText.h1, color = c.fg)
-            Text(listOfNotNull(cat?.let { DriverCatalog.describe(it, androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language) }, dev).joinToString(" · "), style = XdText.note, color = c.fg3)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                XdButton(stringResource(R.string.x_drv_all_devs), { MenuSounds.play(Sfx.BACK); open = null }, kind = XdButtonKind.GHOST,
+                    size = XdButtonSize.SM, icon = XdIcons.back)
+                Text(cat?.owner ?: dev.substringBefore('/'), style = XdText.h2, color = c.fg, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
+            Text(listOfNotNull(cat?.let { DriverCatalog.describe(it, androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language) }, dev).joinToString(" · "),
+                style = XdText.tiny, color = c.fg3, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val st = states[dev]
             when {
                 st?.drivers == null -> XdBar(0.3f)
@@ -121,25 +125,26 @@ fun DriverDownloads(
                     val installed = installedPath(d)
                     val inUse = installed != null && installed == current
                     Row(Modifier.fillMaxWidth().panel(FacetShape(10.dp, 10.dp), if (inUse) c.acc.copy(alpha = 0.14f) else c.s1)
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(d.version, style = XdText.labelSm.copy(fontSize = 13.sp, lineHeight = 16.sp), color = c.fg, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(d.version, style = XdText.labelSm, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                if (i == 0) Text(stringResource(R.string.x_drv_newest), style = XdText.tiny.copy(fontSize = 10.5.sp), color = c.acc, maxLines = 1)
+                                Text(listOfNotNull(d.publishedAt.take(10).ifEmpty { null }, d.name).joinToString(" · "),
+                                    style = XdText.tiny.copy(fontSize = 10.5.sp), color = c.fg3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false))
-                                if (i == 0) Text(stringResource(R.string.x_drv_newest), style = XdText.tiny, color = c.acc)
                             }
-                            Text(listOfNotNull(d.name, d.publishedAt.take(10).ifEmpty { null }).joinToString(" · "), style = XdText.tiny, color = c.fg3,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         when {
-                            downloading == d.url -> Column(Modifier.width(96.dp)) {
+                            downloading == d.url -> Column(Modifier.width(76.dp)) {
                                 XdBar(progress / 100f)
                                 Text("$progress%", style = XdText.tiny, color = c.fg3)
                             }
                             inUse -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(XdIcons.check, null, Modifier.size(16.dp), tint = c.acc)
-                                Text(stringResource(R.string.x_drv_in_use), style = XdText.labelSm, color = c.acc)
+                                Icon(XdIcons.check, null, Modifier.size(15.dp), tint = c.acc)
+                                Text(stringResource(R.string.x_drv_in_use), style = XdText.tiny, color = c.acc, maxLines = 1)
                             }
                             else -> XdButton(stringResource(if (installed != null) R.string.x_drv_use else R.string.x_drv_install), { download(d) },
                                 size = XdButtonSize.SM, kind = if (installed != null) XdButtonKind.SECONDARY else XdButtonKind.PRIMARY,

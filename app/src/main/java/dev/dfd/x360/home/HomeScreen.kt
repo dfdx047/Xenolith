@@ -345,14 +345,14 @@ private fun ShowcaseBody(
             val frontH = (full - 18.dp).coerceIn(160.dp, 420.dp)
             val frontW = frontH * 0.75f
             // The info panel takes the lower half on the right; the covers behind stand above it.
-            val infoTop = full * 0.47f
+            val infoTop = full * 0.44f
             Box(Modifier.fillMaxSize().padding(start = 18.dp, top = 6.dp)) {
-                Showcase(games, index, onIndex, cover, frontH, (infoTop - 22.dp).coerceAtMost(frontH * 0.62f), infoTop - 12.dp,
+                Showcase(games, index, onIndex, cover, frontH, (infoTop - 20.dp).coerceAtMost(frontH * 0.60f), infoTop - 10.dp,
                     Modifier.fillMaxSize(), focus, h.onPlay, h.onOpen, padKeys)
                 selected?.let {
                     GameInfo(it, h, portrait = false,
                         Modifier.align(Alignment.BottomEnd).padding(start = frontW + 16.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth()
-                            .height(full - infoTop - 22.dp))
+                            .height((full - infoTop - 12.dp).coerceAtLeast(156.dp)))
                 }
             }
         }
@@ -372,25 +372,40 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
     val fav = h.data.favorite(game)
     // dfd.x360 perf: the panel and its buttons stay; only the game's text slides in, so a move
     // in the showcase composes a few lines of text instead of a whole new panel.
-    Column(modifier.panel(FacetShape(16.dp, 18.dp), c.s1.copy(alpha = if (c.s1.alpha < 1f) c.s1.alpha else 0.88f), clipContent = false).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Box(if (portrait) Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()) {
+    Column(modifier.panel(FacetShape(16.dp, 18.dp), c.s1.copy(alpha = if (c.s1.alpha < 1f) c.s1.alpha else 0.88f), clipContent = false)
+        .padding(horizontal = 14.dp, vertical = if (portrait) 12.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (portrait) 8.dp else 6.dp)) {
+      // Top row: game title on the left, Play button on the opposite side (always visible, never clipped).
+      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          Box(Modifier.weight(1f)) {
+              AnimatedContent(game.identityKey, label = "infoTitle", transitionSpec = {
+                  (fadeIn(tween(180, delayMillis = 30)) + androidx.compose.animation.slideInVertically(tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 6 }) togetherWith
+                      fadeOut(tween(80))
+              }) { _ ->
+                  Text(displayName(game),
+                      style = if (portrait) XdText.h2.copy(fontSize = 19.sp, lineHeight = 23.sp) else XdText.h1.copy(fontSize = 22.sp, lineHeight = 25.sp),
+                      color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+              }
+          }
+          XdButton(stringResource(R.string.x_home_play), { MenuSounds.play(Sfx.LAUNCH); h.onPlay(game) }, kind = XdButtonKind.PRIMARY,
+              size = XdButtonSize.MD, icon = XdIcons.play, enabled = !h.preparing)
+      }
+      Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
       AnimatedContent(game.identityKey, label = "info", transitionSpec = {
           (fadeIn(tween(200, delayMillis = 40)) + androidx.compose.animation.slideInVertically(tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 6 }) togetherWith
               fadeOut(tween(90))
       }) { _ ->
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(displayName(game), style = if (portrait) XdText.h2 else XdText.hero.copy(fontSize = 27.sp, lineHeight = 29.sp), color = c.fg,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(verticalArrangement = Arrangement.spacedBy(if (portrait) 8.dp else 5.dp)) {
             val by = listOfNotNull(meta?.developer, meta?.year()).joinToString(" · ")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (by.isNotEmpty()) Text(by, style = XdText.bodySm, color = c.fg2, modifier = Modifier.padding(end = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (by.isNotEmpty()) Text(by, style = XdText.bodySm.copy(fontSize = 12.5.sp), color = c.fg2, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 3.dp).align(Alignment.CenterVertically))
                 Tag(formatLabel(game.format))
                 if (game.isMultiDisc) Tag("${game.discNumber}/${game.discCount}")
                 status?.let { Tag(compatStatusText(it), color = c.status(xendroid.compose.ui.design.CompatTone.valueOf(toneOf(it)))) }
                 meta?.genres?.firstOrNull()?.let { Tag(it) }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val version = details?.updateVersions?.values?.maxOrNull() ?: details?.updates?.lastOrNull()
                 Meta(stringResource(R.string.x_meta_version), version ?: stringResource(R.string.x_meta_base))
                 Meta(stringResource(R.string.x_meta_dlc), details?.dlcCount?.takeIf { it > 0 }?.toString() ?: stringResource(R.string.x_meta_no_dlc))
@@ -405,22 +420,20 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
         }
       }
       }
-            if (!portrait) Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                XdButton(stringResource(R.string.x_home_play), { MenuSounds.play(Sfx.LAUNCH); h.onPlay(game) }, kind = XdButtonKind.PRIMARY,
-                    size = if (portrait) XdButtonSize.MD else XdButtonSize.LG, icon = XdIcons.play, enabled = !h.preparing)
-                XdButton(stringResource(R.string.x_home_details), { MenuSounds.play(Sfx.OPEN); h.onOpen(game) }, kind = XdButtonKind.SECONDARY,
-                    size = if (portrait) XdButtonSize.MD else XdButtonSize.MD, icon = XdIcons.info)
-                if (portrait) {
-                    Spacer(Modifier.weight(1f))
-                    XdIconButton(if (fav) XdIcons.starFilled else XdIcons.star,
-                        stringResource(if (fav) R.string.x_home_unfavorite else R.string.x_home_favorite),
-                        { MenuSounds.play(Sfx.SWAP); h.onFavorite(game) })
-                } else {
-                    XdButton(if (fav) stringResource(R.string.x_home_unfavorite) else stringResource(R.string.x_home_favorite),
-                        { MenuSounds.play(Sfx.SWAP); h.onFavorite(game) }, kind = XdButtonKind.GHOST, icon = if (fav) XdIcons.starFilled else XdIcons.star)
-                }
-            }
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+          XdButton(stringResource(R.string.x_home_details), { MenuSounds.play(Sfx.OPEN); h.onOpen(game) }, kind = XdButtonKind.SECONDARY,
+              size = XdButtonSize.SM, icon = XdIcons.info)
+          if (portrait) {
+              Spacer(Modifier.weight(1f))
+              XdIconButton(if (fav) XdIcons.starFilled else XdIcons.star,
+                  stringResource(if (fav) R.string.x_home_unfavorite else R.string.x_home_favorite),
+                  { MenuSounds.play(Sfx.SWAP); h.onFavorite(game) })
+          } else {
+              XdButton(if (fav) stringResource(R.string.x_home_unfavorite) else stringResource(R.string.x_home_favorite),
+                  { MenuSounds.play(Sfx.SWAP); h.onFavorite(game) }, kind = XdButtonKind.GHOST, size = XdButtonSize.SM,
+                  icon = if (fav) XdIcons.starFilled else XdIcons.star)
+          }
+      }
     }
 }
 
@@ -435,8 +448,8 @@ private fun toneOf(s: xendroid.compose.compatibility.CompatStatus) = when (s) {
 @Composable
 private fun Tag(text: String, color: Color = Xd.colors.fg2) {
     val c = Xd.colors
-    Text(text, style = XdText.chip, color = color, maxLines = 1,
-        modifier = Modifier.border(1.dp, color.copy(alpha = 0.45f), FacetShape(6.dp, 5.dp)).padding(horizontal = 7.dp, vertical = 2.dp))
+    Text(text, style = XdText.chip.copy(fontSize = 10.5.sp), color = color, maxLines = 1,
+        modifier = Modifier.border(1.dp, color.copy(alpha = 0.45f), FacetShape(6.dp, 5.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
     @Suppress("UNUSED_EXPRESSION") c
 }
 
@@ -444,8 +457,8 @@ private fun Tag(text: String, color: Color = Xd.colors.fg2) {
 private fun Meta(label: String, value: String) {
     val c = Xd.colors
     Column {
-        if (label.isNotEmpty()) Text(label.uppercase(), style = XdText.eyebrow.copy(fontSize = 9.5.sp), color = c.fg3, maxLines = 1)
-        Text(value, style = XdText.labelSm, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
+        if (label.isNotEmpty()) Text(label.uppercase(), style = XdText.eyebrow.copy(fontSize = 9.sp), color = c.fg3, maxLines = 1)
+        Text(value, style = XdText.labelSm.copy(fontSize = 12.5.sp), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
     }
 }
 
