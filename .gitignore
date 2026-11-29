@@ -190,6 +190,8 @@ app/src/debug/jniLibs/
 xendroid-fork.jks
 
 *.jks
+keystore/
+APK/
 local.properties
 .gradle/
 .cxx/

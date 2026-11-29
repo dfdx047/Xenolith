@@ -6,9 +6,13 @@ import org.junit.Test
 class ReleaseTagsTest {
     @Test fun parsesNumberedAndLegacyTags() {
         assertEquals(ReleaseTag(42, "1a2b3c4d"), parseReleaseTag("XenDroid-v42-1A2B3C4D"))
+        assertEquals(ReleaseTag(100, "1a2b3c4d"), parseReleaseTag("Xenolith-v100-1A2B3C4D"))
+        assertEquals(ReleaseTag(100, "v0.1-beta"), parseReleaseTag("v0.1-beta"))
+        assertEquals(ReleaseTag(200, "v0.2-beta"), parseReleaseTag("v0.2-beta"))
+        assertEquals(ReleaseTag(10000, "v1.0"), parseReleaseTag("v1.0"))
         assertEquals(ReleaseTag(null, "1a2b3c4d"), parseReleaseTag("XenDroid-1a2b3c4d"))
         assertNull(parseReleaseTag("XenDroid-latest"))
-        assertNull(parseReleaseTag("v1.0"))
+        assertNull(parseReleaseTag("latest"))
     }
 
     @Test fun onlyAStrictlyNewerNumberedBuildIsAnUpdate() {

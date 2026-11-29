@@ -46,6 +46,13 @@ class ReleaseFeedTest {
         assertNull(chooseUpdate(listOf(release(20, assets = emptyList())), UpdateChannel.STABLE, 9, "abc", null))
         // Old tags without a version code are never offered.
         assertNull(chooseUpdate(listOf(release(20).copy(tagName = "XenDroid-abc1234")), UpdateChannel.STABLE, 9, "x", null))
+        // SemVer tags (e.g. v0.1-beta=100 -> v0.2-beta=200 -> v0.2.1=201) compare monotonically.
+        val semverFeed = listOf(
+            FeedRelease("v0.1-beta", "v0.1-beta", "notes", "https://github.com/r/1", true, false, listOf(apk("Xenolith-v0.1-beta.apk"))),
+            FeedRelease("v0.2-beta", "v0.2-beta", "notes", "https://github.com/r/2", true, false, listOf(apk("Xenolith-v0.2-beta.apk"))),
+        )
+        assertEquals(200, chooseUpdate(semverFeed, UpdateChannel.PREVIEW, 100, "abc", null)!!.tag!!.versionCode)
+        assertNull(chooseUpdate(semverFeed, UpdateChannel.PREVIEW, 200, "abc", null))
     }
 
     @Test fun aDownloadIsKeptOnlyWhenSizeAndHashMatch() {

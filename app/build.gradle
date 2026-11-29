@@ -157,6 +157,21 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            def propsFile = rootProject.file('keystore/signing.properties')
+            def ksProps = new Properties()
+            if (propsFile.isFile()) propsFile.withInputStream { ksProps.load(it) }
+            def ksPath = System.getenv('XENOLITH_KEYSTORE_PATH') ?: ksProps.getProperty('storeFile')
+            if (ksPath) {
+                storeFile rootProject.file(ksPath)
+                storePassword System.getenv('XENOLITH_KEYSTORE_PASSWORD') ?: ksProps.getProperty('storePassword')
+                keyAlias System.getenv('XENOLITH_KEY_ALIAS') ?: ksProps.getProperty('keyAlias')
+                keyPassword System.getenv('XENOLITH_KEY_PASSWORD') ?: ksProps.getProperty('keyPassword')
+            }
+        }
+    }
+
     buildTypes {
         // Own application id so a debug build installs alongside a release one.
         // The java namespace stays xendroid.compose, so JNI FindClass is unaffected.
@@ -179,15 +194,17 @@ android {
             versionNameSuffix '-uitest'
             matchingFallbacks = ['debug']
         }
-release {
-    // -PxendroidReleaseIdSuffix=.fork.opt installs a test build alongside the
-    // regular one; -PxendroidReleaseDebuggable allows run-as/simpleperf on it.
-    applicationIdSuffix project.findProperty('xendroidReleaseIdSuffix') ?: ''
-    debuggable project.hasProperty('xendroidReleaseDebuggable')
-    minifyEnabled false
-    shrinkResources false
-      }
-        
+        release {
+            // -PxendroidReleaseIdSuffix=.fork.opt installs a test build alongside the
+            // regular one; -PxendroidReleaseDebuggable allows run-as/simpleperf on it.
+            applicationIdSuffix project.findProperty('xendroidReleaseIdSuffix') ?: ''
+            debuggable project.hasProperty('xendroidReleaseDebuggable')
+            minifyEnabled false
+            shrinkResources false
+            if (signingConfigs.release.storeFile != null && signingConfigs.release.storeFile.isFile()) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 }
 

@@ -12,64 +12,6 @@ name: Site
 # (Settings -> Pages). The checkout and path lists mirror sparsePaths in
 # website/site.config.mjs; the site build fails when they drift apart.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'website/**'
-      - 'README.md'
-      - 'README.pt-BR.md'
-      - 'BUILD.md'
-      - 'GAME_COMPAT.md'
-      - 'THIRD-PARTY-NOTICES.md'
-      - 'local.properties.example'
-      - 'app/build.gradle'
-      - 'app/src/main/**'
-      - 'emulator-core/build.gradle'
-      - 'emulator-core/src/main/assets/**'
-      - 'emulator-core/src/main/java/**'
-      - 'emulator-core/src/main/cpp/*.cpp'
-      - 'emulator-core/src/main/cpp/*.h'
-      - 'emulator-core/src/main/cpp/xenia/LICENSE'
-      - 'emulator-core/src/main/cpp/xenia/src/xenia/**'
-      - 'emulator-core/src/main/cpp/xenia/assets/game-compatibility/**'
-      - 'patches/xenia-canary/patches/**'
-      - 'docs/**'
-      - 'performance-tests/**'
-      - 'tools/**'
-      - '.github/**'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'website/**'
-      - 'README.md'
-      - 'README.pt-BR.md'
-      - 'BUILD.md'
-      - 'GAME_COMPAT.md'
-      - 'THIRD-PARTY-NOTICES.md'
-      - 'local.properties.example'
-      - 'app/build.gradle'
-      - 'app/src/main/**'
-      - 'emulator-core/build.gradle'
-      - 'emulator-core/src/main/assets/**'
-      - 'emulator-core/src/main/java/**'
-      - 'emulator-core/src/main/cpp/*.cpp'
-      - 'emulator-core/src/main/cpp/*.h'
-      - 'emulator-core/src/main/cpp/xenia/LICENSE'
-      - 'emulator-core/src/main/cpp/xenia/src/xenia/**'
-      - 'emulator-core/src/main/cpp/xenia/assets/game-compatibility/**'
-      - 'patches/xenia-canary/patches/**'
-      - 'docs/**'
-      - 'performance-tests/**'
-      - 'tools/**'
-      - '.github/**'
-  # Releases are published by the "Xendroid+" workflow with the run's token,
-  # which starts no other workflow; its completion does.
-  workflow_run:
-    workflows: ['Xendroid+']
-    types: [completed]
-    branches: [main]
-  schedule:
-    - cron: '41 6 * * *'
   workflow_dispatch:
 
 permissions:

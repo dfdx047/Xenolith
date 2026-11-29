@@ -25,10 +25,11 @@ data class FeedRelease(
 fun parseAssetDigest(digest: String?): String? =
     digest?.trim()?.lowercase()?.takeIf { it.matches(Regex("sha256:[0-9a-f]{64}")) }?.removePrefix("sha256:")
 
-/** The installable APK of a release: CI uploads exactly one `XenDroid_Release_<sha>.apk`. */
+/** The installable APK of a release: prefers Xenolith / XenDroid release APK or a single APK asset. */
 fun apkAsset(release: FeedRelease): ReleaseAsset? {
     val apks = release.assets.filter { it.name.endsWith(".apk", ignoreCase = true) && it.size > 0 }
-    return apks.singleOrNull { it.name.startsWith("XenDroid_Release_") } ?: apks.singleOrNull()
+    return apks.singleOrNull { it.name.startsWith("Xenolith") || it.name.startsWith("XenDroid_Release_") }
+        ?: apks.singleOrNull()
 }
 
 /**
