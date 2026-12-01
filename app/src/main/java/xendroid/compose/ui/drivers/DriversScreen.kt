@@ -38,6 +38,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -442,9 +443,9 @@ private fun DriverTile(title: String, note: String, inUse: Boolean, icon: androi
                        onUse: () -> Unit, onRemove: (() -> Unit)?, dashed: Boolean = false, enabled: Boolean = true) {
     val c = Xd.colors
     val shape = dev.dfd.x360.ui.FacetShape(12.dp, 12.dp)
-    Box(Modifier.width(168.dp)) {
+    Box(Modifier.widthIn(min = 160.dp, max = 220.dp)) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 84.dp)
+            Modifier.fillMaxWidth().heightIn(min = 88.dp)
                 .clip(shape)
                 .background(if (inUse) c.acc.copy(alpha = 0.16f) else c.s1)
                 .border(if (inUse) 2.dp else 1.dp, if (inUse) c.acc else c.line.copy(alpha = if (dashed) 0.9f else 0.5f), shape)
@@ -461,7 +462,7 @@ private fun DriverTile(title: String, note: String, inUse: Boolean, icon: androi
             }
             Text(title, style = XdText.labelSm.copy(fontSize = 13.sp, lineHeight = 16.sp), color = c.fg, maxLines = 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(note, style = XdText.tiny, color = c.fg3, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(note, style = XdText.tiny, color = c.fg3, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         if (onRemove != null && !inUse) Box(
             Modifier.align(Alignment.TopEnd).padding(5.dp).size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)

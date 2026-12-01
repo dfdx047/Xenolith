@@ -21,10 +21,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -131,7 +134,7 @@ fun XdButton(
             // An accent ring would vanish on the accent fill of a primary button.
             .focusRing(shape, color = if (kind == XdButtonKind.PRIMARY) c.fg else null)
             .defaultMinSize(minHeight = height)
-            .height(height)
+            .heightIn(min = height)
             .clip(shape)
             .background(bg)
             .then(if (kind == XdButtonKind.GHOST) Modifier.border(1.dp, c.line2, shape) else Modifier)
@@ -139,7 +142,7 @@ fun XdButton(
                 dev.dfd.x360.sound.MenuSounds.play(dev.dfd.x360.sound.Sfx.CONFIRM); onClick()
             }
             .alpha(if (enabled) 1f else 0.42f)
-            .padding(horizontal = pad),
+            .padding(horizontal = pad, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(if (size == XdButtonSize.SM) 6.dp else 8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -213,6 +216,7 @@ fun XdChip(
  * Segmented control (two to six short options); [accent] fills the chosen one in the accent.
  * [counts], one per option, show after the labels ("Essential 24").
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> XdSegmented(
     options: List<Pair<T, String>>,
@@ -225,13 +229,14 @@ fun <T> XdSegmented(
     counts: List<Int>? = null,
 ) {
     val c = Xd.colors
-    Row(
+    FlowRow(
         modifier
             .clip(RoundedCornerShape(11.dp))
             .background(c.s2)
             .padding(3.dp)
             .alpha(if (enabled) 1f else 0.4f),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, (value, label) ->
             val on = value == selected
@@ -239,12 +244,12 @@ fun <T> XdSegmented(
             Box(
                 Modifier
                     .focusRing(shape)
-                    .height(if (compact) 26.dp else if (c.controller) 34.dp else 30.dp)
+                    .heightIn(min = if (compact) 26.dp else if (c.controller) 34.dp else 30.dp)
                     .clip(shape)
                     .background(if (on) (if (accent) c.acc else c.s4) else Color.Transparent)
                     .clickable(enabled = enabled, role = Role.RadioButton) { onSelect(value) }
                     .semantics { this.selected = on }
-                    .padding(horizontal = if (compact) 8.dp else 11.dp),
+                    .padding(horizontal = if (compact) 8.dp else 11.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

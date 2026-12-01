@@ -331,9 +331,9 @@ private fun ShowcaseBody(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         if (portrait) {
             Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val maxByH = (this@BoxWithConstraints.maxHeight * 0.44f).coerceAtMost(360.dp)
-                val maxByW = ((this@BoxWithConstraints.maxWidth - 28.dp) * 0.60f) / 0.75f
-                val frontH = minOf(maxByH, maxByW).coerceAtLeast(150.dp)
+                val maxByH = (this@BoxWithConstraints.maxHeight * 0.36f).coerceIn(130.dp, 320.dp)
+                val maxByW = ((this@BoxWithConstraints.maxWidth - 28.dp) * 0.58f) / 0.75f
+                val frontH = minOf(maxByH, maxByW).coerceAtLeast(130.dp)
                 Showcase(games, index, onIndex, cover, frontH, frontH * 0.62f, frontH + 6.dp,
                     Modifier.fillMaxWidth().height(frontH + 14.dp).padding(top = 6.dp), focus, h.onPlay, h.onOpen, padKeys)
                 selected?.let { GameInfo(it, h, portrait = true, Modifier.weight(1f).fillMaxWidth()) }
@@ -447,7 +447,7 @@ private fun Meta(label: String, value: String) {
     val c = Xd.colors
     Column {
         if (label.isNotEmpty()) Text(label.uppercase(), style = XdText.eyebrow.copy(fontSize = 9.sp), color = c.fg3, maxLines = 1)
-        Text(value, style = XdText.labelSm.copy(fontSize = 12.5.sp), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
+        Text(value, style = XdText.labelSm.copy(fontSize = 12.5.sp), color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
     }
 }
 

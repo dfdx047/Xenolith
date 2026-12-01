@@ -381,8 +381,9 @@ fun XdSettingRow(
     val simple = dev.dfd.x360.ui.LocalHelpBehindButton.current
     var help by androidx.compose.runtime.saveable.rememberSaveable(s.key) { androidx.compose.runtime.mutableStateOf(false) }
     val desc = settingDesc(s)
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val narrow = maxWidth < 470.dp
+        val narrow = maxWidth < 470.dp || fontScale > 1.15f
         Column(
             Modifier.fillMaxWidth().clip(shape)
                 .background(if (changed) c.acc.copy(alpha = 0.08f).compositeOver(c.solid(c.s1)) else c.s1)

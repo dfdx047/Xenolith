@@ -184,15 +184,22 @@ fun XdSheetOption(
     control: (@Composable () -> Unit)? = null,
 ) {
     val c = Xd.colors
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.s1).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = XdText.label, color = c.fg)
-            if (subtitle != null) Text(subtitle, style = XdText.small, color = c.fg3)
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val stacked = control != null && (maxWidth < 430.dp || fontScale > 1.15f)
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.s1).padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = XdText.label, color = c.fg)
+                    if (subtitle != null) Text(subtitle, style = XdText.small, color = c.fg3)
+                }
+                if (!stacked) control?.invoke()
+            }
+            if (stacked) Box(Modifier.fillMaxWidth()) { control?.invoke() }
         }
-        control?.invoke()
     }
 }
 

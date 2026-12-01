@@ -12,10 +12,14 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
@@ -237,19 +241,94 @@ private fun HubCard(card: HomeCard, compact: Boolean, modifier: Modifier, onOpen
 /** Rows show their explanation behind a "?" instead of always (set false where every word is wanted). */
 val LocalHelpBehindButton = androidx.compose.runtime.staticCompositionLocalOf { true }
 
-/** The small "?" that opens a row's explanation. */
+/** The small "?" that opens a row's explanation, with an accessible 48dp hit target. */
 @Composable
 fun HelpButton(open: Boolean, onToggle: () -> Unit) {
     val c = xendroid.compose.ui.design.Xd.colors
     androidx.compose.foundation.layout.Box(
-        Modifier.size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .background(if (open) c.acc.copy(alpha = 0.22f) else c.s2)
-            .border(1.dp, if (open) c.acc else c.line, androidx.compose.foundation.shape.CircleShape)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button) { dev.dfd.x360.sound.MenuSounds.play(dev.dfd.x360.sound.Sfx.OPEN); onToggle() },
+        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = androidx.compose.ui.semantics.Role.Button,
+            ) { dev.dfd.x360.sound.MenuSounds.play(dev.dfd.x360.sound.Sfx.OPEN); onToggle() },
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Text("?", style = xendroid.compose.ui.design.XdText.labelSm.copy(fontSize = 13.sp),
-            color = if (open) c.acc else c.fg2)
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (open) c.acc.copy(alpha = 0.22f) else c.s2)
+                .border(1.dp, if (open) c.acc else c.line, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Text(
+                "?",
+                style = xendroid.compose.ui.design.XdText.labelSm.copy(fontSize = 13.sp),
+                color = if (open) c.acc else c.fg2,
+            )
+        }
+    }
+}
+
+/**
+ * Adaptive option row for settings & preferences: places [control] beside the text on wide
+ * layouts with normal font scale, and stacks cleanly below on narrow portrait phones or large fontScale.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun XOptionRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    icon: ImageVector? = null,
+    badge: String? = null,
+    badgeTone: XTone = XTone.ACCENT,
+    helpText: String? = null,
+    control: @Composable () -> Unit,
+) {
+    val c = Xd.colors
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    var helpOpen by remember(title, helpText) { mutableStateOf(false) }
+    val shape = FacetShape(12.dp, 10.dp)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val stacked = maxWidth < 380.dp || fontScale > 1.15f
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).panel(shape, c.s1)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = c.fg2)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            title,
+                            style = XdText.label,
+                            color = c.fg,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                        )
+                        if (!badge.isNullOrBlank()) {
+                            Box(Modifier.align(Alignment.CenterVertically)) { XBadge(badge, tone = badgeTone) }
+                        }
+                    }
+                    if (!summary.isNullOrBlank()) {
+                        Text(summary, style = XdText.note, color = c.fg3)
+                    }
+                }
+                if (!helpText.isNullOrBlank()) HelpButton(helpOpen) { helpOpen = !helpOpen }
+                if (!stacked) Box(Modifier.align(Alignment.CenterVertically)) { control() }
+            }
+            if (stacked) Box(Modifier.fillMaxWidth().padding(top = 2.dp)) { control() }
+            HelpText(helpOpen, helpText)
+        }
     }
 }
 

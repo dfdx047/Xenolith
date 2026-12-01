@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,35 +126,68 @@ fun DriverDownloads(
                 else -> st.drivers.forEachIndexed { i, d ->
                     val installed = installedPath(d)
                     val inUse = installed != null && installed == current
-                    Row(Modifier.fillMaxWidth().panel(FacetShape(10.dp, 10.dp), if (inUse) c.acc.copy(alpha = 0.14f) else c.s1)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(d.version, style = XdText.labelSm.copy(fontSize = 13.sp, lineHeight = 16.sp), color = c.fg, maxLines = 2,
-                                overflow = TextOverflow.Ellipsis)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (i == 0) Text(stringResource(R.string.x_drv_newest), style = XdText.tiny.copy(fontSize = 10.5.sp), color = c.acc, maxLines = 1)
-                                Text(listOfNotNull(d.publishedAt.take(10).ifEmpty { null }, d.name).joinToString(" · "),
-                                    style = XdText.tiny.copy(fontSize = 10.5.sp), color = c.fg3, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false))
+                    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val stacked = maxWidth < 380.dp || fontScale > 1.15f
+                        Column(
+                            Modifier.fillMaxWidth().panel(FacetShape(10.dp, 10.dp), if (inUse) c.acc.copy(alpha = 0.14f) else c.s1)
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(d.version, style = XdText.labelSm.copy(fontSize = 13.sp, lineHeight = 16.sp), color = c.fg, maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        if (i == 0) Text(stringResource(R.string.x_drv_newest), style = XdText.tiny.copy(fontSize = 10.5.sp), color = c.acc, maxLines = 1)
+                                        Text(listOfNotNull(d.publishedAt.take(10).ifEmpty { null }, d.name).joinToString(" · "),
+                                            style = XdText.tiny.copy(fontSize = 10.5.sp), color = c.fg3, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false))
+                                    }
+                                }
+                                if (!stacked) DriverActionControl(d, installed, inUse, downloading, progress, download)
                             }
-                        }
-                        when {
-                            downloading == d.url -> Column(Modifier.width(76.dp)) {
-                                XdBar(progress / 100f)
-                                Text("$progress%", style = XdText.tiny, color = c.fg3)
+                            if (stacked) Box(Modifier.fillMaxWidth()) {
+                                DriverActionControl(d, installed, inUse, downloading, progress, download)
                             }
-                            inUse -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(XdIcons.check, null, Modifier.size(15.dp), tint = c.acc)
-                                Text(stringResource(R.string.x_drv_in_use), style = XdText.tiny, color = c.acc, maxLines = 1)
-                            }
-                            else -> XdButton(stringResource(if (installed != null) R.string.x_drv_use else R.string.x_drv_install), { download(d) },
-                                size = XdButtonSize.SM, kind = if (installed != null) XdButtonKind.SECONDARY else XdButtonKind.PRIMARY,
-                                icon = if (installed != null) null else XdIcons.download, enabled = downloading == null)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DriverActionControl(
+    d: DriverInfo,
+    installed: String?,
+    inUse: Boolean,
+    downloading: String?,
+    progress: Int,
+    download: (DriverInfo) -> Unit,
+) {
+    val c = Xd.colors
+    when {
+        downloading == d.url -> Column(Modifier.width(76.dp)) {
+            XdBar(progress / 100f)
+            Text("$progress%", style = XdText.tiny, color = c.fg3)
+        }
+        inUse -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(XdIcons.check, null, Modifier.size(15.dp), tint = c.acc)
+            Text(stringResource(R.string.x_drv_in_use), style = XdText.tiny, color = c.acc, maxLines = 1)
+        }
+        else -> XdButton(
+            stringResource(if (installed != null) R.string.x_drv_use else R.string.x_drv_install),
+            { download(d) },
+            size = XdButtonSize.SM,
+            kind = if (installed != null) XdButtonKind.SECONDARY else XdButtonKind.PRIMARY,
+            icon = if (installed != null) null else XdIcons.download,
+            enabled = downloading == null,
+        )
     }
 }
