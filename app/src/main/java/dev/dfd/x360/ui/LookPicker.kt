@@ -193,28 +193,120 @@ fun LookOptions(look: Look, edit: ((Look) -> Look) -> Unit) {
         LookStyle.SOLID -> {
             Text(stringResource(R.string.x_solid_tone), style = XdText.labelSm, color = c.fg2)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (t in SolidTone.entries) ToneDot(t, look.solidTone == t) { edit { it.copy(solidTone = t) } }
+                for (t in SolidTone.entries) {
+                    val dotArgb = if (t == SolidTone.CUSTOM) look.customSolidArgb else t.argb
+                    ToneDot(t, dotArgb, look.solidTone == t) { edit { it.copy(solidTone = t) } }
+                }
+            }
+            if (look.solidTone == SolidTone.CUSTOM) {
+                CustomColorPicker(
+                    argb = look.customSolidArgb,
+                    resolvedColors = c,
+                    onChange = { nextArgb -> edit { it.copy(solidTone = SolidTone.CUSTOM, customSolidArgb = nextArgb) } },
+                )
             }
         }
         LookStyle.DYNAMIC -> {
             Text(stringResource(R.string.x_dynamic_source), style = XdText.labelSm, color = c.fg2)
-            XdSegmented(listOf(DynamicSource.SYSTEM to stringResource(R.string.x_dynamic_system),
-                DynamicSource.WALLPAPER to stringResource(R.string.x_dynamic_wallpaper)), look.dynamicSource,
-                { s -> MenuSounds.play(Sfx.SWAP); edit { it.copy(dynamicSource = s) } })
-            if (Build.VERSION.SDK_INT < 31) Text(stringResource(R.string.x_dynamic_old), style = XdText.note, color = c.fg3)
+            XdSegmented(
+                listOf(
+                    DynamicSource.SYSTEM to stringResource(R.string.x_dynamic_system),
+                    DynamicSource.WALLPAPER to stringResource(R.string.x_dynamic_wallpaper),
+                    DynamicSource.CUSTOM to stringResource(R.string.x_dynamic_custom),
+                ),
+                look.dynamicSource,
+                { s -> MenuSounds.play(Sfx.SWAP); edit { it.copy(dynamicSource = s) } },
+            )
+            if (look.dynamicSource == DynamicSource.CUSTOM) {
+                CustomColorPicker(
+                    argb = look.customAccentArgb,
+                    resolvedColors = c,
+                    onChange = { nextArgb -> edit { it.copy(dynamicSource = DynamicSource.CUSTOM, customAccentArgb = nextArgb) } },
+                )
+            } else if (Build.VERSION.SDK_INT < 31) {
+                Text(stringResource(R.string.x_dynamic_old), style = XdText.note, color = c.fg3)
+            }
         }
         LookStyle.NEXUS -> Unit
     }
 }
 
 @Composable
-private fun ToneDot(t: SolidTone, selected: Boolean, onClick: () -> Unit) {
+private fun ToneDot(t: SolidTone, argb: Long, selected: Boolean, onClick: () -> Unit) {
     val c = Xd.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.clickable(role = Role.RadioButton) { MenuSounds.play(Sfx.SWAP); onClick() }.padding(4.dp)) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(Color(t.argb))
+        Box(Modifier.size(34.dp).clip(CircleShape).background(Color(argb))
             .border(if (selected) 3.dp else 1.dp, if (selected) c.fg else c.line2, CircleShape))
         Text(named("x_tone_", t), style = XdText.tiny, color = if (selected) c.fg else c.fg3)
+    }
+}
+
+private val CUSTOM_SWATCHES = listOf(
+    0xFF3E8E7EL, 0xFF107C10L, 0xFF2563EBL, 0xFF7C3AEDL,
+    0xFFDB2777L, 0xFFD97706L, 0xFFDC2626L, 0xFF0D9488L,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CustomColorPicker(
+    argb: Long,
+    resolvedColors: XdColors,
+    onChange: (Long) -> Unit,
+) {
+    val c = Xd.colors
+    val initialColor = Color(argb)
+    val (h0, s0, l0) = remember(argb) { dev.dfd.x360.look.LookColors.rgbToHsl(initialColor) }
+    var hexText by remember(argb) { androidx.compose.runtime.mutableStateOf("#%06X".format(argb.toInt() and 0xFFFFFF)) }
+    val contrast = remember(resolvedColors) {
+        dev.dfd.x360.look.LookColors.contrastRatio(resolvedColors.acc, resolvedColors.solid(resolvedColors.s1))
+    }
+
+    fun emitHsl(h: Float, s: Float, l: Float) {
+        val col = dev.dfd.x360.look.LookColors.hslToColor(h, s, l)
+        val r = (col.red * 255f).toInt().coerceIn(0, 255)
+        val g = (col.green * 255f).toInt().coerceIn(0, 255)
+        val b = (col.blue * 255f).toInt().coerceIn(0, 255)
+        onChange((0xFFL shl 24) or (r.toLong() shl 16) or (g.toLong() shl 8) or b.toLong())
+    }
+
+    XPanel(Modifier.fillMaxWidth(), padding = 14.dp, color = c.s2) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(Color(argb)).border(2.dp, c.fg, CircleShape))
+            Text(stringResource(R.string.x_color_custom_title), style = XdText.labelSm, color = c.fg, modifier = Modifier.weight(1f))
+            XBadge(stringResource(R.string.x_color_contrast_aa, contrast), tone = XTone.OK)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (swatch in CUSTOM_SWATCHES) {
+                val active = (swatch.toInt() and 0xFFFFFF) == (argb.toInt() and 0xFFFFFF)
+                Box(
+                    Modifier.size(28.dp).clip(CircleShape).background(Color(swatch))
+                        .border(if (active) 2.5.dp else 1.dp, if (active) c.fg else c.line2, CircleShape)
+                        .clickable(role = Role.RadioButton) { MenuSounds.play(Sfx.SWAP); onChange(swatch) },
+                )
+            }
+        }
+        Text(stringResource(R.string.x_color_hue), style = XdText.tiny, color = c.fg2)
+        XdSlider(h0, { v -> emitHsl(v, s0.coerceAtLeast(0.15f), l0.coerceIn(0.20f, 0.80f)) }, 0f..360f, 0, "${h0.toInt()}°", width = 220.dp)
+        Text(stringResource(R.string.x_color_sat), style = XdText.tiny, color = c.fg2)
+        XdSlider(s0 * 100f, { v -> emitHsl(h0, v / 100f, l0) }, 0f..100f, 0, "${(s0 * 100f).toInt()}%", width = 220.dp)
+        Text(stringResource(R.string.x_color_light), style = XdText.tiny, color = c.fg2)
+        XdSlider(l0 * 100f, { v -> emitHsl(h0, s0, v / 100f) }, 10f..90f, 0, "${(l0 * 100f).toInt()}%", width = 220.dp)
+        Text(stringResource(R.string.x_color_hex), style = XdText.tiny, color = c.fg2)
+        xendroid.compose.ui.design.XdTextInput(
+            value = hexText,
+            onValueChange = { raw ->
+                val clean = raw.uppercase().take(7)
+                hexText = clean
+                val digits = clean.removePrefix("#")
+                if (digits.length == 6 && digits.all { it in '0'..'9' || it in 'A'..'F' }) {
+                    val parsed = digits.toLongOrNull(16) ?: return@XdTextInput
+                    onChange(0xFF000000L or parsed)
+                }
+            },
+            placeholder = "#3E8E7E",
+            width = 160.dp,
+        )
     }
 }
 

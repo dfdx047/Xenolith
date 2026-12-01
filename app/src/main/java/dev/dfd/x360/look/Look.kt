@@ -20,14 +20,15 @@ enum class LookStyle {
 
 enum class Brightness { SYSTEM, DARK, LIGHT }
 
-/** The solid look's colours: one per classic Xbox 360 era flavour. */
+/** The solid look's colours: one per classic Xbox 360 era flavour, plus user-picked custom. */
 enum class SolidTone(val argb: Long) {
     GREEN(0xFF107C10), JADE(0xFF0E8A6E), COBALT(0xFF1F5FBF), CRIMSON(0xFFB0202E),
     EMBER(0xFFD9620F), GOLD(0xFFC79A1E), VIOLET(0xFF6B3FB8), SLATE(0xFF4A5560),
+    CUSTOM(0xFF2E6F64),
 }
 
 /** Where the dynamic look takes its colours from. */
-enum class DynamicSource { SYSTEM, WALLPAPER }
+enum class DynamicSource { SYSTEM, WALLPAPER, CUSTOM }
 
 /** How the library shows the games. */
 enum class LibraryView { SHOWCASE, LIST, GRID }
@@ -62,6 +63,8 @@ data class Look(
     val amoled: Boolean = false,
     val solidTone: SolidTone = SolidTone.GREEN,
     val dynamicSource: DynamicSource = DynamicSource.SYSTEM,
+    val customAccentArgb: Long = 0xFF3E8E7E,
+    val customSolidArgb: Long = 0xFF2E6F64,
     /** Null: the look's own wallpaper. */
     val wallpaper: WallpaperId? = null,
     val customWallpaper: String? = null,
@@ -169,6 +172,8 @@ object LookStore {
         amoled = p.getBoolean("amoled", false),
         solidTone = p.enum("solid_tone", SolidTone.GREEN),
         dynamicSource = p.enum("dynamic_source", DynamicSource.SYSTEM),
+        customAccentArgb = p.getLong("custom_accent_argb", 0xFF3E8E7E),
+        customSolidArgb = p.getLong("custom_solid_argb", 0xFF2E6F64),
         wallpaper = p.enumOrNull<WallpaperId>("wallpaper"),
         customWallpaper = p.getString("custom_wallpaper", null),
         wallpaperStrength = p.getInt("wallpaper_strength", 70).coerceIn(0, 100),
@@ -191,6 +196,8 @@ object LookStore {
         putBoolean("amoled", l.amoled)
         putString("solid_tone", l.solidTone.name)
         putString("dynamic_source", l.dynamicSource.name)
+        putLong("custom_accent_argb", l.customAccentArgb)
+        putLong("custom_solid_argb", l.customSolidArgb)
         putString("wallpaper", l.wallpaper?.name)
         putString("custom_wallpaper", l.customWallpaper)
         putInt("wallpaper_strength", l.wallpaperStrength)

@@ -46,9 +46,17 @@
     <string name="x_tone_GOLD">Ouro</string>
     <string name="x_tone_VIOLET">Violeta</string>
     <string name="x_tone_SLATE">Ardósia</string>
+    <string name="x_tone_CUSTOM">Personalizada</string>
     <string name="x_dynamic_source">Cores de</string>
     <string name="x_dynamic_system">Wallpaper do aparelho</string>
     <string name="x_dynamic_wallpaper">Wallpaper do app</string>
+    <string name="x_dynamic_custom">Cor manual</string>
+    <string name="x_color_custom_title">Cor principal manual</string>
+    <string name="x_color_hue">Matiz</string>
+    <string name="x_color_sat">Saturação</string>
+    <string name="x_color_light">Luminosidade</string>
+    <string name="x_color_hex">Hex (#RRGGBB)</string>
+    <string name="x_color_contrast_aa">Contraste AA %1$.1f:1</string>
     <string name="x_dynamic_old">O Android 12+ fornece as cores do aparelho; aqui são usadas as do wallpaper do app.</string>
     <string name="x_wallpaper">Wallpaper</string>
     <string name="x_wp_painted">Estáticos</string>

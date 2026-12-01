@@ -46,9 +46,17 @@
     <string name="x_tone_GOLD">Gold</string>
     <string name="x_tone_VIOLET">Violet</string>
     <string name="x_tone_SLATE">Slate</string>
+    <string name="x_tone_CUSTOM">Custom</string>
     <string name="x_dynamic_source">Colours from</string>
     <string name="x_dynamic_system">Phone wallpaper</string>
     <string name="x_dynamic_wallpaper">App wallpaper</string>
+    <string name="x_dynamic_custom">Custom colour</string>
+    <string name="x_color_custom_title">Manual accent colour</string>
+    <string name="x_color_hue">Hue</string>
+    <string name="x_color_sat">Saturation</string>
+    <string name="x_color_light">Lightness</string>
+    <string name="x_color_hex">Hex (#RRGGBB)</string>
+    <string name="x_color_contrast_aa">Contrast AA %1$.1f:1</string>
     <string name="x_dynamic_old">Android 12+ gives the phone\'s colours; here the app wallpaper\'s are used.</string>
     <string name="x_wallpaper">Wallpaper</string>
     <string name="x_wp_painted">Painted</string>
