@@ -375,13 +375,13 @@ fun XdSectionedScreen(
     val c = Xd.colors
     if (layout != XdLayout.SIDE) {
         // dfd.x360: cards, tabs or one page, the same in both frames.
-        val inPage = layout == XdLayout.HUB && !hubOpen
         val toHub = { MenuSoundsBack(); onSelect(XD_HUB) }
-        BackHandler(enabled = inPage) { toHub() }
         val body: @Composable (Modifier) -> Unit = { m ->
             LayoutBody(layout, sections, current, hubOpen, history, hubHeader, m)
         }
         if (Xd.controller) {
+            val inPage = layout == XdLayout.HUB && !hubOpen
+            BackHandler(enabled = inPage) { toHub() }
             val real2 = real
             CFrame(modifier, art, hints ?: defaultHints(sections = layout == XdLayout.TABS),
                 onShoulder = if (layout == XdLayout.TABS) ({ d ->
@@ -398,16 +398,31 @@ fun XdSectionedScreen(
             return
         }
         BoxWithConstraints(modifier.fillMaxSize().background(c.screen)) {
-            val portrait = maxHeight > maxWidth
+            val useRail = maxWidth >= 600.dp
+            val splitDetail = layout == XdLayout.HUB && maxWidth >= 700.dp
+            val inPage = layout == XdLayout.HUB && !hubOpen && !splitDetail
+            BackHandler(enabled = inPage) { toHub() }
+            val paneWidth = if (maxWidth >= 1000.dp) 300.dp else 272.dp
             val frame: @Composable (Modifier) -> Unit = { m ->
-                Column(m.windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, end = !portrait))) {
+                Column(m.windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, start = !useRail, end = true, bottom = useRail))) {
                     BTopBar(if (inPage) current?.title ?: title else title, subtitle = if (inPage) null else subtitle, subtitleMono = subtitleMono,
                         onBack = if (inPage) toHub else onBack, lead = if (inPage) null else lead, art = art,
-                        portrait = portrait, actions = if (inPage) null else actions)
-                    body(Modifier.weight(1f).fillMaxWidth())
+                        portrait = !useRail, actions = if (inPage) null else actions)
+                    if (splitDetail) {
+                        HubSplitDetail(
+                            sections = sections,
+                            active = current ?: real.firstOrNull(),
+                            history = history,
+                            hubHeader = hubHeader,
+                            paneWidth = paneWidth,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        )
+                    } else {
+                        body(Modifier.weight(1f).fillMaxWidth())
+                    }
                 }
             }
-            if (portrait) Column(Modifier.fillMaxSize()) { frame(Modifier.weight(1f)); BBottomBar(area) }
+            if (!useRail) Column(Modifier.fillMaxSize()) { frame(Modifier.weight(1f)); BBottomBar(area) }
             else Row(Modifier.fillMaxSize()) { BRail(area); frame(Modifier.weight(1f)) }
             overlay?.invoke(this)
         }
@@ -418,25 +433,19 @@ fun XdSectionedScreen(
         return
     }
     BoxWithConstraints(modifier.fillMaxSize().background(c.screen)) {
-        val portrait = maxHeight > maxWidth
-        if (portrait) {
-            Column(Modifier.fillMaxSize()) {
-                Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.part(top = true))) {
-                    BTopBar(title, subtitle = subtitle, subtitleMono = subtitleMono, onBack = onBack, lead = lead, art = art, portrait = true, actions = actions)
+        val useRail = maxWidth >= 600.dp
+        val twoPane = maxWidth >= 700.dp
+        val mainContent: @Composable (Modifier) -> Unit = { m ->
+            Column(m.windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, start = !useRail, end = true, bottom = useRail))) {
+                BTopBar(title, subtitle = subtitle, subtitleMono = subtitleMono, onBack = onBack, lead = lead, art = art, portrait = !useRail, actions = actions)
+                if (!twoPane) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (s in sections) SecNavItem(s, s.id == current?.id, history::pick, compact = true)
                     }
                     HorizontalDivider(thickness = 1.dp, color = c.line)
-                    SectionSwap(current, Modifier.weight(1f)) { sec, m -> SectionBody(sec, m) { BackToLink(history, sections) } }
-                }
-                BBottomBar(area)
-            }
-        } else {
-            Row(Modifier.fillMaxSize()) {
-                BRail(area)
-                Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, end = true))) {
-                    BTopBar(title, subtitle = subtitle, subtitleMono = subtitleMono, onBack = onBack, lead = lead, art = art, actions = actions)
+                    SectionSwap(current, Modifier.weight(1f)) { sec, bm -> SectionBody(sec, bm) { BackToLink(history, sections) } }
+                } else {
                     Row(Modifier.weight(1f)) {
                         Column(Modifier.width(204.dp).fillMaxHeight().verticalScroll(rememberScrollState())
                             .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -451,10 +460,15 @@ fun XdSectionedScreen(
                             }
                         }
                         VerticalDivider(thickness = 1.dp, color = c.line)
-                        SectionSwap(current, Modifier.weight(1f)) { sec, m -> SectionBody(sec, m) { BackToLink(history, sections) } }
+                        SectionSwap(current, Modifier.weight(1f)) { sec, bm -> SectionBody(sec, bm) { BackToLink(history, sections) } }
                     }
                 }
             }
+        }
+        if (!useRail) {
+            Column(Modifier.fillMaxSize()) { mainContent(Modifier.weight(1f)); BBottomBar(area) }
+        } else {
+            Row(Modifier.fillMaxSize()) { BRail(area); mainContent(Modifier.weight(1f)) }
         }
         overlay?.invoke(this)
     }
@@ -566,18 +580,18 @@ fun XdSingleScreen(
         return
     }
     BoxWithConstraints(modifier.fillMaxSize().background(c.screen)) {
-        val portrait = maxHeight > maxWidth
+        val useRail = maxWidth >= 600.dp
         val body: @Composable (Modifier) -> Unit = { m ->
-            Column(m.windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, end = !portrait))) {
-                BTopBar(title, subtitle = subtitle, onBack = onBack, portrait = portrait, actions = actions)
+            Column(m.windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, start = !useRail && showNav, end = true, bottom = useRail && showNav))) {
+                BTopBar(title, subtitle = subtitle, onBack = onBack, portrait = !useRail, actions = actions)
                 val inner = Modifier.weight(1f).fillMaxWidth()
                 if (scroll) Column(inner.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp), content = content)
                 else Column(inner.padding(start = 16.dp, end = 16.dp, top = 14.dp), content = content)
             }
         }
         when {
-            !showNav -> body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.part(bottom = true, start = !portrait)))
-            portrait -> Column(Modifier.fillMaxSize()) { body(Modifier.weight(1f)); BBottomBar(area) }
+            !showNav -> body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.part(bottom = true, start = true)))
+            !useRail -> Column(Modifier.fillMaxSize()) { body(Modifier.weight(1f)); BBottomBar(area) }
             else -> Row(Modifier.fillMaxSize()) { BRail(area); body(Modifier.weight(1f)) }
         }
         overlay?.invoke(this)
@@ -1005,6 +1019,50 @@ private fun LayoutBody(
             else SectionSwap(current, Modifier.fillMaxSize()) { sec, m -> SectionBody(sec, m, heading = false) { BackToLink(history, sections) } }
         }
         else -> StackBody(sections, modifier)
+    }
+}
+
+@Composable
+private fun HubSplitDetail(
+    sections: List<XdSection>,
+    active: XdSection?,
+    history: XdSectionHistory,
+    hubHeader: (@Composable ColumnScope.() -> Unit)?,
+    paneWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val c = Xd.colors
+    val requesters = remember(sections.map { it.id }) { sections.associate { it.id to FocusRequester() } }
+    Row(modifier) {
+        Column(
+            Modifier.width(paneWidth).fillMaxHeight().verticalScroll(rememberScrollState())
+                .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            hubHeader?.let { h -> Column(Modifier.padding(bottom = 8.dp)) { h() } }
+            var lastGroup: String? = null
+            for ((order, s) in sections.withIndex()) {
+                if (s.group != null && s.group != lastGroup) {
+                    Text(s.group.uppercase(), style = XdText.cardHead.copy(fontSize = 10.5.sp), color = c.fg3,
+                        modifier = Modifier.padding(start = 4.dp, top = if (lastGroup == null) 0.dp else 10.dp, bottom = 2.dp))
+                    lastGroup = s.group
+                }
+                HubCard(
+                    s,
+                    selected = s.id == active?.id,
+                    expanded = false,
+                    requester = requesters.getValue(s.id),
+                    onFocus = {},
+                    onHold = {},
+                    onClick = { dev.dfd.x360.sound.MenuSounds.play(dev.dfd.x360.sound.Sfx.OPEN); s.goTo?.invoke() ?: history.pick(s.id) },
+                    modifier = remember(order) { Modifier.riseIn(order) },
+                )
+            }
+        }
+        VerticalDivider(thickness = 1.dp, color = c.line)
+        SectionSwap(active, Modifier.weight(1f).fillMaxHeight()) { sec, m ->
+            SectionBody(sec, m, heading = true) { BackToLink(history, sections) }
+        }
     }
 }
 
