@@ -380,7 +380,8 @@ fun XdSettingRow(
     // dfd.x360: plain rows for everyone: the explanation behind "?", no config keys or tags.
     val simple = dev.dfd.x360.ui.LocalHelpBehindButton.current
     var help by androidx.compose.runtime.saveable.rememberSaveable(s.key) { androidx.compose.runtime.mutableStateOf(false) }
-    val desc = settingDesc(s)
+    val summary = settingSummary(s)
+    val helpText = settingHelp(s)
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val narrow = maxWidth < 470.dp || fontScale > 1.15f
@@ -395,10 +396,13 @@ fun XdSettingRow(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1f)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(settingTitle(s), style = XdText.label, color = c.fg)
+                        Text(settingTitle(s), style = XdText.label, color = c.fg, modifier = Modifier.align(Alignment.CenterVertically))
                         if (meta.isNew) XdBadge(stringResource(R.string.xd_set_badge_new), tone = BadgeTone.NEW, modifier = Modifier.align(Alignment.CenterVertically))
                         if (meta.newOptions.isNotEmpty()) XdBadge(stringResource(R.string.xd_set_badge_new_option), tone = BadgeTone.NEW, modifier = Modifier.align(Alignment.CenterVertically))
-                        if (simple && desc.isNotBlank()) Box(Modifier.align(Alignment.CenterVertically)) { dev.dfd.x360.ui.HelpButton(help) { help = !help } }
+                        if (helpText.isNotBlank()) Box(Modifier.align(Alignment.CenterVertically)) { dev.dfd.x360.ui.HelpButton(help) { help = !help } }
+                    }
+                    if (summary.isNotBlank()) {
+                        Text(summary, style = XdText.note, color = c.fg3, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                     }
                     if (!simple) RowMeta(s, editing, changed, onShowOverriding)
                     else if (editing.forGame && s !is Setting.Action) {
@@ -427,10 +431,7 @@ fun XdSettingRow(
             if (narrow) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SettingControl(s, editing, enabled = true, onOpenDrivers = onOpenDrivers)
             }
-            if (simple) dev.dfd.x360.ui.HelpText(help, desc)
-            else if (showDescription) {
-                if (desc.isNotBlank()) Text(desc, style = XdText.note, color = c.fg3, modifier = Modifier.padding(top = 2.dp).widthIn(max = 640.dp))
-            }
+            dev.dfd.x360.ui.HelpText(help, helpText)
             meta.warning?.let { XdNote(warningText(it), tone = NoteTone.WARN, modifier = Modifier.padding(top = 2.dp)) }
             if (dependency != null) XdNote(dependency, tone = NoteTone.INFO, modifier = Modifier.padding(top = 2.dp))
         }

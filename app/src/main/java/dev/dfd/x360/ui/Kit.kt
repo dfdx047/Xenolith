@@ -1,5 +1,6 @@
 package dev.dfd.x360.ui
 
+import xendroid.compose.ui.design.focusRing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -245,8 +246,10 @@ val LocalHelpBehindButton = androidx.compose.runtime.staticCompositionLocalOf { 
 @Composable
 fun HelpButton(open: Boolean, onToggle: () -> Unit) {
     val c = xendroid.compose.ui.design.Xd.colors
+    val circle = androidx.compose.foundation.shape.CircleShape
     androidx.compose.foundation.layout.Box(
         Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .focusRing(circle)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -255,9 +258,9 @@ fun HelpButton(open: Boolean, onToggle: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.foundation.layout.Box(
-            Modifier.size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            Modifier.size(26.dp).clip(circle)
                 .background(if (open) c.acc.copy(alpha = 0.22f) else c.s2)
-                .border(1.dp, if (open) c.acc else c.line, androidx.compose.foundation.shape.CircleShape),
+                .border(1.dp, if (open) c.acc else c.line, circle),
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.material3.Text(

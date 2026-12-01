@@ -181,24 +181,30 @@ fun XdSheetOption(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    help: String? = null,
     control: (@Composable () -> Unit)? = null,
 ) {
     val c = Xd.colors
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    var helpOpen by androidx.compose.runtime.saveable.rememberSaveable(title) { mutableStateOf(false) }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val stacked = control != null && (maxWidth < 430.dp || fontScale > 1.15f)
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.s1).padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = XdText.label, color = c.fg)
-                    if (subtitle != null) Text(subtitle, style = XdText.small, color = c.fg3)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, style = XdText.label, color = c.fg, modifier = Modifier.weight(1f, fill = false))
+                        if (!help.isNullOrBlank()) dev.dfd.x360.ui.HelpButton(helpOpen) { helpOpen = !helpOpen }
+                    }
+                    if (!subtitle.isNullOrBlank()) Text(subtitle, style = XdText.small, color = c.fg3)
                 }
                 if (!stacked) control?.invoke()
             }
             if (stacked) Box(Modifier.fillMaxWidth()) { control?.invoke() }
+            dev.dfd.x360.ui.HelpText(helpOpen, help)
         }
     }
 }

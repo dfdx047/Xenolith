@@ -33,11 +33,16 @@ private fun percent(value: Float): String = NumberFormat.getPercentInstance().fo
 fun InputModeOption() {
     val context = LocalContext.current
     var pref by remember { mutableStateOf(InputModeStore.read(context)) }
-    XdSheetOption(stringResource(R.string.xd_app_input_mode), subtitle = stringResource(when (pref) {
+    val modeDesc = stringResource(when (pref) {
         InputModePref.AUTO -> R.string.xd_app_input_auto_sub
         InputModePref.TOUCH -> R.string.xd_app_input_touch_sub
         InputModePref.CONTROLLER -> R.string.xd_app_input_controller_sub
-    })) {
+    })
+    XdSheetOption(
+        stringResource(R.string.xd_app_input_mode),
+        subtitle = stringResource(R.string.opt_app_input_mode_summary),
+        help = "$modeDesc\n\n${stringResource(R.string.opt_app_input_mode_help)}",
+    ) {
         XdSegmented(listOf(InputModePref.AUTO to stringResource(R.string.xd_app_input_auto),
             InputModePref.TOUCH to stringResource(R.string.xd_app_input_touch),
             InputModePref.CONTROLLER to stringResource(R.string.xd_app_input_controller)), pref,
@@ -50,7 +55,11 @@ fun InputModeOption() {
 fun MenuButtonsOption() {
     val context = LocalContext.current
     var swap by remember { mutableStateOf(xendroid.compose.gamepad.MenuButtonPrefs.swapConfirm(context)) }
-    XdSheetOption(stringResource(R.string.xd_app_menus), subtitle = stringResource(R.string.set_menus_note)) {
+    XdSheetOption(
+        stringResource(R.string.xd_app_menus),
+        subtitle = stringResource(R.string.opt_app_menu_buttons_summary),
+        help = stringResource(R.string.opt_app_menu_buttons_help),
+    ) {
         XdSegmented(listOf(false to stringResource(R.string.xd_app_menus_a), true to stringResource(R.string.xd_app_menus_b)), swap,
             { swap = it; xendroid.compose.gamepad.MenuButtonPrefs.setSwapConfirm(context, it) })
     }
@@ -70,13 +79,21 @@ fun UiScaleOptions() {
     val size = UiScaling.fittingSize(scale.size, minOf(configuration.screenWidthDp, configuration.screenHeightDp).toFloat())
     val text = UiScaling.fittingText(scale.text, configuration.fontScale)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        XdSheetOption(stringResource(R.string.xd_app_ui_size), subtitle = stringResource(R.string.ui_size_note) +
-            if (size < scale.size) " " + stringResource(R.string.ui_size_limited, percent(size)) else "") {
+        XdSheetOption(
+            stringResource(R.string.xd_app_ui_size),
+            subtitle = stringResource(R.string.opt_app_ui_size_summary) +
+                if (size < scale.size) " " + stringResource(R.string.ui_size_limited, percent(size)) else "",
+            help = stringResource(R.string.opt_app_ui_size_help),
+        ) {
             XdStepper(percent(scale.size), { change(scale.smaller()) }, { change(scale.larger()) },
                 canPrevious = scale.size > UiScale.SIZES.first(), canNext = scale.size < UiScale.SIZES.last())
         }
-        XdSheetOption(stringResource(R.string.xd_app_text_size), subtitle = stringResource(R.string.ui_text_size_note) +
-            if (text < scale.text) " " + stringResource(R.string.ui_text_size_limited, percent(text)) else "") {
+        XdSheetOption(
+            stringResource(R.string.xd_app_text_size),
+            subtitle = stringResource(R.string.opt_app_text_size_summary) +
+                if (text < scale.text) " " + stringResource(R.string.ui_text_size_limited, percent(text)) else "",
+            help = stringResource(R.string.opt_app_text_size_help),
+        ) {
             XdStepper(percent(scale.text), { change(scale.smallerText()) }, { change(scale.largerText()) },
                 canPrevious = scale.text > UiScale.TEXTS.first(), canNext = scale.text < UiScale.TEXTS.last())
         }
@@ -89,7 +106,11 @@ fun AppLanguageOption() {
     val context = LocalContext.current
     var current by remember { mutableStateOf(AppLanguageStore.current(context)) }
     val system = stringResource(R.string.app_language_system)
-    XdSheetOption(stringResource(R.string.app_language_title), subtitle = stringResource(R.string.app_language_note)) {
+    XdSheetOption(
+        stringResource(R.string.app_language_title),
+        subtitle = stringResource(R.string.opt_app_language_summary),
+        help = stringResource(R.string.opt_app_language_help),
+    ) {
         XdSelect(AppLanguage.entries.map { it to (it.autonym ?: system) }, current, { language ->
             if (language != current) {
                 current = language
