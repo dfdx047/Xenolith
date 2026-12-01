@@ -35,7 +35,6 @@ import xendroid.compose.R
 import xendroid.compose.settings.GameOverridesIndex
 import xendroid.compose.settings.Setting
 import xendroid.compose.settings.SettingCatalog
-import xendroid.compose.settings.SettingLevelStore
 import xendroid.compose.settings.SettingsSchema
 import xendroid.compose.settings.SettingsViewModel
 import xendroid.compose.ui.design.GameCover
@@ -135,7 +134,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
 
     val overriding = remember(gameValues) { GameOverridesIndex.byKey(gameValues) }
     val editing = remember(vm, values, overriding) { GlobalSettingsEditing(vm, values, overriding) }
-    val panel = remember { SettingsPanelState(SettingLevelStore.read(context)) }
+    val panel = remember { SettingsPanelState(xendroid.compose.settings.SettingLevel.ALL) }
     var section by rememberSaveable { mutableStateOf(initialSection?.takeIf { it != "resumo" } ?: Ids.SUMMARY) }
     var overridingOf by remember { mutableStateOf<Setting?>(null) }
     var tomlOpen by remember { mutableStateOf(false) }
@@ -148,20 +147,8 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
     // dfd.x360: few sections with plain names (the core's hundreds of options under Advanced).
     var allGroup by rememberSaveable { mutableStateOf<String?>(initialSection?.takeIf { it.startsWith("set:") }?.removePrefix("set:")) }
     LaunchedEffect(section) { if (section.startsWith("set:")) { allGroup = section.removePrefix("set:"); section = "x360:all" } }
-    val simple = remember { SettingsPanelState(xendroid.compose.settings.SettingLevel.ESSENTIAL) }
     val simplePage: @Composable (List<xendroid.compose.settings.SettingGroup>) -> Unit = { groups ->
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            for (g in groups) {
-                if (groups.size > 1) dev.dfd.x360.ui.XTitle(groupTitle(g))
-                XdSettingsPanel(editing, simple, group = g, header = false, onOpenDrivers = links.onDrivers,
-                    onShowOverriding = { overridingOf = it }, onJump = jump)
-            }
-            dev.dfd.x360.ui.XRow(stringResource(R.string.x_set_more), note = stringResource(R.string.x_set_more_note), trailing = {
-                xendroid.compose.ui.design.XdSwitch(simple.level != xendroid.compose.settings.SettingLevel.ESSENTIAL, { on: Boolean ->
-                    simple.level = if (on) xendroid.compose.settings.SettingLevel.ADVANCED else xendroid.compose.settings.SettingLevel.ESSENTIAL
-                })
-            })
-        }
+        XdTieredSettings(editing, groups, onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it })
     }
     val groupMain = stringResource(R.string.x_set_group_main)
     val groupGo = stringResource(R.string.x_set_group_go)
@@ -207,7 +194,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
             if (g == null) {
                 XdSearchField(panel.query, { panel.query = it }, stringResource(R.string.xd_set_search_everywhere),
                     Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(bottom = 4.dp))
-                if (panel.query.isBlank()) Summary(vm, editing, gameValues, links, onToml = { tomlOpen = true }, onSection = { section = it }, panelLevel = panel)
+                if (panel.query.isBlank()) Summary(vm, editing, gameValues, links, onToml = { tomlOpen = true }, onSection = { section = it })
                 else XdSettingsPanel(editing, panel, onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it },
                     onJump = jump, header = false)
             } else panelFor(g)
@@ -216,7 +203,6 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
         add(XdSection(Ids.UI, stringResource(R.string.xd_set_interface), XdIcons.monitor, lead = stringResource(R.string.xd_set_interface_lead)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InputModeOption()
-                SettingLevelOption(panel.level) { panel.level = it }
                 MenuButtonsOption()
                 UiScaleOptions()
             }
@@ -270,7 +256,6 @@ private fun Summary(
     links: SettingsLinks,
     onToml: () -> Unit,
     onSection: (String) -> Unit,
-    panelLevel: SettingsPanelState,
 ) {
     val c = Xd.colors
     val context = LocalContext.current
@@ -312,7 +297,7 @@ private fun Summary(
                 left = {
                     XdCard(title = stringResource(R.string.xd_set_interface), icon = XdIcons.monitor) {
                         InputModeOption()
-                        SettingLevelOption(panelLevel.level) { panelLevel.level = it }
+                        MenuButtonsOption()
                     }
                 },
                 right = {

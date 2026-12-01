@@ -230,4 +230,7 @@
     <string name="x_hub_hold">Mantén pulsada una tarjeta para ver qué contiene.</string>
     <string name="x_hub_open_pad">Pulsa A para abrir</string>
     <string name="x_hub_open_touch">Toca la tarjeta para abrir</string>
+    <string name="x_set_advanced_options">Opciones avanzadas</string>
+    <string name="x_set_engine_internals">Internos del motor</string>
+    <string name="x_set_engine_internals_note">Opciones internas de bajo nivel de Xenia para depuración</string>
 </resources>

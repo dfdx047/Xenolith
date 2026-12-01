@@ -858,6 +858,78 @@ private fun SettingRows(
     }
 }
 
+/**
+ * Renders [groups] cleanly without global mode toggles: ESSENTIAL rows inline,
+ * ADVANCED-tier rows inside an expandable "Advanced options" section, and ALL-tier
+ * low-level flags inside a nested "Engine internals" collapsible block.
+ */
+@Composable
+fun XdTieredSettings(
+    editing: SettingsEditing,
+    groups: List<SettingGroup>,
+    modifier: Modifier = Modifier,
+    onOpenDrivers: (() -> Unit)? = null,
+    onShowOverriding: ((Setting) -> Unit)? = null,
+    showDescription: Boolean = !dev.dfd.x360.ui.LocalHelpBehindButton.current,
+    filter: (Setting) -> Boolean = { true },
+) {
+    val c = Xd.colors
+    val row: @Composable (Setting) -> Unit = { s ->
+        if (c.controller) XdControllerSettingRow(s, editing, onOpenDrivers = onOpenDrivers)
+        else XdSettingRow(s, editing, showDescription = showDescription, onOpenDrivers = onOpenDrivers, onShowOverriding = onShowOverriding)
+    }
+    val allInGroups = remember(groups) {
+        groups.flatMap { g -> SettingCatalog.settings(g).filter(filter).map { g to it } }
+    }
+    val essential = remember(allInGroups) { allInGroups.filter { SettingCatalog.meta(it.second).level == SettingLevel.ESSENTIAL } }
+    val advanced = remember(allInGroups) { allInGroups.filter { SettingCatalog.meta(it.second).level == SettingLevel.ADVANCED } }
+    val internals = remember(allInGroups) { allInGroups.filter { SettingCatalog.meta(it.second).level == SettingLevel.ALL } }
+
+    var advOpen by androidx.compose.runtime.saveable.rememberSaveable(groups.joinToString { it.name }) { mutableStateOf(false) }
+    var internalsOpen by androidx.compose.runtime.saveable.rememberSaveable("int_" + groups.joinToString { it.name }) { mutableStateOf(false) }
+
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (g in groups) {
+            val gEssential = essential.filter { it.first == g }.map { it.second }
+            if (gEssential.isEmpty()) continue
+            if (groups.size > 1) dev.dfd.x360.ui.XTitle(groupTitle(g))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { gEssential.forEach { row(it) } }
+        }
+        val extraTotal = advanced.size + internals.size
+        if (extraTotal > 0) {
+            dev.dfd.x360.ui.XCollapsibleSection(
+                title = stringResource(R.string.x_set_advanced_options),
+                expanded = advOpen,
+                onToggle = { advOpen = !advOpen },
+                badge = extraTotal.toString(),
+            ) {
+                for (g in groups) {
+                    val gAdv = advanced.filter { it.first == g }.map { it.second }
+                    if (gAdv.isEmpty()) continue
+                    if (groups.size > 1) XdGroupHeader(groupTitle(g), gAdv.size)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { gAdv.forEach { row(it) } }
+                }
+                if (internals.isNotEmpty()) {
+                    dev.dfd.x360.ui.XCollapsibleSection(
+                        title = stringResource(R.string.x_set_engine_internals),
+                        expanded = internalsOpen,
+                        onToggle = { internalsOpen = !internalsOpen },
+                        badge = internals.size.toString(),
+                        subtitle = stringResource(R.string.x_set_engine_internals_note),
+                    ) {
+                        for (g in groups) {
+                            val gInt = internals.filter { it.first == g }.map { it.second }
+                            if (gInt.isEmpty()) continue
+                            if (groups.size > 1) XdGroupHeader(groupTitle(g), gInt.size)
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { gInt.forEach { row(it) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** "In other tabs": up to five matches of the search elsewhere, each with its tab; a tap goes there. */
 @Composable
 private fun OtherTabs(found: List<Setting>, onJump: ((SettingGroup) -> Unit)?) {

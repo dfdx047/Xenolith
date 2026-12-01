@@ -117,7 +117,7 @@ class Ajustes1Shots {
         compose.app(mode) {
             Scene {
                 InGameMenu(
-                    state = InGameMenuState(open = true, page = InGamePage.GRAPHICS, developer = false).select(selected),
+                    state = InGameMenuState(open = true, page = InGamePage.GRAPHICS).select(selected),
                     model = SampleMenu.model(art),
                     onPage = {}, onSelect = {}, onAction = {}, onAdjust = { _, _ -> }, onChoose = { _, _ -> }, onSet = { _, _ -> },
                     onLogChoice = {}, onQuitChoice = {},

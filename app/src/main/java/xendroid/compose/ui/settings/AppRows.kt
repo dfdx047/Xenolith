@@ -16,9 +16,6 @@ import java.text.NumberFormat
 import xendroid.compose.R
 import xendroid.compose.settings.AppLanguage
 import xendroid.compose.settings.AppLanguageStore
-import xendroid.compose.settings.SettingCatalog
-import xendroid.compose.settings.SettingLevel
-import xendroid.compose.settings.SettingLevelStore
 import xendroid.compose.ui.design.InputModePref
 import xendroid.compose.ui.design.InputModeStore
 import xendroid.compose.ui.design.XdSegmented
@@ -45,26 +42,6 @@ fun InputModeOption() {
             InputModePref.TOUCH to stringResource(R.string.xd_app_input_touch),
             InputModePref.CONTROLLER to stringResource(R.string.xd_app_input_controller)), pref,
             { pref = it; InputModeStore.write(context, it) })
-    }
-}
-
-/** How many settings the lists show: Essential, Advanced, All. */
-@Composable
-fun SettingLevelOption(level: SettingLevel, onLevel: (SettingLevel) -> Unit) {
-    val context = LocalContext.current
-    val count = SettingCatalog.settings(level).size
-    XdSettingLevelRow(level, count) { onLevel(it); SettingLevelStore.write(context, it) }
-}
-
-@Composable
-private fun XdSettingLevelRow(level: SettingLevel, count: Int, onLevel: (SettingLevel) -> Unit) {
-    XdSheetOption(stringResource(R.string.xd_app_level), subtitle = stringResource(when (level) {
-        SettingLevel.ESSENTIAL -> R.string.xd_app_level_essential_sub
-        SettingLevel.ADVANCED -> R.string.xd_app_level_advanced_sub
-        SettingLevel.ALL -> R.string.xd_app_level_all_sub
-    }, count)) {
-        XdSegmented(SettingLevel.entries.map { it to levelTitle(it) }, level, onLevel,
-            counts = SettingLevel.entries.map { SettingCatalog.settings(it).size })
     }
 }
 

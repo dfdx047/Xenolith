@@ -23,7 +23,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import xendroid.compose.settings.GameSettingsViewModel
 import xendroid.compose.settings.SettingsCategory
 import xendroid.compose.settings.SettingsSchema
-import xendroid.compose.settings.UiModeStore
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -86,7 +85,7 @@ fun PerGameSettingsScreen(
     if (section == null) {
         PerGameIndex(
             gameName = gameName,
-            categories = SettingsSchema.categoriesFor(UiModeStore.read(LocalContext.current)),
+            categories = SettingsSchema.categories,
             overriddenCountOf = { cat -> cat.settings.count { overrides.containsKey(it.key) } },
             onOpen = { selected = it },
             onBack = { vm.flush(); onBack() },

@@ -34,7 +34,6 @@ import xendroid.compose.data.GameFormat
 import xendroid.compose.patches.GamePatchesViewModel
 import xendroid.compose.settings.GameSettingsViewModel
 import xendroid.compose.settings.SettingCatalog
-import xendroid.compose.settings.SettingLevelStore
 import xendroid.compose.settings.SettingValue
 import xendroid.compose.settings.SettingsSchema
 import xendroid.compose.settings.SettingsViewModel
@@ -78,6 +77,7 @@ import xendroid.compose.ui.settings.SettingsPanelState
 import xendroid.compose.ui.settings.SettingsPresets
 import xendroid.compose.ui.settings.XdQuickSettings
 import xendroid.compose.ui.settings.XdSettingsPanel
+import xendroid.compose.ui.settings.XdTieredSettings
 import xendroid.compose.ui.settings.groupIcon
 import xendroid.compose.ui.settings.groupTitle
 import xendroid.compose.ui.settings.profileMessageText
@@ -167,8 +167,7 @@ fun GameScreen(
     val noPatches = remember { MutableStateFlow<GamePatchesViewModel.UiState>(GamePatchesViewModel.UiState.Empty) }
     val patchState by (patches?.state ?: noPatches).collectAsStateWithLifecycle()
 
-    val panel = remember { SettingsPanelState(SettingLevelStore.read(context)) }
-    LaunchedEffect(panel) { snapshotFlow { panel.level }.drop(1).collect { SettingLevelStore.write(context, it) } }
+    val panel = remember { SettingsPanelState(xendroid.compose.settings.SettingLevel.ALL) }
 
     val gameEditing: SettingsEditing? = settings?.takeIf { settingsReady }?.let { vm ->
         remember(vm, overrides, revision) { GameSettingsEditing(vm, overrides) }
@@ -281,8 +280,7 @@ fun GameScreen(
         val groupSettings = stringResource(R.string.x_game_group_settings)
         val groupMore = stringResource(R.string.x_game_group_game)
         val groupAdv = stringResource(R.string.x_set_group_adv)
-        val simple = remember { SettingsPanelState(xendroid.compose.settings.SettingLevel.ESSENTIAL) }
-        // A plain page of this game's own values: the main options of [groups], more on request.
+        // A plain page of this game's own values: essentials inline + collapsible advanced options.
         val simplePage: @Composable (List<xendroid.compose.settings.SettingGroup>) -> Unit = { groups ->
             val e = gameEditing
             if (e == null) NoSettings(settings == null)
@@ -292,15 +290,7 @@ fun GameScreen(
                     note = stringResource(R.string.x_game_own_note), icon = XdIcons.reset,
                     trailing = { XdButton(stringResource(R.string.x_game_reset_all), resetAll, size = XdButtonSize.SM, kind = XdButtonKind.GHOST) })
                 else androidx.compose.material3.Text(stringResource(R.string.x_game_inherit_note), style = xendroid.compose.ui.design.XdText.small, color = Xd.colors.fg3)
-                for (g in groups) {
-                    if (groups.size > 1) dev.dfd.x360.ui.XTitle(groupTitle(g))
-                    XdSettingsPanel(e, simple, group = g, gameName = game.name, header = false, onOpenDrivers = links.onDrivers)
-                }
-                dev.dfd.x360.ui.XRow(stringResource(R.string.x_set_more), note = stringResource(R.string.x_set_more_note), trailing = {
-                    xendroid.compose.ui.design.XdSwitch(simple.level != xendroid.compose.settings.SettingLevel.ESSENTIAL, { on: Boolean ->
-                        simple.level = if (on) xendroid.compose.settings.SettingLevel.ADVANCED else xendroid.compose.settings.SettingLevel.ESSENTIAL
-                    })
-                })
+                XdTieredSettings(e, groups, onOpenDrivers = links.onDrivers)
             }
         }
         val ownIn: (List<xendroid.compose.settings.SettingGroup>) -> String? = { gs ->

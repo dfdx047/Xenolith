@@ -74,7 +74,7 @@ class Lote2Shots {
         compose.app(mode) {
             Scene {
                 InGameMenu(
-                    state = InGameMenuState(open = true, page = page, developer = false),
+                    state = InGameMenuState(open = true, page = page),
                     model = SampleMenu.model(art),
                     onPage = {}, onSelect = {}, onAction = {}, onAdjust = { _, _ -> }, onChoose = { _, _ -> }, onSet = { _, _ -> },
                     onLogChoice = {}, onQuitChoice = {},

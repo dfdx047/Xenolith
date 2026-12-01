@@ -558,9 +558,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         uiScale = xendroid.compose.ui.theme.UiScaleStore.read(this)
-        // L02: the interface mode chosen in the library; read once per game process.
-        menuState.value = menuState.value.copy(
-            developer = xendroid.compose.settings.UiModeStore.read(this) == xendroid.compose.settings.UiMode.DEVELOPER)
         // What the game starts with for input (the Controls area's values): older builds' at once,
         // then the shared store's as soon as it is read.
         applyControlOptions(xendroid.compose.gamepad.ControlOptions.legacy(touchPrefs))
@@ -2727,19 +2724,16 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             InGameAction.PAUSE_ON_OPEN to MenuValue(on = pauseOnOpen.value, text = stringResource(R.string.menu_t_pause_note)),
             InGameAction.MARK_SCENE to MenuValue(text = stringResource(R.string.menu_t_mark_note, sceneMarkers.intValue)),
         )
-        val developer = menuState.value.developer
         val graphicsNotes = buildList {
-            if (developer) {
-                add(presentation.label)
-                fgBudgetLabel.value?.let(::add)
-                addAll(fgNotes.value)
-            }
+            add(presentation.label)
+            fgBudgetLabel.value?.let(::add)
+            addAll(fgNotes.value)
             add(stringResource(R.string.menu_fg_experimental))
             add(stringResource(R.string.menu_image_live_note))
         }
         val notes = mapOf(
             InGamePage.GRAPHICS to graphicsNotes,
-            InGamePage.HUD to if (developer) listOf(stringResource(R.string.menu_system_note)) else emptyList(),
+            InGamePage.HUD to listOf(stringResource(R.string.menu_system_note)),
             InGamePage.CONTROLS to listOf(stringResource(R.string.menu_adaptive_note)),
             InGamePage.SESSION to listOf("${BuildConfig.VERSION_NAME}\n${gpuLabel.value.ifEmpty { "GPU information unavailable" }}"),
         )
@@ -3221,11 +3215,10 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         hudLook.value = look
     }
 
-    /** The HUD's chips in the menu: its metrics, then the FPS graph (null), then (developer) Vulkan submissions. */
+    /** The HUD's chips in the menu: its metrics, then the FPS graph (null), then Vulkan submissions. */
     private fun hudChipMetrics(): List<HudMetric?> = listOf(HudMetric.CPU, HudMetric.GPU, HudMetric.RAM, HudMetric.GPU_MEMORY,
         HudMetric.BATTERY_TEMPERATURE, HudMetric.SOC_TEMPERATURE, HudMetric.POWER, HudMetric.BATTERY_LEVEL, HudMetric.BATTERY_TIME,
-        HudMetric.CONTROLLER_BATTERY, null) +
-        if (menuState.value.developer) listOf(HudMetric.HOST_SUBMISSIONS) else emptyList()
+        HudMetric.CONTROLLER_BATTERY, null, HudMetric.HOST_SUBMISSIONS)
 
     private fun toggleHudChip(index: Int) {
         val chips = hudChipMetrics()

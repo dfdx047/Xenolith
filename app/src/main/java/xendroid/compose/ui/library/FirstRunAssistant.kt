@@ -68,10 +68,7 @@ import xendroid.compose.core.AllFilesAccess
 import xendroid.compose.core.EmulatorRuntime
 import xendroid.compose.core.Gamertag
 import xendroid.compose.settings.ConfigStore
-import xendroid.compose.settings.SettingLevelStore
 import xendroid.compose.settings.SettingsSchema
-import xendroid.compose.settings.UiMode
-import xendroid.compose.settings.UiModeStore
 import xendroid.compose.ui.design.NoteTone
 import xendroid.compose.ui.design.Xd
 import xendroid.compose.ui.design.XdButton
@@ -87,7 +84,6 @@ import xendroid.compose.ui.design.XdTextInput
 import xendroid.compose.ui.design.focusRing
 import xendroid.compose.ui.profile.ProfileAvatar
 import xendroid.compose.ui.settings.InputModeOption
-import xendroid.compose.ui.settings.SettingLevelOption
 
 /** The assistant's steps, in order. */
 enum class FirstRunStep { PHONE, GAMES, LOCALE, PROFILE, USE }
@@ -123,11 +119,7 @@ fun FirstRunAssistant(
 ) {
     val context = LocalContext.current
     val steps = FirstRunStep.entries
-    val finish = {
-        if (!UiModeStore.isChosen(context)) UiModeStore.write(context, UiMode.PLAYER)
-        onClose()
-    }
-    val next = { if (step == steps.last()) finish() else onStep(steps[step.ordinal + 1]) }
+    val next = { if (step == steps.last()) onClose() else onStep(steps[step.ordinal + 1]) }
     val back = { if (step != steps.first()) onStep(steps[step.ordinal - 1]) }
 
     Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
@@ -163,7 +155,7 @@ fun FirstRunAssistant(
                     HorizontalDivider(thickness = 1.dp, color = c.line)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        XdButton(stringResource(R.string.fr_skip), finish, kind = XdButtonKind.GHOST)
+                        XdButton(stringResource(R.string.fr_skip), onClose, kind = XdButtonKind.GHOST)
                         Box(Modifier.weight(1f))
                         if (step != steps.first()) XdButton(stringResource(R.string.common_back), back, kind = XdButtonKind.SECONDARY)
                         XdButton(stringResource(if (step == steps.last()) R.string.xd_fr_start else R.string.xd_fr_continue), next,
@@ -409,13 +401,10 @@ internal fun ProfileStep(activeProfile: String?, onCreateProfile: ((String) -> U
 
 @Composable
 internal fun UseStep() {
-    val context = LocalContext.current
     val c = Xd.colors
-    var level by remember { mutableStateOf(SettingLevelStore.read(context)) }
     StepHead(stringResource(R.string.xd_fr_step_use))
     XdCard(Modifier.fillMaxWidth()) {
         InputModeOption()
-        SettingLevelOption(level) { level = it }
     }
     XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.fr_driver), icon = XdIcons.chip) {
         Text(stringResource(R.string.xd_fr_driver_note), style = XdText.bodySm, color = c.fg2)

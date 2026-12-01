@@ -413,3 +413,49 @@ fun XEmpty(text: String, modifier: Modifier = Modifier, action: (@Composable () 
         action?.invoke()
     }
 }
+
+/** An animated collapsible panel for advanced or engine-internal options. */
+@Composable
+fun XCollapsibleSection(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    badge: String? = null,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = Xd.colors
+    val angle by animateFloatAsState(if (expanded) 180f else 0f, spring(stiffness = 500f), label = "chevron")
+    val shape = FacetShape(12.dp, 10.dp)
+    Column(
+        modifier.fillMaxWidth().panel(shape, c.s1).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = if (c.controller) 48.dp else 44.dp)
+                .clickable(role = Role.Button) { MenuSounds.play(Sfx.OPEN); onToggle() }
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, style = XdText.label, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false))
+                    if (!badge.isNullOrBlank()) XBadge(badge, tone = if (expanded) XTone.ACCENT else XTone.NEUTRAL)
+                }
+                if (!subtitle.isNullOrBlank()) Text(subtitle, style = XdText.tiny, color = c.fg3)
+            }
+            Icon(
+                xendroid.compose.ui.design.XdIcons.chevD,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = angle },
+                tint = if (expanded) c.acc else c.fg2,
+            )
+        }
+        androidx.compose.animation.AnimatedVisibility(expanded) {
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        }
+    }
+}

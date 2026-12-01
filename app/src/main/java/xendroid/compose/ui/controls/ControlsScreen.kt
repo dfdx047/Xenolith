@@ -63,7 +63,6 @@ import xendroid.compose.settings.ConfigValueShape
 import xendroid.compose.settings.Setting
 import xendroid.compose.settings.SettingCatalog
 import xendroid.compose.settings.SettingGroup
-import xendroid.compose.settings.SettingLevelStore
 import xendroid.compose.settings.SettingsSchema
 import xendroid.compose.settings.SettingsViewModel
 import xendroid.compose.ui.design.LocalXdToast
@@ -400,14 +399,12 @@ private fun Pads(devices: InputDevicesNow, rumble: PadRumbleState, default: Rumb
             }
         }
         XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_pad_core), icon = XdIcons.sliders, trailing = stringResource(R.string.xd_pad_core_scope)) {
-            val level = remember { SettingLevelStore.read(context) }
-            val core = SettingCatalog.settings(SettingGroup.INPUT, level).filter { it.key != "HID|show_touch_overlay" }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                core.forEach { s: Setting ->
-                    if (c.controller) XdControllerSettingRow(s, editing)
-                    else XdSettingRow(s, editing, showDescription = true)
-                }
-            }
+            xendroid.compose.ui.settings.XdTieredSettings(
+                editing = editing,
+                groups = listOf(SettingGroup.INPUT),
+                showDescription = true,
+                filter = { it.key != "HID|show_touch_overlay" },
+            )
             XdNote(stringResource(R.string.xd_pad_core_note))
         }
     }

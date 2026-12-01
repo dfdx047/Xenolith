@@ -370,11 +370,6 @@ object SettingsSchema {
         "APU|volume", "General|apply_patches",
         "Logging|dump_session_logs",
     )
-
-    fun categoriesFor(mode: UiMode): List<SettingsCategory> = when (mode) {
-        UiMode.DEVELOPER -> categories
-        UiMode.PLAYER -> listOf(SettingsCategory("Essentials", playerKeys.mapNotNull(byKey::get)))
-    }
 }
 
 // Stick dead zones, a share of full deflection; stored as TOML doubles (one '.').

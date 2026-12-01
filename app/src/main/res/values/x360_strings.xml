@@ -230,4 +230,7 @@
     <string name="x_hub_hold">Hold a card to see what is inside.</string>
     <string name="x_hub_open_pad">Press A to open</string>
     <string name="x_hub_open_touch">Tap the card to open</string>
+    <string name="x_set_advanced_options">Advanced options</string>
+    <string name="x_set_engine_internals">Engine internals</string>
+    <string name="x_set_engine_internals_note">Low-level Xenia configuration flags for troubleshooting</string>
 </resources>

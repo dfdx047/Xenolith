@@ -302,27 +302,3 @@ object SettingCatalog {
         return a != null && b != null && kotlin.math.abs(a - b) < 1e-6
     }
 }
-
-/**
- * The level the settings screens list (Settings → App → Interface). Kept apart from [UiModeStore]
- * but written with it: the game process still reads Player/Developer when a game starts.
- */
-object SettingLevelStore {
-    private const val PREFS = "ui_look"
-    private const val KEY = "settings_level"
-
-    fun read(context: Context): SettingLevel {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        SettingLevel.entries.firstOrNull { it.name == prefs.getString(KEY, null) }?.let { return it }
-        return when {
-            !UiModeStore.isChosen(context) -> SettingLevel.ADVANCED
-            UiModeStore.read(context) == UiMode.PLAYER -> SettingLevel.ESSENTIAL
-            else -> SettingLevel.ALL
-        }
-    }
-
-    fun write(context: Context, level: SettingLevel) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, level.name) }
-        UiModeStore.write(context, if (level == SettingLevel.ESSENTIAL) UiMode.PLAYER else UiMode.DEVELOPER)
-    }
-}

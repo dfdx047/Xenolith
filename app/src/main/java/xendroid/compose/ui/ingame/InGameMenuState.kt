@@ -172,13 +172,6 @@ val advancedActions: Set<InGameAction> = setOf(
     InGameAction.MARK_SCENE, InGameAction.SHARE_LOGS, InGameAction.CAPTURE_FRAME,
 )
 
-/** L02: hidden in Player mode (engine internals). Frame generation is not among them: it is in
- *  every build and mode, off until the player turns it on. */
-val developerActions: Set<InGameAction> = setOf(
-    InGameAction.PERFORMANCE_HINTS, InGameAction.BACKGROUND_POLICY, InGameAction.SUSTAINED_PERFORMANCE,
-    InGameAction.UNBUFFERED_INPUT,
-)
-
 /** The group [action] sits in on [page]; null when it is not on that page (More options). */
 fun groupOf(page: InGamePage, action: InGameAction): MenuGroup? =
     inGamePageGroups.getValue(page).firstOrNull { action in it.actions }
@@ -194,8 +187,6 @@ data class InGameMenuState(
     val logPicker: Boolean = false,
     val logCount: Int = 0,
     val logSelection: Int = 0,
-    /** Developer interface (L02); Player hides [developerActions]. */
-    val developer: Boolean = true,
     /** The core has the GPU trace writer (the diagnostic build); otherwise no [InGameAction.CAPTURE_FRAME]. */
     val frameTrace: Boolean = false,
     /** U01: categories whose "More options" are open. */
@@ -217,8 +208,7 @@ data class InGameMenuState(
     fun advancedCount(page: InGamePage = this.page): Int =
         inGamePageActions.getValue(page).count { it in advancedActions && isShown(it) }
 
-    private fun isShown(action: InGameAction): Boolean =
-        (developer || action !in developerActions) && (frameTrace || action != InGameAction.CAPTURE_FRAME)
+    private fun isShown(action: InGameAction): Boolean = frameTrace || action != InGameAction.CAPTURE_FRAME
 
     /** Opens or closes the category's advanced options; the toggle keeps its place and selection. */
     fun toggleAdvanced(): InGameMenuState {

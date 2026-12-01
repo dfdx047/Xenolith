@@ -72,31 +72,22 @@ class InGameMenuStateTest {
         assertEquals(toggle, deep.toggleAdvanced().selected)
     }
 
-    @Test fun playerModeHidesDeveloperActionsFromNavigation() {
-        val player = InGameMenuState(developer = false).show(pause = true)
-        val graphics = player.actions(InGamePage.GRAPHICS)
-        assertTrue(graphics.none { it in developerActions })
+    @Test fun allActionsAreAccessibleViaMoreOptionsPerCategory() {
+        val menu = InGameMenuState().show(pause = true)
+        val graphics = menu.actions(InGamePage.GRAPHICS)
         assertTrue(InGameAction.DISPLAY_MODE in graphics && InGameAction.SCALING_EFFECT in graphics)
-        assertEquals(graphics.size, player.count)
-        // Wrapping navigation stays inside the shown actions.
-        assertEquals(graphics.last(), player.move(-1).action)
-        // Open, the advanced list still has no developer option: dither, the colour filter, stretch,
-        // the TV ones, the driver, and frame generation (WinFG, its preset, LSFG and LSFG's
-        // multiplier, target, import and cache), which is for players too.
-        val graphicsOpen = player.toggleAdvanced()
+        assertEquals(graphics.size, menu.count)
+        assertEquals(graphics.last(), menu.move(-1).action)
+        val graphicsOpen = menu.toggleAdvanced()
         assertEquals(13, graphicsOpen.advancedCount())
-        assertTrue(graphicsOpen.actions().none { it in developerActions })
         assertTrue(listOf(InGameAction.STRETCH, InGameAction.DRIVER_INFO, InGameAction.WINFG, InGameAction.LSFG)
             .all { it in graphicsOpen.actions() })
-        assertTrue(InGameAction.KEY_MAPPING in player.actions(InGamePage.CONTROLS))
-        val controlsOpen = player.copy(page = InGamePage.CONTROLS).toggleAdvanced()
-        assertTrue(InGameAction.UNBUFFERED_INPUT !in controlsOpen.actions())
-        // Performance's "More options" keep only the player's ones in Player: refresh rate, cut-out
-        // transparency and shading rate, without sustained performance, ADPF hints and background.
-        val systemOpen = player.copy(page = InGamePage.SYSTEM).toggleAdvanced()
-        assertEquals(3, systemOpen.advancedCount())
-        assertEquals(6, InGameMenuState().advancedCount(InGamePage.SYSTEM))
-        assertTrue(systemOpen.actions().none { it in developerActions })
+        assertTrue(InGameAction.KEY_MAPPING in menu.actions(InGamePage.CONTROLS))
+        val controlsOpen = menu.copy(page = InGamePage.CONTROLS).toggleAdvanced()
+        assertTrue(InGameAction.UNBUFFERED_INPUT in controlsOpen.actions())
+        val systemOpen = menu.copy(page = InGamePage.SYSTEM).toggleAdvanced()
+        assertEquals(6, systemOpen.advancedCount())
+        assertTrue(InGameAction.PERFORMANCE_HINTS in systemOpen.actions())
         assertTrue(InGameAction.MORE_OPTIONS in systemOpen.actions())
     }
 
@@ -104,14 +95,12 @@ class InGameMenuStateTest {
         val normal = InGameMenuState().show(pause = true).copy(page = InGamePage.SESSION).toggleAdvanced().actions()
         assertTrue(InGameAction.CAPTURE_FRAME !in normal)
         assertTrue(InGameAction.SCREENSHOT in normal)
-        // In both interface modes, behind "More options" (a diagnostic), the first of them.
-        for (developer in listOf(true, false)) {
-            val session = InGameMenuState(developer = developer, frameTrace = true).show(pause = true).copy(page = InGamePage.SESSION)
-            assertTrue(InGameAction.CAPTURE_FRAME !in session.actions())
-            val diagnostic = session.toggleAdvanced().actions()
-            assertEquals(diagnostic.indexOf(InGameAction.MORE_OPTIONS) + 1, diagnostic.indexOf(InGameAction.CAPTURE_FRAME))
-            assertEquals(normal.size + 1, diagnostic.size)
-        }
+        // Behind "More options" (a diagnostic), the first of them.
+        val session = InGameMenuState(frameTrace = true).show(pause = true).copy(page = InGamePage.SESSION)
+        assertTrue(InGameAction.CAPTURE_FRAME !in session.actions())
+        val diagnostic = session.toggleAdvanced().actions()
+        assertEquals(diagnostic.indexOf(InGameAction.MORE_OPTIONS) + 1, diagnostic.indexOf(InGameAction.CAPTURE_FRAME))
+        assertEquals(normal.size + 1, diagnostic.size)
     }
 
     /** Round 2: a row of chips (the HUD's metrics) has a cursor of its own for ←→. */

@@ -64,8 +64,6 @@ import xendroid.compose.driver.CustomDrivers
 import xendroid.compose.patches.GamePatchesViewModel
 import xendroid.compose.settings.ConfigStore
 import xendroid.compose.settings.GameSettingsViewModel
-import xendroid.compose.settings.SettingLevel
-import xendroid.compose.settings.SettingLevelStore
 import xendroid.compose.settings.SettingsViewModel
 import xendroid.compose.ui.compress.GameCompressViewModel
 import xendroid.compose.ui.game.GameScreen
@@ -117,7 +115,7 @@ class Ajustes2Shots {
 
     private fun menu(mode: InputMode, page: InGamePage, row: InGameAction? = null, chip: Int = 0) {
         val art = File(Fixture.context.cacheDir, "halo-cover.png").apply { writeBytes(SampleArt.coverPng(halo)) }
-        val state = InGameMenuState(open = true, page = page, developer = false).let { s ->
+        val state = InGameMenuState(open = true, page = page).let { s ->
             row?.let { s.select(s.actions().indexOf(it)).copy(chip = chip) } ?: s
         }
         compose.app(mode) {
@@ -187,7 +185,6 @@ class Ajustes2Shots {
         val store = ConfigStore(Fixture.context)
         store.editGameConfig("4D5307E6") { h -> h.putInt("GPU", "framerate_limit", 30) }
         store.editLiveConfig { h -> h.putInt("GPU", "anisotropic_override", 4) }
-        SettingLevelStore.write(Fixture.context, SettingLevel.ESSENTIAL)
         val library = Fixture.library(container)
         val names = (library.state.value as LibraryUiState.Loaded).games.associate { it.titleId!!.uppercase() to it.name }
         val vm = container.settingsViewModelFactory().create(SettingsViewModel::class.java)
@@ -220,7 +217,6 @@ class Ajustes2Shots {
             h.putInt("GPU", "framerate_limit", 30)
             h.putString("Display", "postprocess_scaling_and_sharpening", "fsr")
         }
-        SettingLevelStore.write(Fixture.context, SettingLevel.ESSENTIAL)
         val vm = Fixture.library(container)
         before()
         val game = Fixture.game(vm, titleId)
