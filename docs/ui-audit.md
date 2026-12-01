@@ -1,0 +1,203 @@
+# Xenolith — Auditoria Completa de UI & Identidade (Fase 1)
+
+**Branch:** `ui-overhaul`  
+**Escopo da Fase 1:** Inventário completo (somente documentação, zero alterações em código).  
+**Regra inegociável:** `applicationId` (`dev.dfd.xenolith`) e chave de assinatura (`keystore/xenolith-release.jks`) **nunca mudam**, preservando atualização direta por cima da `v0.1-beta`.
+
+---
+
+## 1. Todo Texto Visível e Resquício do Xendroid+ / XenDroid / phforner0
+
+### 1.1 Recursos XML (`values/`, `values-pt/`, `values-es/`)
+
+| Arquivo (nas 3 línguas) | Chave | Texto atual | Ação (Fase 2 / Fase 9) |
+|---|---|---|---|
+| `values*/strings.xml:600` | `ab_creator` | `Created by phforner0` / `Criado por phforner0` / `Creado por phforner0` | **Fase 2:** trocar para `Created and maintained by DFD (dfdx047)` / `Criado e mantido por DFD (dfdx047)` / `Creado y mantenido por DFD (dfdx047)`. |
+| `values*/strings_system.xml:64` | `xd_ab_credits_line` | `Created and maintained by phforner0. Based on Xenia and other open-source projects.` (e traduções) | **Fase 2:** reescrever como secção discreta de **Créditos** atribuindo a derivação ao Xenia / Xenia Canary, Xendroid+ (phforner0) e XenDroid (rfandango), mantendo o link para as licenças (AGPL-3.0). |
+| `values*/strings.xml:592` | `pc_not_xendroid` | `Not a Xenolith game at %1$s (%2$s)` (texto já usa Xenolith, mas chave pertence ao Companion) | **Fase 2:** remover junto com o módulo Companion (`pc_*`). |
+| `values*/strings.xml:724` | `lp_refuse_not_xendroid` | `Not a Xenolith touch layout` (texto já limpo; nome da chave tem `xendroid`) | **Fase 9:** renomear chave para `lp_refuse_not_xenolith`. |
+| `values/themes.xml:5,6,10` | `Theme.xendroidCompose`, `Theme.xendroidEmu` | Comentário `xendroidTheme` e nomes de estilo | **Fase 9:** renomear para `Theme.Xenolith` / `Theme.XenolithEmu`. |
+| `res/xml/game_mode_config.xml:3` | comentário | `...may do to XenDroid...` | **Fase 9:** atualizar comentário para `Xenolith`. |
+
+### 1.2 Textos visíveis, logos, User-Agent e mensagens em Kotlin
+
+| Arquivo | Linha(s) | Conteúdo encontrado | Ação |
+|---|---|---|---|
+| `ui/design/XdLogo.kt` + `res/drawable-nodpi/xd_logo_mark.webp` | L13–16 | Desenha o logo/chip **"X+"** do Xendroid+ (usado em `AboutScreen.kt:85` e outros) | **Fase 2:** remover `XdLogo` e `xd_logo_mark.webp`; substituir pela marca do Xenolith (`dev.dfd.x360.brand.Emblem` / `Brand`). |
+| `settings/TurnipFlags.kt` | L16 | `"tiled-rendering artifacts and GPU hangs. Xendroid+'s default."` | **Fase 2:** trocar para `"Xenolith's default."` (e na Fase 8 mover para string resource nas 3 línguas). |
+| `driver/DriverRepository.kt` | L56, L106 | `User-Agent: XenDroid` | **Fase 2:** trocar para `"Xenolith/${BuildConfig.VERSION_NAME}"`. |
+| `compatibility/SettingsProfiles.kt` | L288 | `"needs a newer Xendroid+ build"` | **Fase 2:** trocar para `"needs a newer Xenolith build"` (e localizar). |
+| `bundle/DataBundle.kt` | L46, L50, L52, L53 | `"not a XenDroid data bundle"`, `"Made by a newer XenDroid (format %s); update the app first"` | **Fase 2:** trocar para `"Xenolith"`. *(Formato `xendroid-data-bundle` em L131 migra na Fase 9 aceitando ambos na leitura.)* |
+| `gamepad/LayoutPresets.kt` | L50, L52 | `"Not a XenDroid touch layout"`, `"Made by a newer XenDroid (layout version %s)"` | **Fase 2:** trocar para `"Xenolith"`. *(Formato `xendroid-touch-layout` em L17 migra na Fase 9 aceitando ambos na leitura.)* |
+| `companion/CompanionClient.kt` | L18, L116 | `"The game runs another XenDroid version"`, `"Not a XenDroid game"` | **Fase 2:** removido por completo com `companion/`. |
+| `core/SystemLink.kt` | L45 | `createMulticastLock("Xendroid+ system link")` | **Fase 2:** trocar tag do lock para `"Xenolith system link"`. |
+| `emulator-core/src/main/assets/licenses.html` | L3 | `<p>The <b>xendroid</b> uses the following open source projects:</p>` | **Fase 2:** criar override em `app/src/main/assets/licenses.html` citando **Xenolith** e incluindo atribuição explícita a Xendroid+ (phforner0) e XenDroid (rfandango); na **Fase 9** atualizar em `emulator-core`. |
+
+### 1.3 Logs, Relatórios, Exportações e Arquivos Gerados
+
+| Arquivo | Linha(s) | O que gera hoje | Ação |
+|---|---|---|---|
+| `core/SessionLogs.kt` | L258, L259, L301 | Exporta ZIPs `xendroid-logs-<stamp>.zip`, `.xendroid-logs.tmp` e `xendroid-diagnostics-<stamp>.zip` | **Fase 2:** renomear prefixos visíveis de arquivos exportados para `xenolith-logs-<stamp>.zip`, `.xenolith-logs.tmp` e `xenolith-diagnostics-<stamp>.zip`. |
+| `core/SanitizedSessionExport.kt` | L1–120 | Redator + empacotador ZIP (usa `session_*.zip`, sem string "Xendroid" hardcoded, mas recebe o nome do arquivo de `SessionLogs`) | **Fase 2:** manter sanitização; nomes de saída já ficam `xenolith-*`. |
+| `core/DiagnosticsShare.kt` | — | Compartilha o ZIP via `FileProvider` usando `R.string.app_name` (já "Xenolith") | **Fase 2:** confirmar assunto/título de share e redesenhar tela de diagnóstico no estilo Xenolith. |
+| `ui/about/DeviceInfo.kt` & `ui/about/CoreReport.kt` | — | Usa `context.getString(R.string.app_name)` e `BuildConfig.VERSION_NAME` nos textos copiados | **Fase 2:** verificar cabeçalho copiado para garantir "Xenolith" limpo (sem prefixos `xendroid`). |
+| `sessions/SessionRuns.kt` & `sessions/RunReport.kt` | `SessionRuns.kt:29`, `RunReport.kt:74–100` | Exporta `xendroid-run-<stamp>.zip`; cabeçalho usa `App: ${report.device.app}` (e linha `Your compatibility results:` em L99) | **Fase 2:** mudar nome do ZIP para `xenolith-run-<stamp>.zip` e remover linha de `compatibility` de `RunReport` (se `RunReport` for mantido — ver item 4.3). |
+| `saves/BackupReplication.kt` & `saves/BackupSync.kt` | L21, L68 | `xendroid-saves-<titleId>-<digest>.zip` | **Fase 9:** escrever `xenolith-saves-*` e aceitar `xendroid-saves-*` na leitura/sincronização para preservar backups antigos. |
+
+### 1.4 Resumo de Nomes Internos Reservados para a Fase 9 (com migração)
+Não serão alterados antes da Fase 9:
+- Pacotes `xendroid.compose.*` e classes JNI em `emulator-core/`
+- DataStores / SharedPreferences: `xendroid_prefs`, `xendroid_gamepad`, `xendroid_driver_manager`
+- Marcadores e pastas internas: `xendroid-installation.json`, `xendroid-touch-layout`, `xendroid-data-bundle`, `.xendroid-trash/content`, `.xendroid-trash/profiles`, `.xendroid-` (`UserDataFiles.PRIVATE_PREFIX`)
+- `DocumentsProvider`: `xendroid:games`, `xendroid:game:`
+- Intent actions: `xendroid.intent.action.xendroid` (manter alias para frontends), `RELAUNCH_GAME`, `ZAR_COMPRESS_*`
+- Updater: prefixos legados `XenDroid_Release_` e `XenDroid-`
+- Workflows `.github/workflows/XenDroid.yml` → `Xenolith.yml` e propriedades Gradle `xendroid*`
+
+---
+
+## 2. Inventário Completo de Telas, Secções e Opções da UI
+
+Legenda de origem: **Xenolith** (`dev.dfd.x360.*`) · **Xendroid+** (`xendroid.compose.*`) · **Híbrida** (usa wrapper `XdShell`/`XdControls`).
+
+| Tela / Secção | Arquivo(s) principal(is) | Origem | Função | Proposta | Motivo & Impacto de Remoção |
+|---|---|---|---|---|---|
+| **Home / Biblioteca** | `dev/dfd/x360/home/HomeScreen.kt`, `Showcase.kt`, `HomeModel.kt`, `Covers.kt` + `ui/library/GameLibraryViewModel.kt` | **Xenolith** | Vitrine principal de jogos, busca, filtros, favoritos, recentes, iniciar jogo | **Já é Xenolith** *(remover tags de compatibilidade + ajustar adaptativo Fases 6–7)* | Padrão visual de referência; remover apenas `status?.let { Tag(...) }` de `HomeScreen.kt`. |
+| **Boas-vindas / 1º arranque** | `dev/dfd/x360/welcome/Welcome.kt` + `ui/library/FirstRunAssistant.kt`, `FirstRun.kt` | **Híbrida** | Escolha de pasta de jogos / armazenamento no primeiro uso | **Manter e redesenhar** *(remover escolha Jogador/Dev na Fase 3)* | Essencial; remover pergunta de `UiMode` e manter fluxo limpo do `Welcome.kt`. |
+| **Intro / Marca** | `dev/dfd/x360/brand/Brand.kt`, `Intro.kt` | **Xenolith** | Emblema e animação de entrada do Xenolith | **Já é Xenolith** | Usar `Emblem` no lugar de `XdLogo` em todo o app. |
+| **Temas / LookPicker** | `dev/dfd/x360/ui/LookPicker.kt`, `look/*` | **Xenolith** | Estilos (`NEXUS`/`DYNAMIC`/`SOLID`), brilho, glass, AMOLED, wallpapers, sons | **Já é Xenolith** *(expandir cor personalizada na Fase 5)* | Padrão visual de referência. |
+| **Detalhes do jogo (`Routes.GAME`)** | `ui/game/GameScreen.kt`, `GameCards.kt`, `LaunchSheet.kt` | **Xendroid+** | Ficha do jogo: jogar, capa, tempo de jogo, saves, patches, conteúdo, atalhos, configs por jogo | **Manter e redesenhar no estilo Xenolith** *(remover cartão de avaliação de compatibilidade e catálogo remoto)* | Essencial; hoje usa `XdCard`/`XdSectionedScreen`. |
+| **Configurações Globais (`Routes.SETTINGS`)** | `ui/settings/SettingsScreen.kt`, `XdSettings.kt`, `SettingRows.kt`, `AppRows.kt`, `XdDataCards.kt` | **Híbrida** (`XdSectionedScreen` + blocos `XTitle`/`XRow`) | Gráficos, Aparência, Sistema/Idioma, Dados/Pastas, Controles, Drivers, Interface, Atualizações, Diagnóstico, Sobre | **Manter e redesenhar no estilo Xenolith** *(remover Comunidade, Sugestões pós-sessão, Seletor de nível/modo; adotar 2 colunas no tablet Fase 7 e Opções avançadas Fase 3)* | Core do app; depende de `SettingsViewModel` e `SettingsSchema`. |
+| **Configurações por Jogo (`Routes.PER_GAME_SETTINGS`)** | `ui/settings/PerGameSettingsScreen.kt` | **Xendroid+** | Sobrescrever opções do core por título | **Manter e redesenhar no estilo Xenolith** *(Fase 4)* | Essencial; ainda 100% visual Xendroid+. |
+| **Drivers GPU (`Routes.DRIVERS`)** | `ui/drivers/DriversScreen.kt` + `dev/dfd/x360/drivers/*` + `ui/settings/DriverPicker.kt` | **Híbrida** | Instalar/trocar Turnip/Mesa/drivers customizados, driver por jogo, flags Turnip | **Manter e redesenhar no estilo Xenolith** | Essencial em Android Vulkan. |
+| **Controles (`Routes.CONTROLS`, `KEYMAP`, `GAMEPAD_EDITOR`)** | `ui/controls/ControlsScreen.kt`, `InputDevices.kt`, `TouchOptions.kt`, `ui/keymap/*`, `gamepad/GamepadEditorScreen.kt`, `dev/dfd/x360/controls/*` | **Híbrida** | Controles físicos, remapeamento, editor de layout de toque, macros, skin, giroscópio, vibração | **Manter e redesenhar no estilo Xenolith** | Essencial; migrar `ControlsScreen`, `KeymapScreen` e `GamepadEditorScreen` para `Kit`. |
+| **Perfis Xbox (`Routes.PROFILES`)** | `ui/profile/ProfilesScreen.kt`, `ProfileManagerViewModel.kt` + `dev/dfd/x360/profile/GamerCard.kt` | **Híbrida** | Criar/editar/trocar perfil Xbox, gamertag, avatar, lixeira de perfis | **Manter e redesenhar no estilo Xenolith** | Essencial para saves e login dos jogos. |
+| **Saves (`Routes.SAVES`)** | `ui/saves/SaveManagerScreen.kt`, `SaveManagerViewModel.kt`, `saves/*` | **Xendroid+** | Backup, restauração, sincronização e lixeira de saves por jogo | **Manter e redesenhar no estilo Xenolith** | Essencial. |
+| **Conteúdo / DLC / Title Updates (`Routes.CONTENT`, `CONTENT_MANAGER`, `INSTALL_CONTENT`)** | `ui/content/*` | **Xendroid+** | Instalar e gerenciar DLCs, Title Updates e arquivos STFS | **Manter e redesenhar no estilo Xenolith** | Essencial. |
+| **Patches de Jogos (`Routes.GAME_PATCHES`)** | `ui/patches/GamePatchesScreen.kt`, `patches/*` | **Xendroid+** | Ativar/desativar patches do Xenia Canary (60 fps, widescreen, fixes) | **Manter e redesenhar no estilo Xenolith** | Essencial. |
+| **Pastas de Jogos & Explorador (`Routes.GAME_FOLDERS`)** | `ui/library/GameFoldersScreen.kt`, `FolderBrowserScreen.kt`, `MissingGamesScreen.kt`, `NoVulkanScreen.kt`, `PlayAsDialog.kt` | **Xendroid+** | Gerenciar pastas SAF / All Files Access, jogos ausentes, aviso sem Vulkan, diálogo "Jogar como" | **Manter e redesenhar no estilo Xenolith** | Essencial. |
+| **Menu In-Game & Telas de Jogo** | `ui/ingame/InGameMenu.kt`, `GameLoadingScreen.kt`, `LaunchFailureScreen.kt`, `PerformancePanelText.kt`, `ui/disc/DiscSwapPanel.kt`, `ui/keyboard/GuestKeyboardPanel.kt`, `ui/messagebox/GuestMessageBoxPanel.kt` | **Xendroid+** | Overlay pausável durante o jogo, troca de disco, teclado virtual do Xbox, caixas de diálogo do guest | **Manter e redesenhar no estilo Xenolith** *(remover entrada `PHONE_CONTROLLERS` e `UiModeStore`)* | Essencial. |
+| **Diagnóstico (`Routes.DIAGNOSTICS`)** | `ui/diagnostics/DiagnosticsScreen.kt`, `DiagnosticsSessions.kt` | **Xendroid+** | Visualizar/exportar/compartilhar logs sanitizados (`xe.log`, `logcat`, `exit-info`) | **Manter e redesenhar no estilo Xenolith** | Essencial para depuração de crashes e bugs. |
+| **Atualizações do App (`Routes.UPDATES`)** | `updater/UpdateScreen.kt`, `updater.kt`, `ReleaseFeed.kt`, `UpdateInstaller.kt` | **Xendroid+** | Verificar/baixar/instalar novas versões do `dfdx047/Xenolith` | **Manter e redesenhar no estilo Xenolith** | Essencial para atualizar `0.1-beta → 0.2+`. |
+| **Sobre (`Routes.ABOUT`)** | `ui/about/AboutScreen.kt`, `DeviceInfo.kt`, `CoreReport.kt` | **Xendroid+** | Versão, info do aparelho/Vulkan, créditos e licenças | **Manter e redesenhar no estilo Xenolith** *(remover `XdLogo` e `phforner0` como autor; manter Créditos + Licenças)* | Essencial (obrigação legal AGPL-3.0 + info de hardware). |
+| **Celular como Controle (`Routes.PHONE_CONTROLLER`)** | `companion/*`, `ui/companion/*`, `ui/ingame/PhoneControllersText.kt` | **Xendroid+** | Usar outro celular via Wi-Fi/Bluetooth como controle | **Remover (Decidido — item 3.1)** | Não essencial; ver impacto detalhado no item 3.1. |
+| **Comunidade (`Ids.COMMUNITY`)** | `community/*`, `ui/settings/CommunityConfigsSection.kt`, `SettingsScreen.kt` | **Xendroid+** | Enviar/baixar configs de um servidor comunitário inexistente (`COMMUNITY_URL=""`) | **Remover (Decidido — item 3.2)** | Morto por padrão e herança do Xendroid+; ver item 3.2. |
+| **Sugestões pós-sessão ("Como foi [jogo]")** | `sessions/SessionAdvice.kt`, `ui/advice/SessionAdviceHost.kt`, `strings_advice.xml` | **Xendroid+** | Modal intrusivo ao sair de um jogo sugerindo alterar configs | **Remover (Decidido — item 3.3)** | Intrusivo; ver item 3.3. |
+| **Avaliação de compatibilidade do usuário** | `compatibility/CompatibilityStore.kt`, `GameCards.kt`, `GameScreen.kt`, tags na `HomeScreen.kt` | **Xendroid+** | Usuário classificar jogo (Jogável/In-game/etc.) + etiquetas na Home | **Remover (Decidido — item 3.4)** | Etiquetas da Home dependem 100% disso (ver análise no item 3.4). |
+| **Catálogo remoto de compatibilidade** | `compatibility/CompatCatalog*.kt`, `CatalogHttp.kt`, `CATALOG_URL` | **Xendroid+** | Baixar JSON assinado de compatibilidade externa (`CATALOG_URL=""`) | **Para decidir (item 4.10 — proposta: Remover)** | Desligado (`""`) e acoplado ao sistema de compatibilidade removido. |
+| **Perfis recomendados por jogo (`recommended.json`)** | `compatibility/SettingsProfiles.kt`, `SettingsProfileStore.kt`, `ui/settings/RecommendedProfilesSection.kt` | **Xendroid+** (usado pelo Xenolith!) | Aplica configurações verificadas por título/GPU (Forza Horizon, Space Marine Turnip v32, etc.) | **Para decidir (item 4.1 — proposta: Manter e redesenhar)** | **Ativamente usado pelos nossos fixes!** |
+| **Comparador / Benchmark (`Routes.BENCHMARK`)** | `ui/benchmark/BenchmarkScreen.kt`, `BenchmarkTexts.kt`, `ui/design/XdCharts.kt` | **Xendroid+** | Comparar FPS/frametime A/B entre duas sessões salvas | **Para decidir (item 4.2)** | Extra herdado; ver prós/contras no item 4.2. |
+| **Timeline & Relatório de Sessão** | `sessions/SessionRuns.kt`, `RunReport.kt`, `ui/library/RunTimelineDialog.kt`, `RunReportDialog.kt` | **Xendroid+** | Histórico de execuções, gráfico de timeline e exportação de relatório ZIP | **Para decidir (item 4.3)** | `SessionRuns` também alimenta tempo de jogo e último driver; ver item 4.3. |
+| **Tela Dividida / Display Externo / Dashboard Secundário** | `core/ExternalGameDisplay.kt`, `core/DualScreenDashboard.kt`, `gamepad/SplitScreen.kt` | **Xendroid+** | Jogar na TV via USB-C; dashboard de telemetria em 2ª tela; modo dobrável | **Para decidir (item 4.4)** | Separar TV USB-C (muito útil) vs dashboard/dobráveis. |
+| **Compressor ISO → ZAR no aparelho** | `ui/compress/GameCompressViewModel.kt`, `ZarCompressService.kt` | **Xendroid+** | Comprimir `.iso` em `.zar` em segundo plano | **Para decidir (item 4.5 — proposta: Manter e redesenhar)** | Muito útil no celular (economiza GB). |
+| **Pacote de Dados (Backup/Restore de Configs)** | `bundle/DataBundle.kt`, `DataBundleIo.kt`, `ui/settings/DataBundleSection.kt` | **Xendroid+** | Exportar/importar configs globais/por jogo + layouts de toque em ZIP | **Para decidir (item 4.6 — proposta: Manter e redesenhar)** | Útil para migrar configs entre aparelhos. |
+| **Testador de Controle (`Routes.CONTROLLER_TEST`)** | `ui/controllertest/ControllerTestScreen.kt`, `gamepad/ControllerTest.kt` | **Xendroid+** | Testar botões, analógicos, gatilhos e vibração do controle | **Para decidir (item 4.7 — proposta: Manter e redesenhar)** | Essencial para depurar controles Bluetooth/USB. |
+| **Gravador de Glitch (`Back+Start` 6s)** | `core/GlitchRecorder.kt` | **Xendroid+** | Congela últimos 6s de telemetria em JSON ao segurar `Back+Start` | **Para decidir (item 4.8)** | Ferramenta interna de diagnóstico sem UI própria. |
+| **Tela "Live" (Conquistas/Amigos — Em breve)** | `dev/dfd/x360/live/LiveScreen.kt`, `Routes.LIVE` | **Xenolith** | Tela placeholder estática com "0 conquistas / 0 amigos / Em breve" | **Para decidir (item 4.9 — proposta: Remover até existir backend)** | Hoje não tem funcionalidade real. |
+| **Design System legado (`ui/design/*`)** | `XdShell`, `XdTheme`, `XdControls`, `XdBlocks`, `XdSheet`, `XdIcons`, `XdLogo`, `XdCharts`, `XdCover`, `XdInput` | **Xendroid+** | Componentes visuais antigos do Xendroid+ | **Substituir visualmente por `dev.dfd.x360.ui.Kit` + `LookColors` (Fase 2)** | Remover `XdLogo` imediatamente; migrar todas as telas para tokens/componentes Xenolith. |
+
+---
+
+## 3. Itens Já Decididos para Remoção Completa (Execução na Fase 2)
+
+### 3.1 Celular como Controle (Companion)
+- **Arquivos a remover:**
+  - Todo o diretório `app/src/main/java/xendroid/compose/companion/` (`CompanionBluetooth.kt`, `CompanionClient.kt`, `CompanionHost.kt`, `CompanionHostControl.kt`, `CompanionNetwork.kt`, `CompanionPad.kt`, `CompanionProtocol.kt`, `CompanionRumble.kt`)
+  - `ui/companion/PhoneControllerScreen.kt`, `ui/companion/PhoneControllerViewModel.kt`
+  - `ui/ingame/PhoneControllersText.kt`
+- **Referências / chamadas a limpar:**
+  - `ui/AppNavHost.kt`: remover `Routes.PHONE_CONTROLLER` e `composable(Routes.PHONE_CONTROLLER)`
+  - `ui/controls/ControlsScreen.kt` e `ui/library/GameLibraryScreen.kt`: remover atalhos/botões que navegam para `PHONE_CONTROLLER`
+  - `EmulatorHostActivity.kt`: remover inicialização/fechamento de `CompanionHost` / `CompanionHostControl` e encaminhamento de rumble/inputs de companion
+  - `ui/ingame/InGameMenu.kt` & `ui/ingame/InGameMenuState.kt`: remover `InGameAction.PHONE_CONTROLLERS` e card de controles por celular
+- **Permissões no `AndroidManifest.xml`:**
+  - **REMOVER:** `android.permission.BLUETOOTH` (`maxSdkVersion="30"`) e `android.permission.BLUETOOTH_CONNECT` — **verificado:** nenhuma outra funcionalidade usa Bluetooth RFCOMM (controles Bluetooth padrão usam `InputDevice` do Android, sem permissão Bluetooth!).
+  - **MANTER:** `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` e `CHANGE_WIFI_MULTICAST_STATE` (usados por System Link, download de drivers, updater e metadados `x360db`).
+- **Strings a remover (nas 3 línguas):** todas as chaves `pc_*` em `values*/strings.xml` e referências em `strings_controls.xml`/`strings_game.xml`/`strings_xd.xml`.
+- **Migração de limpeza no arranque:** apagar `SharedPreferences("phone_controller")`.
+- **Testes a remover / atualizar:**
+  - Remover 7 testes unitários: `app/src/test/java/xendroid/compose/companion/*Test.kt`
+  - Atualizar `InGameMenuStateTest.kt` e fixtures `testUitest` (`Ajustes1Shots.kt`, `Ajustes2Shots.kt`, `Lote3Shots.kt`, `SampleMenu.kt`).
+
+### 3.2 Comunidade (Community Configs)
+- **Arquivos a remover:**
+  - Todo o diretório `app/src/main/java/xendroid/compose/community/` (`CommunityClient.kt`, `CommunityConfigs.kt`, `CommunityService.kt`, `CommunityStore.kt`)
+  - `ui/settings/CommunityConfigsSection.kt`
+- **Referências / chamadas a limpar:**
+  - `AppContainer.kt`: remover `communityService` e `CommunityStore`
+  - `ui/settings/SettingsScreen.kt`: remover `Ids.COMMUNITY`, `CommunityBody()`, ordem/seção
+  - `settings/GameSettingsViewModel.kt`, `ui/settings/PerGameSettingsScreen.kt`, `ui/game/GameScreen.kt`: remover `draftShare`, `share`, estado e secção de comunidade
+  - `app/build.gradle`: remover `BuildConfig.COMMUNITY_URL` (`xendroidCommunityUrl`)
+- **Strings a remover (nas 3 línguas):** `xd_set_community*` e chaves `comm_*` / comunidade.
+- **Migração de limpeza no arranque:** apagar diretório `<internal_data_dir>/community/` se existir.
+- **Testes a remover:** `app/src/test/java/xendroid/compose/community/*Test.kt` (4 arquivos).
+
+### 3.3 Cartão de Fim de Sessão ("Como foi [jogo]")
+- **Arquivos a remover:**
+  - `sessions/SessionAdvice.kt`
+  - `ui/advice/SessionAdviceHost.kt`
+  - `res/values/strings_advice.xml`, `res/values-pt/strings_advice.xml`, `res/values-es/strings_advice.xml`
+- **Referências / chamadas a limpar:**
+  - `ui/AppNavHost.kt`: remover chamada de `SessionAdviceHost(...)`
+  - `ui/settings/SettingsScreen.kt` (L226) e `ui/settings/AppRows.kt`: remover `SessionAdviceOption()` em Configurações → Interface
+- **Migração de limpeza no arranque:** apagar `SharedPreferences("session_advice")`.
+- **Testes a remover / atualizar:** remover `app/src/test/java/xendroid/compose/sessions/SessionAdviceTest.kt` e atualizar `testUitest/screens/Ajustes2Shots.kt`.
+
+### 3.4 Avaliação de Compatibilidade feita pelo Usuário (+ Análise das Etiquetas da Home!)
+- **Descoberta importante sobre as etiquetas da Home (Jogável, In-game, Intro, Boots, Nothing):**
+  - Verificamos `HomeScreen.kt:371,405`, `LibraryModel.kt:24,30` e `GameLibraryViewModel.kt:131–172`.
+  - As etiquetas de estado exibidas nos cards da Home vêm **100% do `CompatibilityStore`** (avaliações manuais salvas localmente pelo próprio usuário em `<internal_data_dir>/compatibility/`). **Não existe nenhuma fonte offline/embutida alimentando essas etiquetas** (e `CompatCatalogStore` também é remoto e está desligado com `CATALOG_URL = ""`).
+  - **Portanto, seguindo sua regra:** removeremos tanto a avaliação do usuário quanto as etiquetas de compatibilidade da Home!
+- **Arquivos/código a remover:**
+  - `compatibility/CompatibilityStore.kt`
+  - `ui/game/GameCards.kt`: remover bloco de avaliação (`xd_compat_not_rated`, `xd_compat_rate`, `xd_compat_rate_again`, `xd_compat_build`)
+  - `ui/game/GameScreen.kt`: remover item de menu `xd_game_rate` e diálogo de avaliação
+  - `dev/dfd/x360/home/HomeScreen.kt`: remover `val status = h.data.status(game)`, o `Tag(compatStatusText(...))` e `toneOf(...)`
+  - `ui/library/GameLibraryViewModel.kt`, `LibraryModel.kt`, `GameLibraryScreen.kt`, `GameActions.kt`: remover `_compat`, `rateCompatibility()`, `compatStatusText()`, `CompatTone`
+  - `ui/design/XdTheme.kt` / `XdBlocks.kt`: remover `CompatTone` / pill de compatibilidade
+  - `bundle/DataBundleIo.kt` & `sessions/RunReport.kt`: remover dependência de `CompatibilityStore` (mantendo compatibilidade de leitura caso um bundle antigo contenha o arquivo `compatibility.json`, simplesmente ignorando-o!)
+- **Strings a remover (nas 3 línguas):** `xd_game_rate`, `xd_compat_*`, `compat_nothing`, `compat_boots`, `compat_intro`, `compat_in_game`, `compat_playable`.
+- **Migração de limpeza no arranque:** apagar diretório `<internal_data_dir>/compatibility/` (e `<internal_data_dir>/compat-catalog/` se item 4.10 for aprovado).
+- **Testes a remover / atualizar:** remover `CompatibilityStoreTest.kt`; atualizar `DataBundleTest.kt`, `RunReportTest.kt`, `LibraryDataTest.kt`, `testUitest/shots/Fixture.kt`.
+
+---
+
+## 4. PARA SUA APROVAÇÃO — Funções Extras Herdadas (Decidir antes da Fase 2)
+
+Marque **Manter** ou **Remover** para cada item abaixo (já incluí minha recomendação técnica):
+
+| # | Recurso | Arquivos envolvidos | O que faz hoje | Proposta | Justificativa & Impacto |
+|---|---|---|---|---|---|
+| **4.1** | **Perfis recomendados por jogo (`recommended.json`)** | `compatibility/SettingsProfiles.kt`, `SettingsProfileStore.kt`, `ui/settings/RecommendedProfilesSection.kt`, `app/src/main/assets/recommended.json` | Aplica/sugere configs otimizadas por jogo/GPU (ex.: Forza Horizon, Space Marine Turnip v32, AC Brotherhood, Gears Judgment) | **MANTER e redesenhar** | Já carrega nossos próprios perfis validados em hardware real! Não depende de internet nem comunidade. Só trocar o texto `"Xendroid+"` em `SettingsProfiles.kt:288`. |
+| **4.2** | **Comparador / Benchmark A/B (`Routes.BENCHMARK`)** | `ui/benchmark/BenchmarkScreen.kt`, `BenchmarkTexts.kt`, `ui/design/XdCharts.kt` | Compara duas execuções salvas lado a lado (FPS médio, 1% low, frametime, driver, temperatura) | **REMOVER** *(ou manter em Diagnóstico)* | Recurso nichado de desenvolvimento herdado do Xendroid+; ocupa `XdCharts` e aba em Diagnóstico. Se você usa para gravar testes A/B no celular, mantemos; se faz testes via ADB/PC, remover simplifica bastante a UI. |
+| **4.3** | **Timeline & Relatório ZIP de Sessão (`RunTimelineDialog`, `RunReportDialog`, `RunReport`)** | `ui/library/RunTimelineDialog.kt`, `ui/library/RunReportDialog.kt`, `sessions/RunReport.kt`, `sessions/SessionRuns.kt` | Mostra gráfico temporal de cada sessão e exporta `run-*.zip`. *(Nota: `SessionRuns` também guarda o **tempo de jogo** e **último driver** exibidos na Home!)* | **MANTER `SessionRuns` (tempo de jogo + diagnóstico); REMOVER `RunTimelineDialog` e `RunReportDialog`?** | Mantendo só `SessionRuns` nos bastidores, a Home continua mostrando "Tempo de jogo" e "Jogado há X h", e o Diagnóstico continua exportando logs limpos — sem dialogs complexos cheios de gráficos legados na ficha do jogo. |
+| **4.4** | **Display Externo (TV USB-C), Dashboard Secundário & Dobráveis (`SplitScreen`)** | `core/ExternalGameDisplay.kt`, `core/DualScreenDashboard.kt`, `gamepad/SplitScreen.kt` | (a) Joga o vídeo na TV/monitor USB-C deixando controles no celular; (b) desenha dashboard de FPS/conquistas na 2ª tela; (c) modo mesa para dobráveis (`androidx.window`) | **MANTER `ExternalGameDisplay` (TV USB-C); REMOVER `DualScreenDashboard` e `SplitScreen`?** | Saída HDMI/USB-C para TV é excelente em Odin/RP5/tablet; já o `DualScreenDashboard` (Canvas customizado) e `SplitScreen` (dobráveis) são extras raramente usados. |
+| **4.5** | **Compressor ISO → ZAR no aparelho** | `ui/compress/GameCompressViewModel.kt`, `ZarCompressService.kt` + permissões `FOREGROUND_SERVICE*` | Converte `.iso` pesados em `.zar` compactados direto no celular em segundo plano | **MANTER e redesenhar** | Recurso muito prático para o usuário final economizar espaço no Android. |
+| **4.6** | **Backup/Exportação de Configurações (`DataBundle`)** | `bundle/DataBundle.kt`, `DataBundleIo.kt`, `ui/settings/DataBundleSection.kt` | Exporta e importa todas as configurações globais, por jogo e layouts de toque num único `.zip` | **MANTER e redesenhar** | Muito útil ao trocar de aparelho ou testar builds; zero dependência externa. |
+| **4.7** | **Testador de Controle (`Routes.CONTROLLER_TEST`)** | `ui/controllertest/ControllerTestScreen.kt`, `gamepad/ControllerTest.kt` | Tela visual que mostra em tempo real cada botão, analógico, gatilho e motor de vibração | **MANTER e redesenhar** | Essencial para usuário verificar controles Bluetooth/USB e portáteis. |
+| **4.8** | **Gravador de Glitch (`Back + Start` 6s)** | `core/GlitchRecorder.kt` (acionado em `EmulatorHostActivity.kt`) | Segurar `Back + Start` por 6s salva os últimos 6s de telemetria em JSON em `filesDir/glitch_reports/` | **REMOVER** | Ferramenta interna de depuração do Xendroid+ sem tela na UI e que intercepta o combo `Back + Start`. |
+| **4.9** | **Tela "Live" (`dev.dfd.x360.live.LiveScreen`, `Routes.LIVE`)** | `dev/dfd/x360/live/LiveScreen.kt` | Tela placeholder nativa mostrando "0 conquistas · 0 amigos · Em breve" | **REMOVER (por enquanto)** | Não tem funcionalidade real hoje e pode confundir o usuário na beta; fácil de recriar quando houver conquistas/rede reais. |
+| **4.10** | **Catálogo Remoto de Compatibilidade (`CompatCatalog`)** | `compatibility/CompatCatalog.kt`, `CompatCatalogStore.kt`, `CatalogHttp.kt`, `BuildConfig.CATALOG_URL`/`CATALOG_KEYS` | Baixa lista remota assinada de status de compatibilidade (desligado: `""`) | **REMOVER** | Inútil sem servidor externo e ligado diretamente ao item 3.4 já decidido para remoção. |
+| **4.11** | **Fixar opções favoritas (`PinnedSettings`) & Visualizador TOML bruto (`GlobalTomlSheet`)** | `settings/SettingCatalog.kt` (`PinnedSettings`), `ui/settings/SettingsScreen.kt` (`GlobalTomlSheet`, `XdToml`) | Permite "fixar" opções no topo e inspecionar/copiar o arquivo TOML gerado | **REMOVER `PinnedSettings`; MANTER `TOML` dentro de Opções avançadas / Diagnóstico** | Com o novo modelo limpo de Essenciais + "Opções avançadas" (Fase 3), `PinnedSettings` vira ruído visual; já copiar o TOML é útil para suporte/relato de bugs. |
+
+---
+
+## 5. Medições Reais de Tela do Tablet (Fase 7 — Já Coletadas via ADB)
+
+Medido diretamente no **OnePlus Pad 2 (`OPD2403`, serial `35c710e6`)**:
+- **Resolução física (`wm size`):** `2120 × 3000 px` (proporção exata **7:5**, 144 Hz suportado)
+- **Densidade (`wm density`):** física `420 dpi` · **ativa (`Override density`): `356 dpi`** (`scale = 2.225`)
+- **Dimensões reais em `dp` (na densidade ativa `356 dpi`):**
+  - **Retrato:** **`952,8 dp` de largura × `1348,3 dp` de altura** → Window Size Class **Expandido (> 840 dp)**!
+  - **Paisagem:** **`1348,3 dp` de largura × `952,8 dp` de altura** → Window Size Class **Expandido (> 840 dp)**!
+- **Dimensões em `dp` na densidade física `420 dpi` (`scale = 2.625`):**
+  - **Retrato:** **`807,6 dp` × `1142,9 dp`** (Médio-Expandido, já acima de 600 dp!)
+  - **Paisagem:** **`1142,9 dp` × `807,6 dp`** (Expandido)
+
+> **Conclusão para Fases 6 e 7:** No OnePlus Pad 2, **tanto em retrato quanto em paisagem** a largura supera `800–950 dp`, confirmando que toda decisão de layout (navegação lateral, configurações em duas colunas list-detail, colunas da biblioteca, largura máxima de leitura ~720–840 dp centralizada) deve ser guiada exclusivamente por **`maxWidth` em `dp`** — nunca por orientação.
+
+---
+
+## 6. Próximos Passos (Aguardando sua Aprovação)
+- **Status:** Fase 1 concluída (`ui-overhaul`, zero alterações de código).
+- **Aguardando sua decisão sobre os itens 4.1 a 4.11** acima antes de iniciar a **Fase 2 (Limpeza do Xendroid+ e migração visual para o Kit Xenolith)**.
