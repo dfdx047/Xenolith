@@ -400,10 +400,23 @@ fun XdSettingRow(
                         if (simple && desc.isNotBlank()) Box(Modifier.align(Alignment.CenterVertically)) { dev.dfd.x360.ui.HelpButton(help) { help = !help } }
                     }
                     if (!simple) RowMeta(s, editing, changed, onShowOverriding)
-                    else if (changed && s.name != "dump_session_logs") {
-                        val label = if (editing.forGame) stringResource(R.string.xd_set_reset_global, valueLabel(s, editing.globalRaw(s)))
-                        else stringResource(R.string.xd_set_reset_default)
-                        Box(Modifier.padding(top = 4.dp)) { MetaButton(label, icon = true) { editing.reset(s) } }
+                    else if (editing.forGame && s !is Setting.Action) {
+                        FlowRow(
+                            Modifier.padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            dev.dfd.x360.ui.XBadge(
+                                stringResource(if (changed) R.string.x_badge_custom else R.string.x_badge_global),
+                                tone = if (changed) dev.dfd.x360.ui.XTone.ACCENT else dev.dfd.x360.ui.XTone.NEUTRAL,
+                            )
+                            if (changed && s.name != "dump_session_logs") {
+                                val label = stringResource(R.string.xd_set_reset_global, valueLabel(s, editing.globalRaw(s)))
+                                MetaButton(label, icon = true) { editing.reset(s) }
+                            }
+                        }
+                    } else if (changed && s.name != "dump_session_logs") {
+                        Box(Modifier.padding(top = 4.dp)) { MetaButton(stringResource(R.string.xd_set_reset_default), icon = true) { editing.reset(s) } }
                     }
                 }
                 if (!narrow) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

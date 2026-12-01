@@ -1,52 +1,86 @@
 package xendroid.compose.ui.settings
 
-import androidx.compose.ui.res.pluralStringResource
-import xendroid.compose.R
-import androidx.compose.ui.res.stringResource
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.dfd.x360.ui.XBadge
+import dev.dfd.x360.ui.XCard
+import dev.dfd.x360.ui.XEmpty
+import dev.dfd.x360.ui.XPanel
+import dev.dfd.x360.ui.XTone
+import xendroid.compose.R
 import xendroid.compose.settings.GameSettingsViewModel
-import xendroid.compose.settings.SettingsCategory
-import xendroid.compose.settings.SettingsSchema
-import androidx.compose.ui.platform.LocalContext
+import xendroid.compose.settings.SettingCatalog
+import xendroid.compose.settings.SettingGroup
+import xendroid.compose.ui.design.GameCover
+import xendroid.compose.ui.design.LocalXdToast
+import xendroid.compose.ui.design.NoteTone
+import xendroid.compose.ui.design.XD_HUB
+import xendroid.compose.ui.design.Xd
+import xendroid.compose.ui.design.XdArea
+import xendroid.compose.ui.design.XdButton
+import xendroid.compose.ui.design.XdButtonKind
+import xendroid.compose.ui.design.XdButtonSize
+import xendroid.compose.ui.design.XdIcons
+import xendroid.compose.ui.design.XdLayout
+import xendroid.compose.ui.design.XdNote
+import xendroid.compose.ui.design.XdSection
+import xendroid.compose.ui.design.XdSectionedScreen
+import xendroid.compose.ui.design.XdSheet
+import xendroid.compose.ui.design.XdSingleScreen
+import xendroid.compose.ui.design.XdText
 
 /**
- * The per-game override editor: the same two-level INDEX -> DETAIL shape as
- * [SettingsScreen], but each detail row is an [OverrideRow] (a leading switch that
- * overrides/inherits the key), the index "changed" count is the overridden count, and
- * the header shows the game name. The override config is SPARSE — only toggled-on keys
- * are patched into the file on flush, leaving non-schema overrides intact.
- * A title id is keyed PER GAME (not per file), so this applies to every copy of the game.
+ * Xenolith per-game override editor: sparse overrides over global defaults, presented in
+ * the same panel/card language as the rest of Xenolith with cover art, "Global" vs "Custom"
+ * badges, per-option reset, and "Restore all" with undo.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PerGameSettingsScreen(
     vm: GameSettingsViewModel,
     gameName: String,
     onBack: () -> Unit,
+    titleId: String = "",
+    art: Any? = null,
+    onOpenDrivers: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
+    val toast = LocalXdToast.current
+    val c = Xd.colors
     val overrides by vm.overrides.collectAsStateWithLifecycle()
+    val revision by vm.inheritedRevision.collectAsStateWithLifecycle()
     val ready by vm.ready.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val profiles by vm.profilesState.collectAsStateWithLifecycle()
     val preview by vm.profilePreview.collectAsStateWithLifecycle()
     val profileMessage by vm.profileMessage.collectAsStateWithLifecycle()
 
-    // Durable flush on pause; re-open on resume. Dispose flush = backstop. (Mirrors SettingsScreen.)
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val obs = LifecycleEventObserver { _, e ->
@@ -60,140 +94,127 @@ fun PerGameSettingsScreen(
         onDispose { owner.lifecycle.removeObserver(obs); vm.flush() }
     }
 
-    var selected by remember { mutableStateOf<SettingsCategory?>(null) }
+    val title = gameName.ifBlank { stringResource(R.string.lib_per_game_settings) }
+
     if (!ready) {
-        ConfigLoadNotice(error?.let { stringResource(R.string.set_game_config_failed) }, vm::onResume, onBack)
+        XdSingleScreen(
+            title = title,
+            subtitle = titleId.takeIf { it.isNotBlank() },
+            onBack = onBack,
+            headIcon = XdIcons.sliders,
+        ) {
+            XPanel(Modifier.fillMaxWidth()) {
+                XEmpty(error?.let { stringResource(R.string.set_game_config_failed) } ?: stringResource(R.string.xd_game_loading)) {
+                    if (error != null) {
+                        XdButton(stringResource(R.string.set_retry_save), { vm.onResume() }, kind = XdButtonKind.PRIMARY, size = XdButtonSize.SM)
+                    }
+                }
+            }
+        }
         return
     }
+
     if (error != null) {
-        AlertDialog(
-            onDismissRequest = vm::clearError,
-            text = { Text(stringResource(R.string.set_game_config_failed)) },
-            confirmButton = { TextButton(onClick = { vm.clearError(); vm.flush() }) { Text(stringResource(R.string.set_retry_save)) } },
-            dismissButton = { TextButton(onClick = vm::clearError) { Text(stringResource(R.string.common_close)) } },
-        )
+        XdSheet(
+            onDismiss = vm::clearError,
+            title = stringResource(R.string.common_failed),
+            actions = {
+                XdButton(stringResource(R.string.common_close), vm::clearError, kind = XdButtonKind.GHOST)
+                XdButton(stringResource(R.string.set_retry_save), { vm.clearError(); vm.flush() }, kind = XdButtonKind.PRIMARY)
+            },
+        ) {
+            XdNote(stringResource(R.string.set_game_config_failed), tone = NoteTone.ERROR)
+        }
     }
     preview?.let { ProfilePreviewDialog(it, onConfirm = vm::confirmPreview, onDismiss = vm::dismissPreview) }
     profileMessage?.let { message ->
-        AlertDialog(
-            onDismissRequest = vm::clearProfileMessage,
-            text = { Text(profileMessageText(message)) },
-            confirmButton = { TextButton(onClick = vm::clearProfileMessage) { Text(stringResource(R.string.common_ok)) } },
-        )
+        XdSheet(
+            onDismiss = vm::clearProfileMessage,
+            title = null,
+            actions = { XdButton(stringResource(R.string.common_ok), vm::clearProfileMessage, kind = XdButtonKind.PRIMARY) },
+        ) {
+            Text(profileMessageText(message), style = XdText.body, color = c.fg2)
+        }
     }
-    val section = selected
-    if (section == null) {
-        PerGameIndex(
-            gameName = gameName,
-            categories = SettingsSchema.categories,
-            overriddenCountOf = { cat -> cat.settings.count { overrides.containsKey(it.key) } },
-            onOpen = { selected = it },
-            onBack = { vm.flush(); onBack() },
-            header = if (profiles.isEmpty) null else {
-                {
-                    RecommendedProfilesCard(profiles, vm::previewProfile, vm::previewRestore,
-                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
+    val editing = remember(vm, overrides, revision) { GameSettingsEditing(vm, overrides) }
+    val resetAll: () -> Unit = {
+        val before = vm.resetAll()
+        toast.show(context.getString(R.string.xd_set_reset_all_done, title), context.getString(R.string.xd_undo)) { vm.restore(before) }
+    }
+    var selected by rememberSaveable { mutableStateOf(XD_HUB) }
+    val groupSettings = stringResource(R.string.x_game_group_settings)
+
+    val sectionList = buildList {
+        for (g in SettingGroup.entries) {
+            val groupKeys = SettingCatalog.settings(g).map { it.key }.toHashSet()
+            val ownCount = overrides.keys.count { it in groupKeys }
+            add(
+                XdSection(
+                    id = "pg:${g.name}",
+                    title = groupTitle(g),
+                    icon = groupIcon(g),
+                    group = groupSettings,
+                    lead = pluralStringResource(R.plurals.set_count, groupKeys.size, groupKeys.size),
+                    badge = ownCount.takeIf { it > 0 }?.toString(),
+                ) {
+                    XdTieredSettings(editing, listOf(g), onOpenDrivers = onOpenDrivers)
+                },
+            )
+        }
+    }
+
+    XdSectionedScreen(
+        title = title,
+        sections = sectionList,
+        selected = selected,
+        onSelect = { selected = it },
+        area = XdArea.GAMES,
+        subtitle = listOfNotNull(titleId.takeIf { it.isNotBlank() }, stringResource(R.string.lib_per_game_settings)).joinToString(" · "),
+        subtitleMono = titleId.isNotBlank(),
+        onBack = { vm.flush(); onBack() },
+        headIcon = XdIcons.sliders,
+        layout = XdLayout.HUB,
+        hubHeader = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                XPanel(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.width(58.dp)) {
+                            GameCover(art ?: xendroid.compose.core.R.drawable.app_icon, title, smart = art == null, radius = 8.dp)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(title, style = XdText.h2, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (titleId.isNotBlank()) XBadge(titleId.uppercase(), tone = XTone.NEUTRAL)
+                                XBadge(
+                                    if (overrides.isNotEmpty()) pluralStringResource(R.plurals.xd_set_changed_count, overrides.size, overrides.size)
+                                    else stringResource(R.string.x_badge_global),
+                                    tone = if (overrides.isNotEmpty()) XTone.ACCENT else XTone.NEUTRAL,
+                                )
+                            }
+                            Text(stringResource(R.string.set_game_note), style = XdText.note, color = c.fg3)
+                        }
+                    }
+                    if (overrides.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            XdButton(
+                                stringResource(R.string.x_game_reset_all),
+                                resetAll,
+                                size = XdButtonSize.SM,
+                                kind = XdButtonKind.GHOST,
+                                icon = XdIcons.reset,
+                            )
+                        }
+                    }
                 }
-            },
-        )
-    } else {
-        BackHandler { selected = null }
-        PerGameCategoryDetail(
-            category = section,
-            overrides = overrides,
-            vm = vm,
-            onBack = { selected = null },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PerGameIndex(
-    gameName: String,
-    categories: List<SettingsCategory>,
-    overriddenCountOf: (SettingsCategory) -> Int,
-    onOpen: (SettingsCategory) -> Unit,
-    onBack: () -> Unit,
-    header: (@Composable () -> Unit)? = null,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (gameName.isNotEmpty()) stringResource(R.string.set_game_title, gameName) else stringResource(R.string.lib_per_game_settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                if (!profiles.isEmpty) {
+                    XCard(Modifier.fillMaxWidth()) {
+                        RecommendedProfilesCard(profiles, vm::previewProfile, vm::previewRestore)
                     }
-                },
-            )
-        }
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            // Header note: title id is keyed per game, so overrides apply to every copy.
-            item {
-                Text(
-                    stringResource(R.string.set_game_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-                HorizontalDivider()
+                }
             }
-            header?.let { item(key = "recommended") { it() } }
-            items(categories, key = { it.title }) { cat ->
-                val overridden = overriddenCountOf(cat)
-                ListItem(
-                    headlineContent = { Text(categoryTitle(cat)) },
-                    supportingContent = {
-                        Text(buildString {
-                            append(pluralStringResource(R.plurals.set_count, cat.settings.size, cat.settings.size))
-                            if (overridden > 0) append("  ·  " + pluralStringResource(R.plurals.set_overridden, overridden, overridden))
-                        })
-                    },
-                    trailingContent = {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.browse_open))
-                    },
-                    modifier = Modifier.clickable { onOpen(cat) },
-                )
-                HorizontalDivider()
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PerGameCategoryDetail(
-    category: SettingsCategory,
-    overrides: Map<String, String>,
-    vm: GameSettingsViewModel,
-    onBack: () -> Unit,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(categoryTitle(category)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.set_back_sections))
-                    }
-                },
-            )
-        }
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            items(category.settings, key = { it.key }) { setting ->
-                OverrideRow(
-                    host = vm,
-                    s = setting,
-                    overrideValue = overrides[setting.key],
-                    onOverrideToggle = { vm.setOverride(setting, it) },
-                )
-                HorizontalDivider()
-            }
-        }
-    }
+        },
+    )
 }
 
 /** U02: what a recommended-settings action did, in the shown language. */

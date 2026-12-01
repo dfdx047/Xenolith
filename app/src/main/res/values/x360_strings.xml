@@ -233,4 +233,6 @@
     <string name="x_set_advanced_options">Advanced options</string>
     <string name="x_set_engine_internals">Engine internals</string>
     <string name="x_set_engine_internals_note">Low-level Xenia configuration flags for troubleshooting</string>
+    <string name="x_badge_global">Global</string>
+    <string name="x_badge_custom">Custom</string>
 </resources>

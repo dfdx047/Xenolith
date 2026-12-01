@@ -233,4 +233,6 @@
     <string name="x_set_advanced_options">Opções avançadas</string>
     <string name="x_set_engine_internals">Internos do motor</string>
     <string name="x_set_engine_internals_note">Flags de baixo nível do Xenia para depuração e ajustes finos</string>
+    <string name="x_badge_global">Global</string>
+    <string name="x_badge_custom">Personalizada</string>
 </resources>

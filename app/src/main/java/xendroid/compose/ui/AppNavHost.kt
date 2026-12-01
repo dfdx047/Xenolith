@@ -362,10 +362,15 @@ fun AppNavHost(container: AppContainer) {
             val gameName = backStackEntry.arguments?.getString("name") ?: ""
             val vm: GameSettingsViewModel =
                 viewModel(factory = container.gameSettingsViewModelFactory(titleId))
+            val games = libraryGames(nav, backStackEntry, container)
+            val go: (String) -> Unit = { route -> if (backStackEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) nav.navigate(route) }
             PerGameSettingsScreen(
                 vm = vm,
                 gameName = gameName,
                 onBack = backStackEntry.backOnce(nav),
+                titleId = titleId.uppercase(),
+                art = games.byTitle[titleId.uppercase()]?.let { games.art(it) },
+                onOpenDrivers = { go(Routes.DRIVERS) },
             )
         }
         composable(

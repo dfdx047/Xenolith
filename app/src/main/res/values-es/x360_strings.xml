@@ -233,4 +233,6 @@
     <string name="x_set_advanced_options">Opciones avanzadas</string>
     <string name="x_set_engine_internals">Internos del motor</string>
     <string name="x_set_engine_internals_note">Opciones internas de bajo nivel de Xenia para depuración</string>
+    <string name="x_badge_global">Global</string>
+    <string name="x_badge_custom">Personalizada</string>
 </resources>
