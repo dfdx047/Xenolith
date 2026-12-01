@@ -276,3 +276,140 @@ fun SoftImage(model: Any?, modifier: Modifier, alpha: Float = 1f, w: Int = 48, h
     coil.compose.AsyncImage(request, null, modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = alpha,
         filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
 }
+
+/** Semantic tone for [XBadge] and [XNote]. */
+enum class XTone { NEUTRAL, INFO, OK, WARN, ERROR, ACCENT }
+
+/** A Xenolith panel card (LookColors + FacetShape) with an optional title bar. */
+@Composable
+fun XCard(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    icon: ImageVector? = null,
+    trailing: String? = null,
+    padding: Dp = 16.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = Xd.colors
+    Column(
+        modifier.panel(FacetShape(14.dp, 12.dp), c.s1).padding(padding),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (title != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = c.acc)
+                Text(
+                    title.uppercase(),
+                    style = XdText.cardHead,
+                    color = c.fg3,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = trailing != null),
+                )
+                if (trailing != null) Text(trailing, style = XdText.small, color = c.fg2, maxLines = 1)
+            }
+        }
+        content()
+    }
+}
+
+/** A crisp status or category pill styled exclusively from LookColors. */
+@Composable
+fun XBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: XTone = XTone.NEUTRAL,
+    icon: ImageVector? = null,
+) {
+    val c = Xd.colors
+    val tint = when (tone) {
+        XTone.NEUTRAL -> c.fg2
+        XTone.INFO -> c.exposed
+        XTone.OK -> c.ok
+        XTone.WARN -> c.warn
+        XTone.ERROR -> c.errText
+        XTone.ACCENT -> c.acc
+    }
+    val bg = when (tone) {
+        XTone.NEUTRAL -> c.s2
+        else -> tint.copy(alpha = 0.16f)
+    }
+    val shape = FacetShape(6.dp, 6.dp)
+    Row(
+        modifier.clip(shape).background(bg).border(1.dp, tint.copy(alpha = 0.30f), shape)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(12.dp), tint = tint)
+        Text(text, style = XdText.tiny, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** An inline informational or warning callout banner using LookColors. */
+@Composable
+fun XNote(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: XTone = XTone.INFO,
+    icon: ImageVector? = null,
+) {
+    val c = Xd.colors
+    val tint = when (tone) {
+        XTone.NEUTRAL -> c.fg2
+        XTone.INFO -> c.exposed
+        XTone.OK -> c.ok
+        XTone.WARN -> c.warn
+        XTone.ERROR -> c.errText
+        XTone.ACCENT -> c.acc
+    }
+    val fg = when (tone) {
+        XTone.ERROR -> c.dangerText
+        XTone.NEUTRAL -> c.fg2
+        else -> c.fg
+    }
+    Row(
+        modifier.fillMaxWidth().panel(FacetShape(10.dp, 8.dp), tint.copy(alpha = 0.12f))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = tint)
+        Text(text, style = XdText.note, color = fg, modifier = Modifier.weight(1f))
+    }
+}
+
+/** A key-value metadata table built on LookColors. */
+@Composable
+fun XKv(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    val c = Xd.colors
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items.forEachIndexed { idx, (k, v) ->
+            if (idx > 0) XDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                Text(k, style = XdText.small, color = c.fg3, modifier = Modifier.weight(0.42f))
+                Text(v, style = XdText.bodySm, color = c.fg, modifier = Modifier.weight(0.58f))
+            }
+        }
+    }
+}
+
+/** A subtle hairline separator using [Xd.colors].line. */
+@Composable
+fun XDivider(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(Xd.colors.line))
+}
+
+/** A centered empty state message with optional action content. */
+@Composable
+fun XEmpty(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+    val c = Xd.colors
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(text, style = XdText.bodySm, color = c.fg3, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        action?.invoke()
+    }
+}

@@ -39,9 +39,7 @@ import xendroid.compose.core.GyroCamera
 import xendroid.compose.core.refreshChoices
 import xendroid.compose.core.selectRefresh
 import xendroid.compose.core.sustainedPerformance
-import xendroid.compose.core.DualScreenDashboard
 import xendroid.compose.core.ExternalGameDisplay
-import xendroid.compose.core.GlitchRecorder
 import xendroid.compose.core.PresenterPerformanceHints
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +56,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.first
-import xendroid.compose.gamepad.atRect
 import android.content.res.Configuration
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -252,61 +249,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     }
     private val rumbleAmplitudes = mutableMapOf<Int, Int>()
 
-    /**
-     * I06–I09: other phones on the LAN as P2–P4. Off at every boot; the in-game menu turns it
-     * on. Its callbacks run on socket threads: the slot table and the JNI input calls are
-     * thread-safe (the native driver locks its key table), the flight recorder is not.
-     */
-    private val phoneControllers = xendroid.compose.companion.CompanionHostControl(
-        newHost = { lan ->
-            xendroid.compose.companion.CompanionHost(lan.address,
-                claimSlot = { key, _ ->
-                    // A generic label: a phone's own name can carry its owner's.
-                    controllerSlots.connectRemote(key)?.also { session.setSlotConnected(it, true, "Phone P${it + 1}") }
-                },
-                releaseSlot = { key, slot ->
-                    if (controllerSlots.disconnect(key) != null) session.setSlotConnected(slot, false, "Phone P${slot + 1}")
-                },
-                onInput = { slot, change -> session.keyEventSlot(slot, change.key, change.pressed, change.value) },
-                onEvent = { message -> mainHandler.post { recordEvent("companion", message) } })
-        },
-        onChange = { mainHandler.post { refreshPhoneControllers() } },
-        newBluetoothHost = {
-            xendroid.compose.companion.CompanionHost(
-                streamServer = xendroid.compose.companion.CompanionBluetooth.openServer(applicationContext),
-                claimSlot = { key, _ ->
-                    controllerSlots.connectRemote(key)?.also { session.setSlotConnected(it, true, "BT Phone P${it + 1}") }
-                },
-                releaseSlot = { key, slot ->
-                    if (controllerSlots.disconnect(key) != null) session.setSlotConnected(slot, false, "BT Phone P${slot + 1}")
-                },
-                onInput = { slot, change -> session.keyEventSlot(slot, change.key, change.pressed, change.value) },
-                onEvent = { message -> mainHandler.post { recordEvent("companion", message) } },
-            )
-        },
-    )
-    /** Null until the first refresh (resources are not ready while the activity is constructed). */
-    private val phoneControllersLabel = mutableStateOf<String?>(null)
-    private val phoneControllersDetails = mutableStateOf<String?>(null)
-    private var phoneControllersRecorded = "off"
-
-    /** Menu texts; on, off and failures also go to the run's timeline (never the address or code). */
-    private fun refreshPhoneControllers() {
-        wakeFastTick()
-        phoneControllersLabel.value = xendroid.compose.ui.ingame.phoneControllersLabel(this, phoneControllers.status)
-        phoneControllersDetails.value = xendroid.compose.ui.ingame.phoneControllersDetails(this, phoneControllers.status)
-        val status = when (val s = phoneControllers.status) {
-            is xendroid.compose.companion.CompanionHostControl.Status.On -> "on (${s.network})"
-            is xendroid.compose.companion.CompanionHostControl.Status.Failed -> "not started: ${s.reason}"
-            xendroid.compose.companion.CompanionHostControl.Status.Off -> "off"
-            else -> return
-        }
-        if (status != phoneControllersRecorded) {
-            phoneControllersRecorded = status
-            recordEvent("companion", "phone controllers $status")
-        }
-    }
-
     /** Plays each slot's guest rumble on the controller holding it; called every 50 ms while the game runs. */
     private fun driveRumble(state: LongArray) {
         controllerSlots.players.forEachIndexed { slot, key ->
@@ -366,19 +308,12 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     private var surfaceView: SurfaceView? = null
     private var surfaceAvailable = false
     private var externalDisplay: ExternalGameDisplay? = null
-    private var dualScreenDashboard: DualScreenDashboard? = null
-    private val glitchRecorder = GlitchRecorder()
-    private val glitchChord = GlitchRecorder.ChordDetector()
     /** Null until the TV output reports (it starts on the phone). */
     private val externalDisplayLabel = mutableStateOf<String?>(null)
     /** 15h: the TV margin (overscan), percent of the screen per side. */
     private val tvMargin = androidx.compose.runtime.mutableFloatStateOf(0f)
     /** The game is drawn on another display (the TV); the handset keeps only the controls. */
     private val gameOnExternalDisplay = mutableStateOf(false)
-    /** 15c: a horizontal fold half open (tabletop), as (top, bottom) in window pixels. */
-    private val windowFold = mutableStateOf<Pair<Int, Int>?>(null)
-    /** 15c: the split last written to the run's timeline. */
-    private var splitRecorded: String? = null
     private val scalingEffect = mutableIntStateOf(-1)
     /** The Image options tried from the in-game menu (each -1: the game's Settings value). */
     private val imageTuning = mutableStateOf(xendroid.compose.core.ImageTuning())
@@ -558,13 +493,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             runCatching { controlOptions.update(change) }.onFailure { Log.w(TAG, "Saving the control options failed", it) }
         }
     }
-    private val btConnectPermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        // Whether granted or denied, attempt starting phoneControllers (if denied, Status.Failed explains why).
-        if (phoneControllers.host == null && activeTitleState.value != null) {
-            phoneControllers.toggle()
-            refreshPhoneControllers()
-        }
-    }
     private val lsfgCache = mutableStateOf<String?>(null)
     private var importingLsfg = false
     private val lsfgPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -643,7 +571,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         }
         enterImmersiveMode()
         gameModeSignal.update(xendroid.compose.core.GamePhase.LOADING)
-        watchFold()
         loadingName = intent?.getStringExtra(EXTRA_GAME_NAME)?.take(120)
         loadingArt.value = xendroid.compose.core.LaunchArt.fromExtra(intent?.getStringExtra(EXTRA_GAME_ART), listOf(filesDir, cacheDir))
 
@@ -1314,29 +1241,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         return args
     }
 
-    /** 15c: follows the fold of a foldable (Jetpack WindowManager); a horizontal one half open is
-     *  the tabletop posture "Split screen" waits for. Devices without one report none. */
-    private fun watchFold() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                try {
-                    androidx.window.layout.WindowInfoTracker.getOrCreate(this@EmulatorHostActivity)
-                        .windowLayoutInfo(this@EmulatorHostActivity)
-                        .collect { info ->
-                            val fold = info.displayFeatures.filterIsInstance<androidx.window.layout.FoldingFeature>().firstOrNull {
-                                it.state == androidx.window.layout.FoldingFeature.State.HALF_OPENED &&
-                                    it.orientation == androidx.window.layout.FoldingFeature.Orientation.HORIZONTAL
-                            }
-                            windowFold.value = fold?.bounds?.let { it.top to it.bottom }
-                        }
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    Log.w(TAG, "The fold state is unavailable", e)
-                }
-            }
-        }
-    }
-
     private fun installSurfaceView() {
         val sv =
             SurfaceView(this).apply {
@@ -1359,10 +1263,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             externalDisplayLabel.value = it
             val extId = externalDisplay?.activeDisplay?.displayId
             gameOnExternalDisplay.value = extId != null
-            dualScreenDashboard?.setGameOutputDisplay(extId)
         })
-        dualScreenDashboard = runCatching { DualScreenDashboard(this) }.getOrNull()
-        dualScreenDashboard?.setGameOutputDisplay(externalDisplay?.activeDisplay?.displayId)
         tvMargin.floatValue = displayPrefs.getFloat("tv_margin_percent", 0f)
             .coerceIn(0f, xendroid.compose.core.TvMargin.MAX)
         externalDisplay?.setMargin(tvMargin.floatValue)
@@ -1458,36 +1359,12 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                         configureHaptics(cfg.globals.hapticsEnabled)
                     }
 
-                    // 15c: where the layout is in the window (to place a fold) and how big it is.
-                    var layoutBox by remember { mutableStateOf<Pair<IntSize, Int>?>(null) }
-                    val fold by windowFold
-                    val split = layoutBox?.let { (size, top) ->
-                        val hinge = fold?.let { (foldTop, foldBottom) ->
-                            xendroid.compose.gamepad.SplitScreen.hingeInLayout(foldTop, foldBottom, top, size.height)
-                        }
-                        // Without a fold the split is for the touch controls: a controller playing
-                        // (or the controls off) gives the picture the whole screen back.
-                        val touchShown = cfg.globals.enabled && padVisible
-                        if (gameOnExternalDisplay.value || (hinge == null && !touchShown)) null
-                        else xendroid.compose.gamepad.SplitScreen.layout(size.width, size.height,
-                            xendroid.compose.gamepad.SplitScreenMode.parse(cfg.globals.splitScreen), hinge)
-                    }
-                    LaunchedEffect(split) {
-                        val text = split?.let { "game ${it.game.width}x${it.game.height}, controls ${it.controls.width}x${it.controls.height}" }
-                        if (text != splitRecorded && (text != null || splitRecorded != null)) recordEvent("split", text ?: "off")
-                        splitRecorded = text
-                    }
-
-                    Box(Modifier.fillMaxSize().onGloballyPositioned { c ->
-                        val next = c.size to c.positionInWindow().y.roundToInt()
-                        if (next != layoutBox) layoutBox = next
-                    }) {
+                    Box(Modifier.fillMaxSize()) {
                             AndroidView(
                                 factory = {
                                     sv
                                 },
-                                modifier =
-                                    split?.let { Modifier.atRect(it.game) } ?: Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize()
                             )
 
                             // 15e: the loading screen until the first guest frame, then a short fade.
@@ -1543,23 +1420,17 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                                             maybeVibrate()
                                         }
                                         if (kc in KC_RTHUMB_LEFT..KC_RTHUMB_DOWN) touchStickHeld[kc] = pressed
-                                        if (menuState.value.developer &&
-                                            glitchChord.onGuestKey(kc, pressed, SystemClock.elapsedRealtime())
-                                        ) {
-                                            captureGlitchSnapshot()
-                                        }
 
                                         session.keyEvent(kc, pressed, v)
                                     },
 
-                                    modifier =
-                                        split?.let { Modifier.atRect(it.controls) } ?: Modifier.fillMaxSize(),
+                                    modifier = Modifier.fillMaxSize(),
                                 )
                                 // dfd.x360: the player's macro buttons, over the touch controls.
                                 dev.dfd.x360.controls.MacroOverlay(alpha, { kc, pressed, v ->
                                     if (pressed) maybeVibrate()
                                     session.keyEvent(kc, pressed, v)
-                                }, split?.let { Modifier.atRect(it.controls) } ?: Modifier.fillMaxSize())
+                                }, Modifier.fillMaxSize())
                             }
 
                             LaunchedEffect(booted) {
@@ -1568,8 +1439,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                                 }
                                 // Guest rumble (I04): only while the game itself runs, never under the
                                 // menu or a pause, where the last requested strength would linger.
-                                // Phone controllers (I09) get their slot's rumble raw: each phone
-                                // applies its owner's intensity. Their input is held meanwhile.
                                 launch {
                                     while (isActive) {
                                         val now = SystemClock.uptimeMillis()
@@ -1591,20 +1460,13 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                                             adjustSelectedRow(heldAdjust)
                                         }
                                         val playing = foregroundState.value && !menuState.value.open && !session.isPaused()
-                                        val phones = phoneControllers.host != null
-                                        val hasPhysicalController = controllerSlots.players.any {
-                                            it != null && !it.startsWith(xendroid.compose.companion.CompanionHost.KEY_PREFIX)
-                                        }
+                                        val hasPhysicalController = controllerSlots.players.any { it != null }
                                         val controllerRumble = rumbleSettings.value.anyOn && hasPhysicalController
-                                        val guest = if (playing && (controllerRumble || phones)) session.rumbleState() else null
-                                        if (phones) runCatching { phoneControllers.tick(playing, guest) }
+                                        val guest = if (playing && controllerRumble) session.rumbleState() else null
                                         val state = if (controllerRumble) guest else null
                                         if (state == null) stopRumble() else runCatching { driveRumble(state) }
-                                        if (playing && menuState.value.developer && glitchChord.poll(SystemClock.elapsedRealtime())) {
-                                            captureGlitchSnapshot()
-                                        }
-                                        // #123: suspend completely (0 Hz) when touch-only, menu-idle, or backgrounded without companion phones.
-                                        val needFastTick = kbHeld || heldDirection != 0 || menuAdjustHeld || phones || (playing && controllerRumble) || (playing && menuState.value.developer)
+                                        // #123: suspend completely (0 Hz) when touch-only, menu-idle, or backgrounded.
+                                        val needFastTick = kbHeld || heldDirection != 0 || menuAdjustHeld || (playing && controllerRumble)
                                         if (needFastTick) {
                                             delay(50)
                                         } else {
@@ -1766,43 +1628,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                                             null -> {}
                                         }
                                     }
-                                    val audioStatsNow = session.audioRunStats()
-                                    val curFps = session.averageFps()
-                                    val curFrameMs = session.lastFrameTimeMs()
-                                    if (runningNow) {
-                                        glitchRecorder.record(
-                                            GlitchRecorder.Sample(
-                                                elapsedMs = android.os.SystemClock.elapsedRealtime() - createdAtMs,
-                                                guestFps = curFps,
-                                                frameMs = curFrameMs,
-                                                presentCount = session.hostPresentSubmissionCount(),
-                                                audioConcealedBlocks = audioStatsNow?.getOrNull(2) ?: 0L,
-                                                pipelinesCompiled = compileStats?.getOrNull(0) ?: 0L,
-                                                thermalStatus = lastThermalStatus,
-                                                zeroFgActive = zeroFgActive.value,
-                                            )
-                                        )
-                                    }
-                                    dualScreenDashboard?.let { dash ->
-                                        val batC = xendroid.compose.sessions.SessionRuns.batteryCelsius(applicationContext) ?: 0f
-                                        val padPct = readControllerBatteryPercent()
-                                        val recentFeed = runEvents.snapshot().events.takeLast(5).map { xendroid.compose.sessions.describeEvent(it) }
-                                        dash.update(
-                                            DualScreenDashboard.DashboardSnapshot(
-                                                gameName = loadingName ?: activeTitle ?: dev.dfd.x360.brand.Brand.NAME,
-                                                titleId = activeTitle,
-                                                driverLabel = session.activeDriverIdentity()?.label,
-                                                fps = curFps,
-                                                frameMs = curFrameMs,
-                                                playedSeconds = (android.os.SystemClock.elapsedRealtime() - createdAtMs) / 1000L,
-                                                pipelinesCompiled = compileStats?.getOrNull(0) ?: 0L,
-                                                audioConcealed = audioStatsNow?.getOrNull(2) ?: 0L,
-                                                batteryCelsius = batC,
-                                                controllerBatteryPercent = padPct,
-                                                recentEvents = recentFeed,
-                                            )
-                                        )
-                                    }
                                     if (menuState.value.open) menuStatus.value = buildMenuStatus()
                                     // 15n: the performance panel, built only while it is on screen.
                                     panelSnapshot.value = if (performanceOverlayEnabled.value &&
@@ -1842,8 +1667,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                                         menuPaused.value = session.isPaused()
                                         fpsLimitState.intValue = session.fpsLimit()
                                         if (activeTitle != fpsConfig.value.titleId) refreshFpsConfig()
-                                        // Players joining or leaving and their latency.
-                                        refreshPhoneControllers()
                                     }
 
                                     delay(1000)
@@ -2219,12 +2042,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         performanceHints.close()
         gyroCamera.stop()
         stopEventSources()
-        glitchChord.reset()
-        dualScreenDashboard?.close()
-        dualScreenDashboard = null
         externalDisplay?.close()
-        // The process dies below: tell the phones now (bounded wait, sockets off this thread).
-        phoneControllers.close(timeoutMs = 300)
         super.onDestroy()
 
         keyboardRequestState.value = null
@@ -2350,9 +2168,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
 
         if (event.repeatCount == 0) {
             sentGuestKeys[identity] = gameKey
-            if (menuState.value.developer && glitchChord.onGuestKey(gameKey, true, SystemClock.elapsedRealtime())) {
-                captureGlitchSnapshot()
-            }
             session.keyEvent(gameKey, true, KEY_VALUE_UNUSED)
             return true
         }
@@ -2375,7 +2190,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         if (player > 0 && slotInput.keyUp(player, identity)) return true
 
         sentGuestKeys.remove(identity)?.let { gameKey ->
-            glitchChord.onGuestKey(gameKey, false, SystemClock.elapsedRealtime())
             session.keyEvent(gameKey, false, KEY_VALUE_UNUSED)
             return true
         }
@@ -2883,17 +2697,14 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             InGameAction.ADAPTIVE_STICKS to MenuValue(on = adaptiveSticks.value, enabled = activeTitleState.value != null, own = true),
             InGameAction.TOUCH_CAMERA to MenuValue(on = touchCamera.value, text = stringResource(R.string.menu_t_touch_camera_note)),
             InGameAction.EDIT_TOUCH_LAYOUT to MenuValue(text = stringResource(R.string.menu_t_edit_layout_note)),
-            InGameAction.SPLIT_SCREEN to MenuValue(text = stringResource(xendroid.compose.gamepad.splitScreenLabel(
-                xendroid.compose.gamepad.SplitScreenMode.parse(cfg.globals.splitScreen)))),
             InGameAction.CONTROLLER_RUMBLE to MenuValue(text = rumbleNames.getValue(rumbleSettings.value.default),
                 note = controllerSlots.players.withIndex()
-                    .filter { it.value != null && !it.value!!.startsWith(xendroid.compose.companion.CompanionHost.KEY_PREFIX) }
+                    .filter { it.value != null }
                     .joinToString(", ") { player ->
                         // U08: a controller with its own intensity says it.
                         "P${player.index + 1}" + (player.value?.let { rumbleSettings.value.perDevice[it] }?.let { " (${rumbleNames.getValue(it)})" } ?: "")
                     }.ifEmpty { stringResource(R.string.menu_no_controller) }),
             InGameAction.KEY_MAPPING to MenuValue(text = stringResource(R.string.xd_km_sub)),
-            InGameAction.PHONE_CONTROLLERS to MenuValue(text = phoneControllersLabel.value ?: stringResource(R.string.phone_ctl_off)),
             InGameAction.UNBUFFERED_INPUT to MenuValue(on = unbufferedInput.value),
             InGameAction.GYRO_CAMERA to MenuValue(on = gyroEnabled.value, enabled = gyroAvailable,
                 text = if (!gyroAvailable) stringResource(R.string.menu_gyro_unavailable) else null),
@@ -2929,8 +2740,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         val notes = mapOf(
             InGamePage.GRAPHICS to graphicsNotes,
             InGamePage.HUD to if (developer) listOf(stringResource(R.string.menu_system_note)) else emptyList(),
-            InGamePage.CONTROLS to listOfNotNull(phoneControllersDetails.value, stringResource(R.string.menu_adaptive_note),
-                stringResource(R.string.menu_phones_note)),
+            InGamePage.CONTROLS to listOf(stringResource(R.string.menu_adaptive_note)),
             InGamePage.SESSION to listOf("${BuildConfig.VERSION_NAME}\n${gpuLabel.value.ifEmpty { "GPU information unavailable" }}"),
         )
         return InGameMenuModel(
@@ -2976,28 +2786,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 saveControlOptions { it.copy(unbufferedInput = unbuffered) }
                 applyUnbufferedInput()
                 recordEvent("input", "unbuffered " + if (unbufferedInput.value) "on" else "off")
-            }
-            InGameAction.PHONE_CONTROLLERS -> {
-                // The native driver takes player slots only once the emulator runs a title.
-                if (phoneControllers.host == null && activeTitleState.value == null) {
-                    toast(R.string.host_phone_wait)
-                    return
-                }
-                // On Android 12+ (SDK >= 31), Bluetooth RFCOMM fallback needs runtime BLUETOOTH_CONNECT when no LAN is up.
-                if (phoneControllers.host == null &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                    !xendroid.compose.companion.CompanionBluetooth.hasConnectPermission(this) &&
-                    runCatching {
-                        xendroid.compose.companion.CompanionNetwork.choose(
-                            xendroid.compose.companion.CompanionNetwork.candidates()
-                        )
-                    }.getOrNull() == null
-                ) {
-                    btConnectPermLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
-                    return
-                }
-                phoneControllers.toggle()
-                refreshPhoneControllers()
             }
             InGameAction.SMOOTH_SHADERS -> toggleGpuLive(xendroid.compose.core.GpuLiveOption.ASYNC_SKIP_DRAWS)
             InGameAction.MSAA_4X_AS_2X -> toggleGpuLive(xendroid.compose.core.GpuLiveOption.MSAA_4X_AS_2X)
@@ -3278,15 +3066,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 stopRumble()
                 wakeFastTick()
             }
-            InGameAction.SPLIT_SCREEN -> lifecycleScope.launch {
-                // Saved with the touch controls (as the editor's "Split screen"): off, at a fold, always.
-                runCatching {
-                    gamepad.update { cfg ->
-                        val mode = xendroid.compose.gamepad.SplitScreenMode.parse(cfg.globals.splitScreen)
-                        cfg.copy(globals = cfg.globals.copy(splitScreen = around(xendroid.compose.gamepad.SplitScreenMode.entries, mode).key))
-                    }
-                }.onFailure { Log.w(TAG, "Saving the split screen mode failed", it) }
-            }
             InGameAction.WINFG_PRESET -> {
                 fgPreset.intValue = around(listOf(0, 1, 2), fgPreset.intValue)
                 runWinFg(action)
@@ -3447,29 +3226,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         HudMetric.BATTERY_TEMPERATURE, HudMetric.SOC_TEMPERATURE, HudMetric.POWER, HudMetric.BATTERY_LEVEL, HudMetric.BATTERY_TIME,
         HudMetric.CONTROLLER_BATTERY, null) +
         if (menuState.value.developer) listOf(HudMetric.HOST_SUBMISSIONS) else emptyList()
-
-    private fun captureGlitchSnapshot() {
-        val snap = glitchRecorder.snapshot()
-        val tid = activeTitleState.value
-        val name = loadingName
-        val gpu = session.activeGpuLabel()
-        val nowEpoch = System.currentTimeMillis()
-        recordEvent("glitch", "6s diagnostic snapshot captured (${snap.size} samples)", flush = true)
-        maybeVibrate()
-        toast(R.string.host_glitch_saved)
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
-                GlitchRecorder.writeSnapshot(
-                    dir = java.io.File(filesDir, "glitch_reports"),
-                    titleId = tid,
-                    gameName = name,
-                    gpuLabel = gpu,
-                    capturedAtEpochMs = nowEpoch,
-                    samples = snap,
-                )
-            }.onFailure { Log.w(TAG, "Writing 6s glitch snapshot failed", it) }
-        }
-    }
 
     private fun toggleHudChip(index: Int) {
         val chips = hudChipMetrics()

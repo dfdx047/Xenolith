@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import xendroid.compose.R
-import xendroid.compose.compatibility.CompatStatus
 import xendroid.compose.data.Game
 import xendroid.compose.data.GameCollection
 import xendroid.compose.data.GameFormat
@@ -21,13 +20,11 @@ data class LibraryData(
     val games: List<Game>,
     val favorites: Set<String>,
     val activity: Map<String, TitleActivity>,
-    val compat: Map<String, CompatStatus>,
     val collections: List<GameCollection>,
     val sort: LibrarySort,
 ) {
     fun favorite(game: Game) = isFavorite(game, favorites)
     fun played(game: Game): TitleActivity? = game.titleId?.uppercase()?.let { activity[it] }
-    fun status(game: Game): CompatStatus? = game.titleId?.uppercase()?.let { compat[it] }
 
     /** [games] through [filter] and [query], in the chosen order. */
     fun shown(filter: LibraryFilter, query: String): List<Game> {

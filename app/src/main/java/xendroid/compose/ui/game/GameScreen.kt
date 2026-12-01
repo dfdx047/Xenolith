@@ -33,7 +33,6 @@ import xendroid.compose.data.Game
 import xendroid.compose.data.GameFormat
 import xendroid.compose.patches.GamePatchesViewModel
 import xendroid.compose.settings.GameSettingsViewModel
-import xendroid.compose.settings.PinnedSettings
 import xendroid.compose.settings.SettingCatalog
 import xendroid.compose.settings.SettingLevelStore
 import xendroid.compose.settings.SettingValue
@@ -70,8 +69,6 @@ import xendroid.compose.ui.library.LibraryData
 import xendroid.compose.ui.library.LibrarySort
 import xendroid.compose.ui.library.formatLabel
 import xendroid.compose.ui.library.rememberGameActions
-import xendroid.compose.ui.settings.CommunityConfigsCard
-import xendroid.compose.ui.settings.CommunityShareDialog
 import xendroid.compose.ui.settings.GameSettingsEditing
 import xendroid.compose.ui.settings.GlobalSettingsEditing
 import xendroid.compose.ui.settings.ProfilePreviewDialog
@@ -93,7 +90,6 @@ class GameScreenLinks(
     val onContent: () -> Unit = {},
     val onSaves: () -> Unit = {},
     val onDiagnostics: () -> Unit = {},
-    val onCompare: () -> Unit = {},
     val onDrivers: (() -> Unit)? = null,
     val onInstallFromDisc: (String) -> Unit = {},
 )
@@ -117,7 +113,6 @@ private fun controllerSection(id: String): String = when {
 // dfd.x360: touch mode shows cards (the hub) that open a few plain pages.
 private fun touchSection(id: String): String = when (id) {
     "play", "launch", "quick", GameSections.OVERVIEW -> xendroid.compose.ui.design.XD_HUB
-    "compat" -> "x360:compat"
     "set" -> GameSections.SETTINGS
     "set:IMAGE", "set:PERFORMANCE" -> "x360:graphics"
     "set:COMPAT", "set:DRIVER" -> "x360:compat"
@@ -151,13 +146,12 @@ fun GameScreen(
     val details by library.details.collectAsStateWithLifecycle()
     val favorites by library.favorites.collectAsStateWithLifecycle()
     val activity by library.activity.collectAsStateWithLifecycle()
-    val compat by library.compat.collectAsStateWithLifecycle()
     val collections by library.collections.collectAsStateWithLifecycle()
     val coverRevision by library.coverRevision.collectAsStateWithLifecycle()
     val activeProfile by library.activeProfile.collectAsStateWithLifecycle()
     val info = details?.takeIf { it.identityKey == game.identityKey }
-    val data = remember(game, favorites, activity, compat, collections) {
-        LibraryData(listOf(game), favorites, activity, compat, collections, LibrarySort.NAME_ASC)
+    val data = remember(game, favorites, activity, collections) {
+        LibraryData(listOf(game), favorites, activity, collections, LibrarySort.NAME_ASC)
     }
     val art = remember(game.identityKey, coverRevision) { CoverArt(library.iconFileOrFallback(game), !library.hasCustomCover(game)) }
 
@@ -175,8 +169,6 @@ fun GameScreen(
 
     val panel = remember { SettingsPanelState(SettingLevelStore.read(context)) }
     LaunchedEffect(panel) { snapshotFlow { panel.level }.drop(1).collect { SettingLevelStore.write(context, it) } }
-    var pinned by remember { mutableStateOf(PinnedSettings.read(context)) }
-    val onPinned: (List<String>) -> Unit = { pinned = it; PinnedSettings.write(context, it) }
 
     val gameEditing: SettingsEditing? = settings?.takeIf { settingsReady }?.let { vm ->
         remember(vm, overrides, revision) { GameSettingsEditing(vm, overrides) }
@@ -238,7 +230,7 @@ fun GameScreen(
         val e = editing
         if (e == null) NoSettings(settings == null)
         else XdSettingsPanel(
-            e, panel, pinned, onPinned, group = group, gameName = game.name,
+            e, panel, group = group, gameName = game.name,
             onPresets = if (!panel.editGlobal) ({ presetsOpen = true }) else null,
             onToml = { tomlOpen = true }, onResetAll = resetAll, onOpenDrivers = links.onDrivers,
             scopeSwitch = scopeSwitch, onJump = if (controller) null else ({ g -> section = GameSections.group(g) }),
@@ -246,7 +238,7 @@ fun GameScreen(
     }
     val quick: @Composable () -> Unit = {
         val e = gameEditing
-        if (e == null) NoSettings(settings == null) else XdQuickSettings(e, pinned, onOpenDrivers = links.onDrivers)
+        if (e == null) NoSettings(settings == null) else XdQuickSettings(e, onOpenDrivers = links.onDrivers)
     }
     val cards = GameCards(game, data, info, art, actions, library, patches, patchState, links, activeProfile,
         onSection = { section = it }, quick = quick, changedCount = overrides.size)
@@ -284,7 +276,6 @@ fun GameScreen(
             XdSection("cont", stringResource(R.string.xd_game_sec_content), XdIcons.patch,
                 badge = patchCounts?.let { (on, total) -> "$on/$total" }) { cards.Content() },
             XdSection("data", stringResource(R.string.xd_game_sec_data), XdIcons.save) { cards.Data() },
-            XdSection("compat", stringResource(R.string.xd_game_sec_compat), XdIcons.shield) { cards.Compatibility() },
         )
     } else {
         val groupSettings = stringResource(R.string.x_game_group_settings)
@@ -303,7 +294,7 @@ fun GameScreen(
                 else androidx.compose.material3.Text(stringResource(R.string.x_game_inherit_note), style = xendroid.compose.ui.design.XdText.small, color = Xd.colors.fg3)
                 for (g in groups) {
                     if (groups.size > 1) dev.dfd.x360.ui.XTitle(groupTitle(g))
-                    XdSettingsPanel(e, simple, pinned, onPinned, group = g, gameName = game.name, header = false, onOpenDrivers = links.onDrivers)
+                    XdSettingsPanel(e, simple, group = g, gameName = game.name, header = false, onOpenDrivers = links.onDrivers)
                 }
                 dev.dfd.x360.ui.XRow(stringResource(R.string.x_set_more), note = stringResource(R.string.x_set_more_note), trailing = {
                     xendroid.compose.ui.design.XdSwitch(simple.level != xendroid.compose.settings.SettingLevel.ESSENTIAL, { on: Boolean ->
@@ -322,8 +313,6 @@ fun GameScreen(
             })
             add(XdSection("x360:compat", stringResource(R.string.x_game_compat), XdIcons.shield,
                 lead = stringResource(R.string.x_game_compat_note), badge = ownIn(listOf(xendroid.compose.settings.SettingGroup.COMPAT, xendroid.compose.settings.SettingGroup.DRIVER))) {
-                xendroid.compose.ui.design.XdCard(title = stringResource(R.string.xd_game_sec_compat), icon = XdIcons.shield) { cards.Compatibility() }
-                androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 6.dp))
                 simplePage(listOf(xendroid.compose.settings.SettingGroup.COMPAT, xendroid.compose.settings.SettingGroup.DRIVER))
             })
             add(XdSection("x360:sound", stringResource(R.string.x_game_sound), XdIcons.gamepad,
@@ -403,18 +392,16 @@ private fun MoreSheet(game: Game, actions: GameActions, library: GameLibraryView
             XdMenuItem(stringResource(R.string.lib_collections), { onDismiss(); actions.editCollections(game) }, icon = XdIcons.layers)
             if (actions.canShortcut) XdMenuItem(stringResource(R.string.lib_shortcut), { onDismiss(); actions.shortcut(game) }, icon = XdIcons.link)
             if (GameCompressViewModel.canCompressFormat(game.format)) XdMenuItem(stringResource(R.string.lib_compress), { onDismiss(); actions.compress(game) }, icon = XdIcons.zip)
-            XdMenuItem(stringResource(R.string.xd_game_rate), { onDismiss(); actions.rate(game) }, icon = XdIcons.shield)
         }
     }
 }
 
-/** Presets written on this game together (with undo), the app's recommended profiles and the community's. */
+/** Presets written on this game together (with undo) and the app's recommended profiles. */
 @Composable
 private fun PresetsSheet(gameName: String, editing: SettingsEditing, vm: GameSettingsViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val toast = LocalXdToast.current
     val profiles by vm.profilesState.collectAsStateWithLifecycle()
-    val community by vm.communityState.collectAsStateWithLifecycle()
     XdSheet(onDismiss = onDismiss, title = stringResource(R.string.xd_set_presets), subtitle = stringResource(R.string.xd_presets_sub), wide = true,
         actions = { XdButton(stringResource(R.string.xd_done), onDismiss, kind = XdButtonKind.PRIMARY) }) {
         for (preset in SettingsPresets.all) {
@@ -431,25 +418,15 @@ private fun PresetsSheet(gameName: String, editing: SettingsEditing, vm: GameSet
         }
         if (!profiles.isEmpty) RecommendedProfilesCard(profiles, vm::previewProfile, vm::previewRestore)
         else XdSheetOption(stringResource(R.string.xd_preset_recommended), subtitle = stringResource(R.string.xd_preset_recommended_none))
-        val communityNow = community
-        if (communityNow != null) CommunityConfigsCard(communityNow, canApply = profiles.applied == null, onSearch = vm::searchCommunity,
-            onPreview = vm::previewProfile, onVote = vm::voteCommunity, onDelete = vm::deleteShared, onShare = vm::prepareShare)
-        else XdSheetOption(stringResource(R.string.xd_preset_community), subtitle = stringResource(R.string.xd_preset_community_off))
     }
 }
 
-/** The dialogs of the recommended and community profiles (their previews and results). */
+/** The dialogs of the recommended profiles (their previews and results). */
 @Composable
 private fun SettingsDialogs(vm: GameSettingsViewModel) {
     val preview by vm.profilePreview.collectAsStateWithLifecycle()
     val message by vm.profileMessage.collectAsStateWithLifecycle()
-    val community by vm.communityState.collectAsStateWithLifecycle()
-    val share by vm.shareStart.collectAsStateWithLifecycle()
     preview?.let { ProfilePreviewDialog(it, onConfirm = vm::confirmPreview, onDismiss = vm::dismissPreview) }
-    val communityNow = community
-    if (share != null && communityNow != null) {
-        CommunityShareDialog(communityNow.server, draftOf = vm::draftShare, onShare = vm::share, onDismiss = vm::dismissShare)
-    }
     message?.let { m ->
         XdSheet(onDismiss = vm::clearProfileMessage, title = null,
             actions = { XdButton(stringResource(R.string.common_ok), vm::clearProfileMessage, kind = XdButtonKind.PRIMARY) }) {

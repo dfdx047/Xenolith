@@ -19,7 +19,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import xendroid.compose.BuildConfig
 import xendroid.compose.MainActivity
-import xendroid.compose.sessions.RunReports
 import xendroid.compose.sessions.RunState
 import xendroid.compose.sessions.SessionRuns
 import xendroid.compose.sessions.describeAudio
@@ -75,19 +74,6 @@ class Item09RunRecordTest {
         assertTrue("timeline: exit", events.events.any { it.kind == "exit" })
         GameRun.note(9, "${run.titleId}: ${describeRun(run)}; FPS median ${perf.fpsPercentile(0.5)}, 5th ${perf.fpsPercentile(0.05)}; " +
             "${describeFrameTimes(perf)}; audio ${describeAudio(perf)}; driver ${run.driver?.label}")
-
-        // Item 12: the shared report keeps the path, the file name and the profile out.
-        val report = RunReports.build(run, events, emptyList(), SessionRuns.reportDevice(BuildConfig.VERSION_NAME), System.currentTimeMillis())
-        val preview = RunReports.preview(report).joinToString("\n")
-        val zip = SessionRuns.writeReport(context, report)
-        val shared = ZipFile(zip).use { file -> file.entries().toList().joinToString("\n") { e -> file.getInputStream(e).readBytes().toString(Charsets.UTF_8) } }
-        for (text in listOf(preview, shared)) {
-            assertFalse("the game's path in the report", text.contains(game.path))
-            assertFalse("the game's file name in the report", text.contains(game.name))
-            run.profileXuid?.let { assertFalse("the profile in the report", text.contains(it)) }
-            assertTrue(text.contains(run.titleId!!))
-        }
-        zip.delete()
 
         // The game sheet says it (the game in the test package's library).
         Library(listOf(game.parentFile!!)).use { library ->

@@ -11,24 +11,6 @@ import xendroid.compose.Application
 object SessionRuns {
     fun store(): SessionRunStore = SessionRunStore(File(Application.get_internal_data_dir(), "session-runs"))
 
-    /** Model and versions for a shared run report; no serials or other identifiers. */
-    fun reportDevice(appVersion: String): ReportDevice = ReportDevice(
-        manufacturer = Build.MANUFACTURER.orEmpty().take(64),
-        model = Build.MODEL.orEmpty().take(64),
-        soc = if (Build.VERSION.SDK_INT >= 31) "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}".trim().take(64).ifBlank { null } else null,
-        android = Build.VERSION.RELEASE.orEmpty().take(16),
-        sdk = Build.VERSION.SDK_INT,
-        app = appVersion.take(128),
-    )
-
-    /** Writes a run report into the shared cache directory (FileProvider "shared-logs/"). */
-    fun writeReport(context: Context, report: RunReport): File {
-        val dir = File(context.cacheDir, "shared-logs").apply { mkdirs() }
-        dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 86_400_000L }?.forEach { it.delete() }
-        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss-SSS", java.util.Locale.US).format(java.util.Date())
-        return RunReports.write(File(dir, "xendroid-run-$stamp.zip"), report)
-    }
-
     /** Battery temperature from the sticky broadcast; null when the platform does not report it. */
     fun batteryCelsius(context: Context): Float? = runCatching {
         val intent = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))

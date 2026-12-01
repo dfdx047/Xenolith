@@ -33,7 +33,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import xendroid.compose.R
 import xendroid.compose.settings.GameOverridesIndex
-import xendroid.compose.settings.PinnedSettings
 import xendroid.compose.settings.Setting
 import xendroid.compose.settings.SettingCatalog
 import xendroid.compose.settings.SettingLevelStore
@@ -69,7 +68,6 @@ class SettingsLinks(
     /** A game's sheet at its settings, by Title ID; null when the library is not at hand. */
     val onGameSettings: ((String) -> Unit)? = null,
     val onDiagnostics: () -> Unit = {},
-    val onCompare: () -> Unit = {},
     val onControllerTest: () -> Unit = {},
     val onAbout: () -> Unit = {},
     /** dfd.x360: the Controls area and the first setup again. */
@@ -86,7 +84,6 @@ private object Ids {
     const val LANGUAGE = "app:lang"
     const val DATA = "app:data"
     const val UPDATES = "app:upd"
-    const val COMMUNITY = "app:comm"
     const val DIAGNOSTICS = "app:diag"
     const val ABOUT = "app:about"
 }
@@ -139,15 +136,13 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
     val overriding = remember(gameValues) { GameOverridesIndex.byKey(gameValues) }
     val editing = remember(vm, values, overriding) { GlobalSettingsEditing(vm, values, overriding) }
     val panel = remember { SettingsPanelState(SettingLevelStore.read(context)) }
-    var pinned by remember { mutableStateOf(PinnedSettings.read(context)) }
-    val onPinned: (List<String>) -> Unit = { pinned = it; PinnedSettings.write(context, it) }
     var section by rememberSaveable { mutableStateOf(initialSection?.takeIf { it != "resumo" } ?: Ids.SUMMARY) }
     var overridingOf by remember { mutableStateOf<Setting?>(null) }
     var tomlOpen by remember { mutableStateOf(false) }
 
     val jump: (xendroid.compose.settings.SettingGroup) -> Unit = { section = "set:${it.name}" }
     val panelFor: @Composable (xendroid.compose.settings.SettingGroup?) -> Unit = { group ->
-        XdSettingsPanel(editing, panel, pinned, onPinned, group = group, onToml = { tomlOpen = true },
+        XdSettingsPanel(editing, panel, group = group, onToml = { tomlOpen = true },
             onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it }, onJump = jump)
     }
     // dfd.x360: few sections with plain names (the core's hundreds of options under Advanced).
@@ -158,7 +153,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             for (g in groups) {
                 if (groups.size > 1) dev.dfd.x360.ui.XTitle(groupTitle(g))
-                XdSettingsPanel(editing, simple, pinned, onPinned, group = g, header = false, onOpenDrivers = links.onDrivers,
+                XdSettingsPanel(editing, simple, group = g, header = false, onOpenDrivers = links.onDrivers,
                     onShowOverriding = { overridingOf = it }, onJump = jump)
             }
             dev.dfd.x360.ui.XRow(stringResource(R.string.x_set_more), note = stringResource(R.string.x_set_more_note), trailing = {
@@ -213,7 +208,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
                 XdSearchField(panel.query, { panel.query = it }, stringResource(R.string.xd_set_search_everywhere),
                     Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(bottom = 4.dp))
                 if (panel.query.isBlank()) Summary(vm, editing, gameValues, links, onToml = { tomlOpen = true }, onSection = { section = it }, panelLevel = panel)
-                else XdSettingsPanel(editing, panel, pinned, onPinned, onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it },
+                else XdSettingsPanel(editing, panel, onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it },
                     onJump = jump, header = false)
             } else panelFor(g)
             }
@@ -223,7 +218,6 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
                 InputModeOption()
                 SettingLevelOption(panel.level) { panel.level = it }
                 MenuButtonsOption()
-                SessionAdviceOption()
                 UiScaleOptions()
             }
         })
@@ -233,7 +227,6 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
         add(XdSection(Ids.DIAGNOSTICS, stringResource(R.string.xd_set_diagnostics), XdIcons.bug, lead = stringResource(R.string.x_set_diag_note)) {
             DiagnosticsBody(links, onLogLevel = { allGroup = xendroid.compose.settings.SettingGroup.DEBUG.name; section = "x360:all" })
         })
-        add(XdSection(Ids.COMMUNITY, stringResource(R.string.xd_set_community), XdIcons.share, lead = stringResource(R.string.x_set_community_note)) { CommunityBody() })
         add(XdSection(Ids.ABOUT, stringResource(R.string.xd_guide_about), XdIcons.info, lead = stringResource(R.string.x_set_about_note)) {
             XdCard {
                 XdListRow("${stringResource(R.string.app_name)} ${xendroid.compose.BuildConfig.VERSION_NAME}", icon = XdIcons.info,
@@ -245,7 +238,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
     }
     // dfd.x360: the basics first, one under the other; the rest under Advanced.
     val order = listOf("x360:graphics", "x360:look", "x360:system", "go:controls", "go:drivers", Ids.DATA,
-        "go:setup", "x360:all", Ids.UI, Ids.UPDATES, Ids.DIAGNOSTICS, Ids.COMMUNITY, Ids.ABOUT)
+        "go:setup", "x360:all", Ids.UI, Ids.UPDATES, Ids.DIAGNOSTICS, Ids.ABOUT)
     val basics = setOf("x360:graphics", "x360:look", "x360:system", "go:controls", "go:drivers", Ids.DATA)
     val cards = sections.sortedBy { order.indexOf(it.id).let { i -> if (i < 0) 99 else i } }.map { sec ->
         XdSection(sec.id, sec.title, sec.icon, group = if (sec.id in basics) groupMain else groupAdv, badge = sec.badge, heading = sec.heading,
@@ -402,24 +395,10 @@ private fun UpdatesBody() {
 }
 
 @Composable
-private fun CommunityBody() {
-    val c = Xd.colors
-    val on = xendroid.compose.community.CommunityConfigs.baseUrl(xendroid.compose.BuildConfig.COMMUNITY_URL) != null
-    XdCard(title = stringResource(R.string.xd_set_community_title), icon = XdIcons.share) {
-        Text(stringResource(if (on) R.string.xd_set_community_on else R.string.xd_set_community_off), style = XdText.bodySm, color = c.fg)
-        Text(stringResource(R.string.xd_set_community_how), style = XdText.note, color = c.fg3)
-        Text(stringResource(R.string.xd_set_community_privacy), style = XdText.note, color = c.fg3)
-    }
-}
-
-@Composable
 private fun DiagnosticsBody(links: SettingsLinks, onLogLevel: () -> Unit) {
     XdCard {
         XdListRow(stringResource(R.string.xd_guide_diagnostics), icon = XdIcons.bug, subtitle = stringResource(R.string.xd_set_diag_sub)) {
             XdButton(stringResource(R.string.xd_data_open), links.onDiagnostics, size = XdButtonSize.SM)
-        }
-        XdListRow(stringResource(R.string.xd_guide_compare), icon = XdIcons.ab, subtitle = stringResource(R.string.xd_set_compare_sub)) {
-            XdButton(stringResource(R.string.xd_data_open), links.onCompare, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
         }
         XdListRow(stringResource(R.string.xd_set_pad_test), icon = XdIcons.gamepad, subtitle = stringResource(R.string.xd_set_pad_test_sub)) {
             XdButton(stringResource(R.string.xd_data_open), links.onControllerTest, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)

@@ -36,8 +36,6 @@ import xendroid.compose.shots.ShotApp
 import xendroid.compose.shots.app
 import xendroid.compose.shots.screen
 import xendroid.compose.shots.shot
-import xendroid.compose.ui.benchmark.BenchmarkLinks
-import xendroid.compose.ui.benchmark.BenchmarkScreen
 import xendroid.compose.ui.content.ContentLinks
 import xendroid.compose.ui.content.ContentManagerViewModel
 import xendroid.compose.ui.content.ContentScreen
@@ -261,37 +259,5 @@ class Lote5Shots {
         compose.onAllNodes(hasText("Resumo") and hasClickAction())[1].performClick()
         Fixture.settle(10)
         compose.screen("lote5/depois-diagnostico-resumo")
-    }
-
-    /** Halo 3 measured five times (one short run left out, then A B B A with a driver change), Forza twice. */
-    private fun benchWorld(): Map<String, Char> {
-        run("4D5307E6", minutesAgo = 300, minutes = 1, state = RunState.ENDED, reason = "exited from the menu", perf = perf(38, 42, 30f, limit = 0), markers = 1)
-        run("4D5307E6", minutesAgo = 280, minutes = 3, state = RunState.ENDED, reason = "exited from the menu", perf = perf(41, 150, 31f, limit = 0), markers = 1)
-        run("4D5307E6", minutesAgo = 260, minutes = 3, state = RunState.ENDED, reason = "exited from the menu", perf = perf(46, 142, 32f, limit = 0), d = r2, markers = 1)
-        run("4D5307E6", minutesAgo = 240, minutes = 3, state = RunState.ENDED, reason = "exited from the menu", perf = perf(45, 160, 33f, limit = 0), d = r2, markers = 1)
-        run("4D5307E6", minutesAgo = 220, minutes = 3, state = RunState.ENDED, reason = "exited from the menu", perf = perf(39, 155, 32.5f, limit = 0), markers = 1)
-        run("4D5309C9", minutesAgo = 26 * 60, minutes = 41, state = RunState.ENDED, reason = "exited from the menu", perf = perf(30, 41 * 60, 31f))
-        run("4D5309C9", minutesAgo = 25 * 60, minutes = 12, state = RunState.ENDED, reason = "exited from the menu", perf = perf(30, 12 * 60, 34f))
-        val halo = store.runs().filter { it.titleId == "4D5307E6" }.sortedBy { it.startedAt }.map { it.runId }
-        return mapOf(halo[1] to 'A', halo[2] to 'B', halo[3] to 'B', halo[4] to 'A')
-    }
-
-    private fun compare(mode: InputMode, marked: Boolean = true) {
-        val sides = benchWorld()
-        val labels = mutableStateMapOf<String, Char>().apply { if (marked) putAll(sides) }
-        compose.app(mode) { BenchmarkScreen(onBack = {}, titleId = "4D5307E6", links = BenchmarkLinks(gameName), labels = labels) }
-        Fixture.settle(30)
-        compose.waitForIdle()
-    }
-
-    @Config(qualifiers = Phone.LAND) @Test fun compareRuns() { compare(InputMode.TOUCH); compose.shot("lote5/depois-comparar-execucoes") }
-    @Config(qualifiers = Phone.PORT) @Test fun compareRunsPort() { compare(InputMode.TOUCH); compose.shot("lote5/depois-comparar-execucoes-retrato") }
-    @Config(qualifiers = Phone.LAND) @Test fun compareRunsController() { compare(InputMode.CONTROLLER); compose.shot("lote5/depois-comparar-execucoes-controle") }
-    @Config(qualifiers = Phone.LAND) @Test fun compareRunsUnmarked() { compare(InputMode.TOUCH, marked = false); compose.shot("lote5/depois-comparar-sem-marcar") }
-    @Config(qualifiers = Phone.LAND) @Test fun compareHow() {
-        compare(InputMode.TOUCH)
-        compose.onAllNodes(hasText("Como medir") and hasClickAction())[0].performClick()
-        Fixture.settle(10)
-        compose.screen("lote5/depois-como-medir")
     }
 }

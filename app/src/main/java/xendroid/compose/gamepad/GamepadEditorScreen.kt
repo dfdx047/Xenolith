@@ -477,11 +477,3 @@ internal fun controlName(id: ControlId): String = when (id) {
     ControlId.RS_CLICK -> stringResource(R.string.xd_te_ctl_r3)
     else -> id.name
 }
-
-/** 15c: the name of a split-screen mode, for the editor and the in-game menu. */
-@androidx.annotation.StringRes
-fun splitScreenLabel(mode: SplitScreenMode): Int = when (mode) {
-    SplitScreenMode.OFF -> R.string.ge_split_off
-    SplitScreenMode.TABLETOP -> R.string.ge_split_tabletop
-    SplitScreenMode.ALWAYS -> R.string.ge_split_always
-}

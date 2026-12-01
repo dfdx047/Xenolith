@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import xendroid.compose.R
-import xendroid.compose.compatibility.CompatCatalog
 import xendroid.compose.data.Game
 import xendroid.compose.data.GameCollections
 import xendroid.compose.data.GameFormat
@@ -46,9 +45,6 @@ import xendroid.compose.patches.GamePatchesViewModel
 import xendroid.compose.sessions.RunPerformance
 import xendroid.compose.sessions.RunState
 import xendroid.compose.sessions.SessionRun
-import xendroid.compose.ui.design.ChartCaption
-import xendroid.compose.ui.design.FpsChart
-import xendroid.compose.ui.design.FrameTimeChart
 import xendroid.compose.ui.design.GameCover
 import xendroid.compose.ui.design.NoteTone
 import xendroid.compose.ui.design.Xd
@@ -67,7 +63,6 @@ import xendroid.compose.ui.design.XdNote
 import xendroid.compose.ui.design.XdPath
 import xendroid.compose.ui.design.XdSheet
 import xendroid.compose.ui.design.focusRing
-import xendroid.compose.ui.design.XdStatusPill
 import xendroid.compose.ui.design.XdSwitch
 import xendroid.compose.ui.design.XdText
 import xendroid.compose.ui.design.XdTwoColumns
@@ -75,14 +70,11 @@ import xendroid.compose.ui.library.CoverArt
 import xendroid.compose.ui.library.GameActions
 import xendroid.compose.ui.library.GameLibraryViewModel
 import xendroid.compose.ui.library.LibraryData
-import xendroid.compose.ui.library.RunTimelineDialog
-import xendroid.compose.ui.library.compatShortText
 import xendroid.compose.ui.library.discBadge
 import xendroid.compose.ui.library.formatLabel
 import xendroid.compose.ui.library.formatSize
 import xendroid.compose.ui.library.playTime
 import xendroid.compose.ui.library.playedAgo
-import xendroid.compose.ui.library.tone
 
 /**
  * The cards of the game sheet: the hero (controller "Play"), the overview, performance with the
@@ -126,7 +118,6 @@ class GameCards(
                 XdEyebrow(listOfNotNull(formatLabel(game.format), game.titleId).joinToString(" · "))
                 Text(game.name, style = XdText.hero, color = c.fg, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    XdStatusPill(compatShortText(data.status(game)), data.status(game).tone(), Modifier.align(Alignment.CenterVertically))
                     Text(if (played != null) listOfNotNull(playTime(played), playedAgo(played)).joinToString(" · ")
                         else stringResource(R.string.xd_lib_never_played), style = XdText.bodySm, color = c.fg2,
                         modifier = Modifier.align(Alignment.CenterVertically))
@@ -163,7 +154,6 @@ class GameCards(
                         PatchesCard(limit = 3)
                     },
                     right = {
-                        XdCard(title = stringResource(R.string.xd_game_sec_compat), icon = XdIcons.shield) { CompatibilityBody() }
                         XdCard(title = stringResource(R.string.xd_area_content), icon = XdIcons.box) { ContentFacts() }
                     },
                 )
@@ -200,14 +190,6 @@ class GameCards(
             if (chosen != null) SettingsInEffect(chosen)
             XdCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val r = chosen
-                    XdButton(stringResource(R.string.xd_perf_share), {
-                        if (r != null) actions.showReport(xendroid.compose.sessions.RunReports.build(r, events,
-                            info?.compatibility?.reports.orEmpty(),
-                            xendroid.compose.sessions.SessionRuns.reportDevice(xendroid.compose.BuildConfig.VERSION_NAME),
-                            System.currentTimeMillis()))
-                    }, size = XdButtonSize.SM, icon = XdIcons.share, enabled = r != null)
-                    XdButton(stringResource(R.string.xd_guide_compare), links.onCompare, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
                     XdButton(stringResource(R.string.xd_perf_logs), links.onDiagnostics, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
                 }
             }
@@ -288,12 +270,6 @@ class GameCards(
                 XdButton(stringResource(R.string.xd_data_open), links.onDiagnostics, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
             }
         }
-    }
-
-    /** Controller "Compatibility". */
-    @Composable
-    fun Compatibility() {
-        XdCard { CompatibilityBody() }
     }
 
     // ------------------------------------------------------------------ pieces
@@ -419,15 +395,8 @@ class GameCards(
                         XdKpi(p.firstFrameSeconds?.toString() ?: "—", "s", stringResource(R.string.xd_perf_first), kpi)
                     }
                 }
-                FpsChart(p.fpsHistogram, median, low, p.fpsLimits.lastOrNull()?.takeIf { it > 0 },
-                    stringResource(R.string.xd_perf_median_label), stringResource(R.string.xd_perf_low_label))
-                ChartCaption(stringResource(R.string.xd_perf_fps_caption, p.sampledSeconds))
                 if (full) {
                     val ft50 = p.frameTimeUpperMs(0.5)
-                    if (p.frames > 0) {
-                        FrameTimeChart(p.frameTimeHistogramMs, ft50, p99)
-                        ChartCaption(stringResource(R.string.xd_perf_ft_caption, ft50 ?: 0))
-                    }
                     XdKv(perfFacts(r, p))
                     Text(runEnding(r), style = XdText.note, color = c.fg3)
                     xendroid.compose.sessions.describeFrameGeneration(p)?.let { XdNote(stringResource(R.string.xd_perf_fg, it), icon = XdIcons.spark) }
@@ -490,7 +459,7 @@ class GameCards(
         var all by remember { mutableStateOf(false) }
         XdCard(title = stringResource(R.string.lib_timeline), icon = XdIcons.timeline,
             trailing = pluralStringResource(R.plurals.lib_timeline_note, log.events.size, log.events.size)) {
-            val shown = log.events.take(14)
+            val shown = log.events
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 for (e in shown) {
                     val line = xendroid.compose.sessions.describeEvent(e)
@@ -500,9 +469,7 @@ class GameCards(
                     }
                 }
             }
-            if (log.events.size > shown.size || log.dropped > 0) XdLink(stringResource(R.string.xd_perf_timeline_all), { all = true })
         }
-        if (all) RunTimelineDialog(log, onDismiss = { all = false })
     }
 
     @Composable
@@ -596,57 +563,5 @@ class GameCards(
                 if (files == 0) none else android.text.format.Formatter.formatShortFileSize(context, bytes)
             } ?: "—") else null,
         ))
-    }
-
-    @Composable
-    private fun CompatibilityBody() {
-        val c = Xd.colors
-        val latest = info?.compatibility?.latest
-        val status = latest?.status ?: data.status(game)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            XdStatusPill(compatShortText(status), status.tone())
-            latest?.let { Text(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it.createdAt)),
-                style = XdText.small, color = c.fg3) }
-        }
-        if (latest != null) {
-            if (latest.note.isNotBlank()) Text(latest.note, style = XdText.bodySm, color = c.fg)
-            Text(listOfNotNull(stringResource(R.string.xd_compat_build, latest.build), latest.gpu, latest.driverLabel,
-                latest.mediaId?.let { stringResource(R.string.lib_media_short, it) }, latest.disc?.let { stringResource(R.string.lib_disc_short, it) })
-                .joinToString(" · "), style = XdText.note, color = c.fg3)
-        } else Text(stringResource(R.string.xd_compat_not_rated), style = XdText.note, color = c.fg3)
-        XdButton(stringResource(if (latest != null) R.string.xd_compat_rate_again else R.string.xd_compat_rate), { actions.rate(game) },
-            size = XdButtonSize.SM, enabled = info?.titleId != null)
-        Text(stringResource(R.string.lib_rate_note), style = XdText.small, color = c.fg3)
-        info?.catalog?.let { CatalogBlock(it) }
-    }
-
-    /** C04: what the signed catalog says about the game, one line per build/GPU/driver. */
-    @Composable
-    private fun CatalogBlock(catalog: GameLibraryViewModel.CatalogView) {
-        val c = Xd.colors
-        HorizontalDivider(thickness = 1.dp, color = c.line)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.lib_catalog), style = XdText.label, color = c.fg, modifier = Modifier.weight(1f))
-            XdButton(stringResource(if (catalog.refreshing) R.string.lib_catalog_downloading else R.string.common_refresh),
-                { library.refreshCatalog(game) }, size = XdButtonSize.SM, kind = XdButtonKind.GHOST, icon = XdIcons.refresh, enabled = !catalog.refreshing)
-        }
-        val copy = catalog.copy
-        if (copy == null) Text(stringResource(R.string.lib_catalog_none), style = XdText.note, color = c.fg3)
-        else {
-            Text(stringResource(R.string.lib_catalog_copy, copy.payload.sequence,
-                java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(copy.fetchedAt))) +
-                if (copy.freshness == CompatCatalog.Freshness.STALE) stringResource(R.string.lib_catalog_stale) else "",
-                style = XdText.note, color = c.fg3)
-            if (catalog.results.isEmpty()) Text(stringResource(R.string.lib_catalog_empty), style = XdText.note, color = c.fg3)
-            catalog.results.take(4).forEach { setup ->
-                Text((if (setup.thisSetup) stringResource(R.string.lib_catalog_this) else stringResource(R.string.lib_catalog_setup, setup.build, setup.gpu)) +
-                    (if (setup.driver.isNotEmpty()) " · ${setup.driver}" else "") + ": ${setup.summary} (${setup.latestDate})",
-                    style = XdText.note, color = c.fg2)
-            }
-            if (catalog.results.size > 4) Text(pluralStringResource(R.plurals.lib_catalog_more, catalog.results.size - 4, catalog.results.size - 4),
-                style = XdText.note, color = c.fg3)
-            if (catalog.results.any { !it.thisSetup }) Text(stringResource(R.string.lib_catalog_note), style = XdText.small, color = c.fg3)
-        }
-        catalog.message?.let { XdNote(it, tone = NoteTone.INFO) }
     }
 }

@@ -61,11 +61,4 @@ class SettingCatalogTest {
         val live = SettingCatalog.placedKeys.filter { SettingCatalog.meta(it).live }.toSet()
         assertEquals(setOf("GPU|framerate_limit", "Display|postprocess_scaling_and_sharpening", "HID|show_touch_overlay", "APU|volume", "Vulkan|zerofg_mode"), live)
     }
-
-    @Test fun pins_toggle() {
-        val start = PinnedSettings.DEFAULT
-        val without = PinnedSettings.toggled(start, "GPU|framerate_limit")
-        assertFalse("GPU|framerate_limit" in without)
-        assertEquals(start.toSet(), PinnedSettings.toggled(without, "GPU|framerate_limit").toSet())
-    }
 }

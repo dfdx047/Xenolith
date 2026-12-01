@@ -78,9 +78,7 @@ enum class InGameAction(val kind: RowKind) {
     /** U07: the free right side of the screen as a touchpad for the right stick. */
     TOUCH_CAMERA(RowKind.TOGGLE),
     EDIT_TOUCH_LAYOUT(RowKind.BUTTON),
-    /** 15c: the game above and the touch controls clear of it: off, at a fold, always. */
-    SPLIT_SCREEN(RowKind.CYCLE),
-    CONTROLLER_RUMBLE(RowKind.CYCLE), KEY_MAPPING(RowKind.BUTTON), PHONE_CONTROLLERS(RowKind.BUTTON),
+    CONTROLLER_RUMBLE(RowKind.CYCLE), KEY_MAPPING(RowKind.BUTTON),
     /** Controller input as it arrives instead of batched to the next frame (an A/B switch). */
     UNBUFFERED_INPUT(RowKind.TOGGLE),
     GYRO_CAMERA(RowKind.TOGGLE),
@@ -138,9 +136,9 @@ val inGamePageGroups: Map<InGamePage, List<MenuGroup>> = mapOf(
     ),
     InGamePage.CONTROLS to listOf(
         MenuGroup(R.string.menu_group_touch, listOf(InGameAction.TOUCH_CONTROLS, InGameAction.EDIT_TOUCH_LAYOUT, InGameAction.CONTROL_STYLE,
-            InGameAction.ADAPTIVE_STICKS, InGameAction.TOUCH_CAMERA, InGameAction.SPLIT_SCREEN)),
+            InGameAction.ADAPTIVE_STICKS, InGameAction.TOUCH_CAMERA)),
         MenuGroup(R.string.menu_group_controllers, listOf(InGameAction.CONTROLLER_RUMBLE, InGameAction.KEY_MAPPING,
-            InGameAction.PHONE_CONTROLLERS, InGameAction.UNBUFFERED_INPUT)),
+            InGameAction.UNBUFFERED_INPUT)),
         MenuGroup(R.string.menu_group_gyro, listOf(InGameAction.GYRO_CAMERA, InGameAction.GYRO_AIM, InGameAction.GYRO_SENSITIVITY,
             InGameAction.GYRO_CALIBRATE)),
     ),
@@ -167,8 +165,8 @@ val advancedActions: Set<InGameAction> = setOf(
     InGameAction.SUSTAINED_PERFORMANCE, InGameAction.PERFORMANCE_HINTS, InGameAction.BACKGROUND_POLICY,
     InGameAction.HUD_METRICS, InGameAction.HUD_POSITION, InGameAction.HUD_LOOK, InGameAction.HUD_SIZE,
     InGameAction.HUD_OPACITY, InGameAction.HUD_COLORS,
-    InGameAction.CONTROL_STYLE, InGameAction.ADAPTIVE_STICKS, InGameAction.TOUCH_CAMERA, InGameAction.SPLIT_SCREEN,
-    InGameAction.CONTROLLER_RUMBLE, InGameAction.PHONE_CONTROLLERS, InGameAction.UNBUFFERED_INPUT,
+    InGameAction.CONTROL_STYLE, InGameAction.ADAPTIVE_STICKS, InGameAction.TOUCH_CAMERA,
+    InGameAction.CONTROLLER_RUMBLE, InGameAction.UNBUFFERED_INPUT,
     InGameAction.GYRO_AIM, InGameAction.GYRO_SENSITIVITY, InGameAction.GYRO_CALIBRATE,
     InGameAction.AUTO_SAVE, InGameAction.UNDO_SESSION, InGameAction.MAKE_GLOBAL,
     InGameAction.MARK_SCENE, InGameAction.SHARE_LOGS, InGameAction.CAPTURE_FRAME,

@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
 
     /** dfd.x360: the look, the menu sounds and the curated driver sources. */
     private fun dfdSetup() {
+        dev.dfd.x360.core.LegacyCleanup.runOnce(this, runCatching { Application.get_internal_data_dir()?.absolutePath }.getOrNull())
         dev.dfd.x360.look.LookStore.init(this)
         dev.dfd.x360.sound.MenuSounds.init(this)
         dev.dfd.x360.meta.GameMeta.init(this)

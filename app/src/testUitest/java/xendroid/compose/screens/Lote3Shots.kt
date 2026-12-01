@@ -20,9 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import xendroid.compose.AppContainer
-import xendroid.compose.companion.CompanionPadLink.State
-import xendroid.compose.companion.CompanionPadLink.Why
-import xendroid.compose.companion.CompanionProtocol
 import xendroid.compose.data.KeymapStore
 import xendroid.compose.gamepad.ControlId
 import xendroid.compose.gamepad.ControlOptionsStore
@@ -45,8 +42,6 @@ import xendroid.compose.shots.ShotApp
 import xendroid.compose.shots.app
 import xendroid.compose.shots.screen
 import xendroid.compose.shots.shot
-import xendroid.compose.ui.companion.PhoneControllerForm
-import xendroid.compose.ui.companion.PhonePadView
 import xendroid.compose.ui.controls.ControlsLinks
 import xendroid.compose.ui.controls.ControlsScreen
 import xendroid.compose.ui.controls.ControlsSections
@@ -151,7 +146,6 @@ class Lote3Shots {
     @Config(qualifiers = Phone.LAND) @Test fun controlsTouch() { controls(InputMode.TOUCH, ControlsSections.TOUCH); compose.shot("lote3/depois-controles-toque") }
     @Config(qualifiers = Phone.LAND) @Test fun controlsPads() { controls(InputMode.TOUCH, ControlsSections.PADS); compose.shot("lote3/depois-controles-fisicos") }
     @Config(qualifiers = Phone.LAND) @Test fun controlsMotion() { controls(InputMode.TOUCH, ControlsSections.MOTION); compose.shot("lote3/depois-controles-movimento") }
-    @Config(qualifiers = Phone.LAND) @Test fun controlsPhones() { controls(InputMode.TOUCH, ControlsSections.PHONES); compose.shot("lote3/depois-controles-telefones") }
 
     @Config(qualifiers = Phone.LAND) @Test fun keymapLand() { keymap(InputMode.TOUCH); compose.shot("lote3/depois-mapeamento") }
     @Config(qualifiers = Phone.PORT) @Test fun keymapPort() { keymap(InputMode.TOUCH); compose.shot("lote3/depois-mapeamento-retrato") }
@@ -175,16 +169,4 @@ class Lote3Shots {
 
     @Config(qualifiers = Phone.LAND) @Test fun testLand() { test(InputMode.TOUCH); compose.shot("lote3/depois-testar-controles") }
     @Config(qualifiers = Phone.PORT) @Test fun testPort() { test(InputMode.TOUCH); compose.shot("lote3/depois-testar-controles-retrato") }
-
-    @Config(qualifiers = Phone.LAND) @Test fun phoneForm() {
-        compose.app(InputMode.TOUCH) {
-            PhoneControllerForm(State.Idle(Why(Why.Kind.REJECTED, code = CompanionProtocol.REJECT_PROOF)),
-                "192.168.1.20:41234", {}, "482931", {}, "Pixel 7a", {}, RumbleIntensity.MEDIUM, {}, {}, {}, {})
-        }
-        compose.shot("lote3/depois-celular-como-controle")
-    }
-    @Config(qualifiers = Phone.LAND) @Test fun phonePlaying() {
-        compose.app(InputMode.TOUCH) { PhonePadView(State.Playing(slot = 1, latencyMs = 18), defaultLayout(true), 0.65f, { _, _, _ -> }, {}) }
-        compose.shot("lote3/depois-celular-jogando")
-    }
 }

@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import dev.dfd.x360.look.panel
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -254,12 +255,11 @@ fun XdToastHost(state: XdToastState, modifier: Modifier = Modifier) {
         AnimatedVisibility(toast != null, enter = fadeIn() + slideInVertically { it / 3 }, exit = fadeOut() + slideOutVertically { it / 3 }) {
             val t = toast ?: return@AnimatedVisibility
             Row(
-                Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xF7161C19))
-                    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                Modifier.padding(horizontal = 16.dp).panel(dev.dfd.x360.ui.FacetShape(12.dp, 8.dp), c.sheet)
                     .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(t.message, style = XdText.bodySm, color = Color(0xFFEEF4EF), maxLines = 3, overflow = TextOverflow.Ellipsis,
+                Text(t.message, style = XdText.bodySm, color = c.fg, maxLines = 3, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false))
                 if (t.action != null) Text(
                     t.action, style = XdText.labelSm.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = c.acc,

@@ -61,7 +61,7 @@
     <string name="xd_ab_k_abi">ABI</string>
     <string name="xd_ab_copy_all">Copiar todo</string>
     <string name="xd_ab_copied">Versión y datos del dispositivo copiados.</string>
-    <string name="xd_ab_credits_line">Creado y mantenido por phforner0. Basado en Xenia y otros proyectos de código abierto.</string>
+    <string name="xd_ab_credits_line">Xenolith (AGPL-3.0). Construido sobre el proyecto Xenia, el trabajo previo de Xendroid+ y librerías abiertas de gráficos y compresión.</string>
     <string name="xd_ab_credits_head">Créditos y licencias</string>
     <plurals name="xd_fr_found">
         <item quantity="one">%1$d juego encontrado</item>

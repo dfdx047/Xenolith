@@ -126,7 +126,6 @@ private fun planIcon(item: ImportPlan.Item) = when (item) {
     is ImportPlan.Item.Favorites -> XdIcons.star
     is ImportPlan.Item.Sort -> XdIcons.grid
     is ImportPlan.Item.Collections -> XdIcons.layers
-    is ImportPlan.Item.Results -> XdIcons.shield
     ImportPlan.Item.Kept -> XdIcons.lock
 }
 
@@ -150,7 +149,6 @@ internal fun planText(item: ImportPlan.Item): String = when (item) {
         else -> item.sort.orEmpty()
     })
     is ImportPlan.Item.Collections -> pluralStringResource(R.plurals.bundle_plan_collections, item.games, item.games, item.created)
-    is ImportPlan.Item.Results -> stringResource(R.string.bundle_plan_results, item.added)
     ImportPlan.Item.Kept -> stringResource(R.string.bundle_plan_kept)
 }
 

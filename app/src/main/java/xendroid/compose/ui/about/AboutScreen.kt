@@ -44,15 +44,20 @@ import xendroid.compose.ui.design.Xd
 import xendroid.compose.ui.design.XdButton
 import xendroid.compose.ui.design.XdButtonKind
 import xendroid.compose.ui.design.XdButtonSize
-import xendroid.compose.ui.design.XdCard
 import xendroid.compose.ui.design.XdIcons
-import xendroid.compose.ui.design.XdKv
 import xendroid.compose.ui.design.XdListRow
-import xendroid.compose.ui.design.XdLogo
 import xendroid.compose.ui.design.XdSheet
 import xendroid.compose.ui.design.XdSingleScreen
 import xendroid.compose.ui.design.XdText
 import xendroid.compose.ui.design.XdTwoColumns
+import dev.dfd.x360.brand.Brand
+import dev.dfd.x360.brand.Emblem
+import dev.dfd.x360.ui.FacetShape
+import dev.dfd.x360.ui.XCard
+import dev.dfd.x360.ui.XKv
+import dev.dfd.x360.ui.XPanel
+import dev.dfd.x360.ui.XTitle
+import dev.dfd.x360.look.panel
 
 /**
  * Lote 6: the version and build; this phone as a table to copy whole into a problem report;
@@ -75,25 +80,25 @@ fun AboutScreen(
     // Off the main thread: the core's report creates a Vulkan instance to ask.
     val device by produceState<List<Pair<Int, String>>?>(null) { value = withContext(Dispatchers.IO) { DeviceInfo.rows(context) } }
     val report by produceState<CoreReport?>(null, device) { value = withContext(Dispatchers.IO) { DeviceInfo.coreReport() } }
-    XdSingleScreen(title = stringResource(R.string.lib_menu_about), subtitle = "${stringResource(R.string.app_name)} · ${versionLine()}", onBack = onBack,
+    XdSingleScreen(title = stringResource(R.string.lib_menu_about), subtitle = "${Brand.NAME} · ${versionLine()}", onBack = onBack,
         headIcon = XdIcons.info) {
         BoxWithConstraints {
             val wide = maxWidth > 640.dp
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                XdCard(Modifier.fillMaxWidth()) {
+                XPanel(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        XdLogo(56.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.app_name), style = XdText.h1, color = c.fg)
+                        Emblem(accent = c.acc, metal = c.acc2, size = 58.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(Brand.WORDMARK, style = Brand.wordmarkStyle(22.sp, 0.14f), color = c.fg)
                             Text(stringResource(R.string.ab_creator), style = XdText.bodySm, color = c.fg2)
-                            Text(stringResource(R.string.ab_version, versionLine()), style = XdText.small, color = c.fg3)
-                            Text(stringResource(R.string.xd_fr_tagline), style = XdText.bodySm, color = c.fg2)
+                            Text(stringResource(R.string.ab_version, versionLine()), style = XdText.monoSm, color = c.fg3)
                         }
                     }
+                    XTitle(stringResource(R.string.xd_fr_tagline))
                 }
                 XdTwoColumns(wide, left = {
-                    XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.ab_device), icon = XdIcons.phone) {
-                        XdKv(device.orEmpty().map { (label, value) -> stringResource(label) to value })
+                    XCard(Modifier.fillMaxWidth(), title = stringResource(R.string.ab_device), icon = XdIcons.phone) {
+                        XKv(device.orEmpty().map { (label, value) -> stringResource(label) to value })
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             XdButton(stringResource(R.string.xd_ab_copy_all), {
                                 DeviceInfo.copy(context)
@@ -104,15 +109,14 @@ fun AboutScreen(
                         }
                     }
                 }, right = {
-                    // Whole rows open their screen; a controller's A on the row does it.
-                    XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ab_shortcuts_head), icon = XdIcons.spark) {
+                    XCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ab_shortcuts_head), icon = XdIcons.spark) {
                         Column {
                             ShortcutRow(stringResource(R.string.lib_menu_updates), XdIcons.download, onUpdates)
                             ShortcutRow(stringResource(R.string.lib_menu_diagnostics), XdIcons.bug, onDiagnostics)
                             ShortcutRow(stringResource(R.string.lib_menu_setup), XdIcons.spark, onSetup, divider = false)
                         }
                     }
-                    XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ab_credits_head), icon = XdIcons.info) {
+                    XCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ab_credits_head), icon = XdIcons.info) {
                         Text(stringResource(R.string.xd_ab_credits_line), style = XdText.bodySm, color = c.fg2)
                         XdButton(stringResource(R.string.ab_licenses_open), { showLicenses = true }, kind = XdButtonKind.GHOST, size = XdButtonSize.SM)
                     }
@@ -133,7 +137,7 @@ fun AboutScreen(
                 }, icon = XdIcons.copy)
                 XdButton(stringResource(R.string.common_ok), { showReport = false }, kind = XdButtonKind.PRIMARY)
             }) {
-            XdKv(listOfNotNull(
+            XKv(listOfNotNull(
                 r.coresLine?.let { stringResource(R.string.xd_ab_k_cpu) to it + (r.isa?.let { isa -> " · $isa" } ?: "") },
                 r.gpu?.let { stringResource(R.string.xd_ab_k_gpu) to it + (r.vulkan?.let { v -> " · Vulkan $v" } ?: "") },
             ) + r.notes.map { stringResource(R.string.xd_ab_k_core_note) to it })

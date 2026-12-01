@@ -326,24 +326,3 @@ object SettingLevelStore {
         UiModeStore.write(context, if (level == SettingLevel.ESSENTIAL) UiMode.PLAYER else UiMode.DEVELOPER)
     }
 }
-
-/** The settings pinned to the quick settings of the game sheet and the library panel. */
-object PinnedSettings {
-    private const val PREFS = "ui_look"
-    private const val KEY = "pinned_settings"
-    /** The resolution scale as one row (width and height together). */
-    const val RESOLUTION = "@resolution"
-    val DEFAULT = listOf("GPU|framerate_limit", RESOLUTION, "Display|postprocess_scaling_and_sharpening",
-        "GPU|anisotropic_override", "Vulkan|vulkan_lib_path", "APU|volume")
-
-    fun read(context: Context): List<String> {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: return DEFAULT
-        return raw.split(',').filter { it == RESOLUTION || it in SettingsSchema.byKey }
-    }
-
-    fun write(context: Context, keys: List<String>) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, keys.distinct().joinToString(",")) }
-    }
-
-    fun toggled(keys: List<String>, key: String): List<String> = if (key in keys) keys - key else keys + key
-}

@@ -12,7 +12,6 @@
     <string name="xd_set_filter_changed">Mudados</string>
     <string name="xd_set_filter_new">Novos</string>
     <string name="xd_set_filter_live">Ao vivo</string>
-    <string name="xd_set_filter_pinned">Fixados</string>
     <string name="xd_set_presets">Predefinições</string>
     <string name="xd_set_toml">TOML</string>
     <string name="xd_set_toml_global">TOML global</string>
@@ -37,9 +36,6 @@
     <string name="xd_set_reset_global">Voltar ao global: %1$s</string>
     <string name="xd_set_badge_new">NOVO</string>
     <string name="xd_set_badge_new_option">NOVA OPÇÃO</string>
-    <string name="xd_set_pin">Fixar nos ajustes rápidos</string>
-    <string name="xd_set_pinned">Fixado nos ajustes rápidos</string>
-    <string name="xd_set_unpinned">Tirado dos ajustes rápidos</string>
     <string name="xd_set_depends">Só vale com “%1$s” em %2$s.</string>
     <string name="xd_set_warn_barycentrics">Precisa de baricêntricas no driver (VK_KHR_fragment_shader_barycentric).</string>
     <string name="xd_set_warn_turnip">No Turnip não muda nada: falta VK_EXT_external_memory_host.</string>
@@ -85,7 +81,6 @@
     <string name="xd_preset_already">Já está assim</string>
     <string name="xd_preset_applied">Predefinição %1$s aplicada em %2$s</string>
     <string name="xd_preset_recommended">Recomendados para este jogo</string>
-    <string name="xd_preset_community">Da comunidade</string>
     <string name="xd_opt_custom">Personalizado</string>
     <string name="xd_opt_gamma_power">Potência personalizada</string>
     <string name="xd_opt_occ_fake">Simulada</string>

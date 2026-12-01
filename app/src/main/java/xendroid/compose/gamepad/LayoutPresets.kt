@@ -47,9 +47,9 @@ object LayoutPresets {
     enum class Refusal(val english: String) {
         TOO_LARGE("The file is larger than 256 KB"),
         NOT_JSON("Not a layout file"),
-        NOT_XENDROID("Not a XenDroid touch layout"),
+        NOT_XENDROID("Not a Xenolith touch layout"),
         NO_VERSION("The file has no format version"),
-        NEWER("Made by a newer XenDroid (layout version %s); update to import it"),
+        NEWER("Made by a newer Xenolith (layout version %s); update to import it"),
         UNKNOWN_VERSION("Unknown layout version %s"),
         DAMAGED("The layout is damaged"),
         BAD_NAME("A layout needs a name of 1-%s characters"),

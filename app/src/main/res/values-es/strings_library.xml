@@ -13,16 +13,6 @@
     <string name="xd_lib_disc_badge">Disco %1$d/%2$d</string>
     <string name="xd_fmt_xex">Carpeta XEX</string>
     <string name="xd_of">%1$d de %2$d</string>
-    <string name="xd_compat_none">Sin calificar</string>
-    <string name="xd_compat_ingame_short">Con problemas</string>
-    <string name="xd_compat_intro_short">Solo menús</string>
-    <string name="xd_compat_boots_short">Sin imagen</string>
-    <string name="xd_compat_nothing_short">No inicia</string>
-    <string name="xd_compat_build">Build %1$s</string>
-    <string name="xd_compat_not_rated">Aún no calificaste este juego.</string>
-    <string name="xd_compat_rate">Calificar</string>
-    <string name="xd_compat_rate_again">Calificar de nuevo</string>
-    <string name="xd_rate_sub">Se guarda con la build, la GPU y el controlador de esta sesión.</string>
     <string name="xd_game_media">Media %1$s</string>
     <string name="xd_game_sec_perf">Rendimiento</string>
     <string name="xd_game_sec_content">Parches y contenido</string>
@@ -30,7 +20,6 @@
     <string name="xd_game_sec_launch">Iniciar con…</string>
     <string name="xd_game_sec_quick">Ajustes rápidos</string>
     <string name="xd_game_sec_all">Todos los ajustes</string>
-    <string name="xd_game_sec_compat">Compatibilidad</string>
     <string name="xd_game_quick_lead">◀ ▶ cambia el valor. Elige qué aparece aquí fijando ajustes en Todos los ajustes.</string>
     <string name="xd_game_hero_last">Última sesión: %1$d FPS mediana, %2$d en el peor 5%%</string>
     <string name="xd_game_loading">Leyendo…</string>
@@ -45,7 +34,6 @@
     <string name="xd_game_patches_manage">Importar, actualizaciones y versiones</string>
     <string name="xd_game_patches_none">No hay parches para este juego en la carpeta de parches.</string>
     <string name="xd_game_patches_note">Verificados contra la versión del juego que juegas. Solo se aplican con “Aplicar parches” activado.</string>
-    <string name="xd_game_rate">Calificar compatibilidad</string>
     <string name="xd_game_tu">Title update</string>
     <string name="xd_game_dlc">DLC</string>
     <string name="xd_game_tu_dlc">Title update y DLC</string>
@@ -91,8 +79,6 @@
     <string name="xd_perf_profile">Jugó como</string>
     <string name="xd_perf_fg">Generación de cuadros (experimental): %1$s</string>
     <string name="xd_perf_crash">Fallo nativo: %1$s</string>
-    <string name="xd_perf_timeline_all">Ver toda la línea de tiempo</string>
-    <string name="xd_perf_share">Compartir informe…</string>
     <string name="xd_perf_logs">Sesiones y registros</string>
     <string name="xd_run_ended">Terminó con normalidad tras %1$s</string>
     <string name="xd_run_closed_early">Cerrado antes de que empezara el juego</string>
@@ -100,7 +86,6 @@
     <string name="xd_run_interrupted">Interrumpida tras %1$s: %2$s</string>
     <string name="xd_run_open">Aún abierta</string>
     <string name="xd_preset_recommended_none">Perfiles incluidos con la app: ninguno para este juego en esta build.</string>
-    <string name="xd_preset_community_off">Configuraciones compartidas por jugadores; desactivado en builds sin servidor.</string>
     <string name="xd_launch_sub">Solo para este inicio de %1$s</string>
     <string name="xd_launch_profile">Perfil</string>
     <string name="xd_launch_profile_sub">Quién inicia sesión esta vez</string>

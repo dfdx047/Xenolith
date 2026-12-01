@@ -7,21 +7,14 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.*
 import org.junit.Test
-import xendroid.compose.compatibility.CompatStatus
-import xendroid.compose.compatibility.CompatibilityReport
-import xendroid.compose.compatibility.TitleCompatibility
 
 class DataBundleTest {
-    private fun report(status: CompatStatus, at: Long, note: String = "") = CompatibilityReport(status, note, "b", "g", createdAt = at)
-
     private val sample = DataBundle(
         globalConfig = "[GPU]\nframerate_limit = 30\n",
         gameConfigs = mapOf("4D5309C9" to "[GPU]\nreadback_resolve = \"fast\"\n"),
         gamepadLayout = """{"version":2}""",
         favorites = setOf("title:4D5309C9:-:0", "uri:/storage/x.iso"),
         librarySort = "RECENT",
-        compatibility = mapOf("4D5309C9" to TitleCompatibility(titleId = "4D5309C9",
-            reports = listOf(report(CompatStatus.PLAYABLE, 2), report(CompatStatus.INTRO, 1)))),
     )
 
     private fun bytes(bundle: DataBundle) = ByteArrayOutputStream().also { DataBundles.write(it, bundle, "test", 99) }.toByteArray()
@@ -50,14 +43,14 @@ class DataBundleTest {
         val good = bytes(sample)
         assertTrue(readFails(tampered(good) { it["saves/4D5309C9/slot.bin"] = byteArrayOf(1) }).startsWith("Unexpected entry"))
         assertTrue(readFails(tampered(good) { it["../escape.toml"] = byteArrayOf(1) }).startsWith("Unexpected entry"))
-        assertEquals("Not a XenDroid data bundle (no manifest)", readFails(tampered(good) { it.remove("manifest.json") }))
+        assertEquals("Not a Xenolith data bundle (no manifest)", readFails(tampered(good) { it.remove("manifest.json") }))
         assertEquals("config/global.toml is damaged (checksum)",
             readFails(tampered(good) { it["config/global.toml"] = "[GPU]\nframerate_limit = 60\n".toByteArray() }))
         assertEquals("Entries do not match the manifest", readFails(tampered(good) { it.remove("gamepad/layout.json") }))
         assertTrue(readFails(tampered(good) {
             it["manifest.json"] = String(it.getValue("manifest.json")).replace("\"version\":1", "\"version\":2").toByteArray()
-        }).startsWith("Made by a newer XenDroid"))
-        assertEquals("Not a XenDroid data bundle", readFails(tampered(good) {
+        }).startsWith("Made by a newer Xenolith"))
+        assertEquals("Not a Xenolith data bundle", readFails(tampered(good) {
             it["manifest.json"] = String(it.getValue("manifest.json")).replace("xendroid-data-bundle", "other").toByteArray()
         }))
         val notUtf8 = DataBundle(globalConfig = "x")
@@ -78,19 +71,19 @@ class DataBundleTest {
         fun refusal(data: ByteArray) = assertThrows(BundleException::class.java) { DataBundles.read(ByteArrayInputStream(data)) }
         refusal("just text, not a zip".toByteArray()).let {
             assertEquals(BundleException.Why.NO_MANIFEST, it.why)
-            assertEquals("Not a XenDroid data bundle (no manifest)", it.message)
+            assertEquals("Not a Xenolith data bundle (no manifest)", it.message)
         }
         refusal(tampered(good) { it["saves/4D5309C9/slot.bin"] = byteArrayOf(1) }).let {
             assertEquals(BundleException.Why.UNEXPECTED_ENTRY, it.why)
             assertEquals("saves/4D5309C9/slot.bin", it.detail)
-            assertEquals("Unexpected entry \"saves/4D5309C9/slot.bin\": not a XenDroid data bundle", it.message)
+            assertEquals("Unexpected entry \"saves/4D5309C9/slot.bin\": not a Xenolith data bundle", it.message)
         }
         refusal(tampered(good) {
             it["manifest.json"] = String(it.getValue("manifest.json")).replace("\"version\":1", "\"version\":3").toByteArray()
         }).let {
             assertEquals(BundleException.Why.NEWER, it.why)
             assertEquals("3", it.detail)
-            assertEquals("Made by a newer XenDroid (format 3); update the app first", it.message)
+            assertEquals("Made by a newer Xenolith (format 3); update the app first", it.message)
         }
     }
 
@@ -105,29 +98,24 @@ class DataBundleTest {
         assertEquals(one.items.map { it.english }, one.lines)
     }
 
-    @Test fun importReplacesConfigsAddsFavoritesAndMergesResults() {
+    @Test fun importReplacesConfigsAndAddsFavorites() {
         val current = DataBundle(
             globalConfig = "[GPU]\nframerate_limit = 60\n",
             gameConfigs = mapOf("4D5309C9" to "old", "415607E6" to "kept"),
             gamepadLayout = """{"version":2,"globals":{"opacity":0.3}}""",
             favorites = setOf("title:415607E6:-:0"),
             librarySort = "NAME_ASC",
-            compatibility = mapOf("4D5309C9" to TitleCompatibility(titleId = "4D5309C9",
-                reports = listOf(report(CompatStatus.INTRO, 1), report(CompatStatus.BOOTS, 3)))),
         )
         val after = DataBundles.merged(current, sample)
         assertEquals(sample.globalConfig, after.globalConfig)
         assertEquals(mapOf("4D5309C9" to sample.gameConfigs.getValue("4D5309C9"), "415607E6" to "kept"), after.gameConfigs)
         assertEquals(sample.gamepadLayout, after.gamepadLayout)
         assertEquals(current.favorites + sample.favorites, after.favorites)       // added, none removed
-        // Same result in both is kept once; newest first.
-        assertEquals(listOf(3L, 2L, 1L), after.compatibility.getValue("4D5309C9").reports.map { it.createdAt })
 
         val plan = DataBundles.plan(current, sample)
-        assertEquals(6, plan.changes)
+        assertEquals(5, plan.changes)
         assertTrue(plan.lines.contains("Per-game settings: 0 new, 1 replaced, 0 unchanged, 1 kept"))
         assertTrue(plan.lines.contains("Favorites: 2 added, none removed"))
-        assertTrue(plan.lines.contains("Compatibility results: 1 added"))
         assertTrue(plan.lines.any { it.startsWith("Emulator settings: replaced (2 lines differ)") })
         assertTrue(plan.lines.last().startsWith("Kept from this device"))
     }
@@ -161,10 +149,15 @@ class DataBundleTest {
         assertEquals(0, DataBundles.plan(onlyCollections, onlyCollections).changes)
     }
 
-    @Test fun compatibilityHistoryStaysBounded() {
-        val many = TitleCompatibility(titleId = "4D5309C9", reports = (1..30).map { report(CompatStatus.IN_GAME, it.toLong()) })
-        val after = DataBundles.merged(DataBundle(), DataBundle(compatibility = mapOf("4D5309C9" to many)))
-        assertEquals(20, after.compatibility.getValue("4D5309C9").reports.size)
-        assertEquals(30L, after.compatibility.getValue("4D5309C9").reports.first().createdAt)
+    @Test fun legacyCompatibilityEntryInZipIsIgnoredGracefully() {
+        val payload = "{\"4D5309C9\":{\"titleId\":\"4D5309C9\"}}".toByteArray()
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(payload).joinToString("") { "%02x".format(it) }
+        val legacyZip = tampered(bytes(sample)) {
+            it["compatibility/4D5309C9.json"] = payload
+            val m = String(it.getValue("manifest.json"))
+            val entryJson = ",{\"path\":\"compatibility/4D5309C9.json\",\"sha256\":\"$digest\",\"size\":${payload.size}}"
+            it["manifest.json"] = m.replace("]}", "$entryJson]}").toByteArray()
+        }
+        assertEquals(sample, DataBundles.read(ByteArrayInputStream(legacyZip)))
     }
 }

@@ -3,8 +3,6 @@ package xendroid.compose.ui.controls
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,7 +45,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.net.Inet4Address
 import kotlinx.coroutines.launch
 import xendroid.compose.R
 import xendroid.compose.gamepad.ControlOptions
@@ -61,9 +58,7 @@ import xendroid.compose.gamepad.GyroAim
 import xendroid.compose.gamepad.GyroSensitivity
 import xendroid.compose.gamepad.LayoutPresetsPanel
 import xendroid.compose.gamepad.RumbleIntensity
-import xendroid.compose.gamepad.SplitScreenMode
 import xendroid.compose.gamepad.TestedDevice
-import xendroid.compose.gamepad.splitScreenLabel
 import xendroid.compose.settings.ConfigValueShape
 import xendroid.compose.settings.Setting
 import xendroid.compose.settings.SettingCatalog
@@ -103,7 +98,6 @@ class ControlsLinks(
     val onKeymap: () -> Unit = {},
     val onEditor: () -> Unit = {},
     val onTest: () -> Unit = {},
-    val onPhone: () -> Unit = {},
 )
 
 object ControlsSections {
@@ -111,7 +105,6 @@ object ControlsSections {
     const val TOUCH = "touch"
     const val PADS = "pads"
     const val MOTION = "motion"
-    const val PHONES = "phones"
 }
 
 /**
@@ -201,10 +194,6 @@ fun ControlsScreen(
         XdSection(ControlsSections.MOTION, stringResource(R.string.xd_ctl_sec_motion), XdIcons.vibrate, lead = stringResource(R.string.x_ctl_motion_lead)) {
             Motion(options, ::editOptions)
         },
-        XdSection(ControlsSections.PHONES, stringResource(R.string.xd_ctl_sec_phones), XdIcons.phone,
-            heading = stringResource(R.string.xd_ctl_phones_title), lead = stringResource(R.string.x_ctl_phones_lead)) {
-            Phones(links)
-        },
         XdSection("go-keymap", stringResource(R.string.xd_ctl_tool_keymap), XdIcons.keyboard, group = groupTools, lead = stringResource(R.string.x_ctl_keymap_lead), goTo = links.onKeymap),
         XdSection("go-editor", stringResource(R.string.xd_ctl_tool_editor), XdIcons.move, lead = stringResource(R.string.x_ctl_editor_lead), goTo = links.onEditor),
         XdSection("go-test", stringResource(R.string.xd_ctl_tool_test), XdIcons.gamepad, lead = stringResource(R.string.x_ctl_test_lead), goTo = links.onTest),
@@ -267,7 +256,6 @@ private fun ColumnScope.Overview(
             Tile(XdIcons.keyboard, stringResource(R.string.lib_menu_keymap), kmText, links.onKeymap),
             Tile(XdIcons.move, stringResource(R.string.xd_ctl_tile_editor), editorText, links.onEditor),
             Tile(XdIcons.gamepad, stringResource(R.string.lib_menu_test_controllers), testText, links.onTest),
-            Tile(XdIcons.phone, stringResource(R.string.lib_menu_phone_controller), stringResource(R.string.xd_ctl_phone_sub), links.onPhone),
         )
         if (c.controller) Column {
             tiles.forEach { t ->
@@ -276,7 +264,7 @@ private fun ColumnScope.Overview(
                 }
             }
         } else BoxWithConstraints {
-            val columns = if (maxWidth >= 640.dp) 4 else 2
+            val columns = if (maxWidth >= 640.dp) 3 else 1
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 tiles.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { TileBox(it, Modifier.weight(1f)) } }
@@ -291,7 +279,6 @@ private fun ColumnScope.Overview(
                     XdKv(listOf(
                         stringResource(R.string.xd_ctl_touch_title) to stringResource(if (touchShown) R.string.xd_on else R.string.xd_off),
                         stringResource(R.string.xd_tg_autohide) to if (hide <= 0) stringResource(R.string.xd_off) else stringResource(R.string.xd_tg_seconds, hide),
-                        stringResource(R.string.ge_split) to stringResource(splitScreenLabel(SplitScreenMode.parse(globals.splitScreen))),
                         stringResource(R.string.xd_tg_camera) to stringResource(if (options.touchCamera) R.string.xd_on else R.string.xd_off),
                     ))
                     XdButton(stringResource(R.string.xd_ctl_touch_settings), { onSection(ControlsSections.TOUCH) }, size = XdButtonSize.SM)
@@ -418,7 +405,7 @@ private fun Pads(devices: InputDevicesNow, rumble: PadRumbleState, default: Rumb
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 core.forEach { s: Setting ->
                     if (c.controller) XdControllerSettingRow(s, editing)
-                    else XdSettingRow(s, editing, showDescription = true, pinned = false, onPin = null)
+                    else XdSettingRow(s, editing, showDescription = true)
                 }
             }
             XdNote(stringResource(R.string.xd_pad_core_note))
@@ -458,39 +445,5 @@ private fun Motion(options: ControlOptions, edit: ((ControlOptions) -> ControlOp
             XdSwitch(options.unbufferedInput, { on -> edit { it.copy(unbufferedInput = on) } }, enabled = Build.VERSION.SDK_INT >= 30)
         }
         XdNote(stringResource(R.string.xd_mo_note), modifier = Modifier.padding(top = 8.dp), tone = NoteTone.INFO)
-    }
-}
-
-/** This phone's Wi-Fi address, or null when it is not on Wi-Fi. */
-private fun wifiAddress(context: Context): String? = runCatching {
-    val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
-    val network = cm.activeNetwork ?: return null
-    val caps = cm.getNetworkCapabilities(network) ?: return null
-    if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return null
-    cm.getLinkProperties(network)?.linkAddresses?.map { it.address }
-        ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress }?.hostAddress
-}.getOrNull()
-
-@Composable
-private fun Phones(links: ControlsLinks) {
-    val context = LocalContext.current
-    val c = Xd.colors
-    val address = remember { wifiAddress(context) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BoxWithConstraints {
-            XdTwoColumns(wide = maxWidth >= 560.dp, left = {
-                XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ph_this), icon = XdIcons.phone) {
-                    Text(stringResource(R.string.xd_ph_this_text), style = XdText.bodySm, color = c.fg2)
-                    XdButton(stringResource(R.string.lib_menu_phone_controller), links.onPhone, kind = XdButtonKind.PRIMARY, size = XdButtonSize.SM)
-                }
-            }, right = {
-                XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ph_here), icon = XdIcons.wifi) {
-                    Text(stringResource(R.string.xd_ph_here_text), style = XdText.bodySm, color = c.fg2)
-                    XdKv(listOf(stringResource(R.string.xd_ph_network) to
-                        (address?.let { stringResource(R.string.xd_ph_net_wifi, it) } ?: stringResource(R.string.xd_ph_net_other))))
-                }
-            })
-        }
-        XdNote(stringResource(R.string.xd_ph_note), modifier = Modifier.widthIn(max = 720.dp))
     }
 }

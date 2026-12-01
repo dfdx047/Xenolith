@@ -70,25 +70,6 @@
     <string name="xd_dg_out_3">Direcciones IP y correos</string>
     <string name="xd_dg_out_4">Contraseñas y tokens de acceso</string>
     <string name="xd_dg_out_note">Los volcados binarios de fallos nunca se envían. Los registros en este dispositivo quedan como están.</string>
-    <string name="xd_bm_sub">A/B con un solo cambio</string>
-    <string name="xd_bm_how">Cómo medir</string>
-    <string name="xd_bm_how_1">Elige una escena y márcala desde el menú del juego (Sesión → Marcar escena para comparar).</string>
-    <string name="xd_bm_how_2">Cambia una sola cosa: el controlador, la generación de cuadros, el límite de FPS o un ajuste.</string>
-    <string name="xd_bm_how_3">Cierra el juego entre ejecuciones y hazlas en el orden A B B A, cada una con al menos %1$d s de la misma escena.</string>
-    <string name="xd_bm_how_4">Deja que el teléfono se enfríe a la misma temperatura antes de cada ejecución.</string>
-    <string name="xd_bm_how_5">Aquí los FPS cuentan solo los cuadros propios del juego: los cuadros generados nunca cuentan.</string>
-    <string name="xd_bm_got_it">Entendido</string>
-    <string name="xd_bm_runs_of">Ejecuciones de %1$s</string>
-    <string name="xd_bm_result">Resultado</string>
-    <string name="xd_bm_legend">FPS mediana de cada ejecución, en el orden en que se hicieron</string>
-    <string name="xd_bm_run_title">%1$s · %2$d FPS</string>
-    <string name="xd_bm_side_cd">Lado de la ejecución de %1$s</string>
-    <string name="xd_bm_k_order">Orden</string>
-    <string name="xd_bm_k_changed">Qué cambió</string>
-    <string name="xd_bm_k_pairs">B − A por par</string>
-    <string name="xd_bm_v_pairs">%1$s FPS (mediana)</string>
-    <string name="xd_bm_pick">Marca cada ejecución como A o B: el resultado aparece aquí.</string>
-    <string name="xd_bm_none_lead">Las ejecuciones terminadas con mediciones aparecen aquí, por juego.</string>
     <plurals name="xd_cm_packages">
         <item quantity="one">%1$d paquete</item>
         <item quantity="other">%1$d paquetes</item>
@@ -101,11 +82,6 @@
         <item quantity="one">%1$d sesión guardada</item>
         <item quantity="other">%1$d sesiones guardadas</item>
     </plurals>
-    <plurals name="xd_bm_runs_n">
-        <item quantity="one">%1$d ejecución</item>
-        <item quantity="other">%1$d ejecuciones</item>
-    </plurals>
-    <string name="xd_bm_run_details">Pct. 5 %1$d · 99%% de cuadros %2$s</string>
     <string name="xd_cm_found_title">Paquetes encontrados</string>
     <string name="xd_cm_looking_folders">Buscando en Descargas y en tus carpetas de contenido…</string>
     <string name="xd_cm_found_none">No hay paquetes de contenido en Descargas ni en tus carpetas de contenido.</string>

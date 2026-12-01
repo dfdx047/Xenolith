@@ -40,8 +40,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.dfd.x360.look.panel
+import dev.dfd.x360.ui.FacetShape
 
-/** A surface card (s1, 16 dp corners) with an optional uppercase header: icon, title, right text. */
+/** A surface card with Xenolith panel and facet corner, and an optional uppercase header. */
 @Composable
 fun XdCard(
     modifier: Modifier = Modifier,
@@ -54,8 +56,7 @@ fun XdCard(
     val c = Xd.colors
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(c.s1)
+            .panel(FacetShape(14.dp, 12.dp), c.s1)
             .padding(horizontal = if (tight) 12.dp else 16.dp, vertical = if (tight) 10.dp else 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -213,20 +214,6 @@ fun XdBadge(text: String, modifier: Modifier = Modifier, tone: BadgeTone = Badge
     }
 }
 
-/** The compatibility pill: coloured dot and the rating's name. */
-@Composable
-fun XdStatusPill(text: String, tone: CompatTone, modifier: Modifier = Modifier) {
-    val c = Xd.colors
-    val color = c.status(tone)
-    Row(
-        modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.15f)).padding(start = 8.dp, end = 9.dp, top = 3.dp, bottom = 3.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-        Text(text, style = XdText.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = color, maxLines = 1)
-    }
-}
-
 /** A thin progress bar; [warn] paints it yellow. */
 @Composable
 fun XdBar(progress: Float, modifier: Modifier = Modifier, warn: Boolean = false, height: Dp = 6.dp) {
@@ -251,7 +238,7 @@ fun XdEmpty(text: String, modifier: Modifier = Modifier, action: (@Composable ()
 @Composable
 fun XdKpi(value: String, unit: String, caption: String, modifier: Modifier = Modifier) {
     val c = Xd.colors
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(c.s2).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(modifier.panel(FacetShape(10.dp, 8.dp), c.s2).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(buildAnnotatedString {
             append(value)
             withStyle(SpanStyle(fontSize = 13.sp, color = c.fg2, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) { append(" $unit") }
@@ -278,25 +265,26 @@ fun XdPath(path: String, modifier: Modifier = Modifier) {
 /** TOML with its comments, tables, keys and values coloured, selectable. */
 @Composable
 fun XdToml(text: String, modifier: Modifier = Modifier) {
+    val c = Xd.colors
     val styled = buildAnnotatedString {
         text.lines().forEachIndexed { i, line ->
             if (i > 0) append('\n')
             when {
-                line.startsWith("#") -> withStyle(SpanStyle(color = Color(0xFF6F8178))) { append(line) }
-                line.startsWith("[") && line.endsWith("]") -> withStyle(SpanStyle(color = Color(0xFFE9C86A))) { append(line) }
+                line.startsWith("#") -> withStyle(SpanStyle(color = c.fg3)) { append(line) }
+                line.startsWith("[") && line.endsWith("]") -> withStyle(SpanStyle(color = c.warn)) { append(line) }
                 " = " in line -> {
                     val k = line.substringBefore(" = ")
-                    withStyle(SpanStyle(color = Color(0xFF9FD3FF))) { append(k) }
+                    withStyle(SpanStyle(color = c.exposed)) { append(k) }
                     append(" = ")
-                    withStyle(SpanStyle(color = Color(0xFF9BE37F))) { append(line.substringAfter(" = ")) }
+                    withStyle(SpanStyle(color = c.acc)) { append(line.substringAfter(" = ")) }
                 }
                 else -> append(line)
             }
         }
     }
     SelectionContainer(modifier) {
-        Text(styled, style = XdText.mono.copy(fontSize = 12.5.sp, lineHeight = 20.sp), color = Color(0xFFD7E2DB),
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0A0E0C))
+        Text(styled, style = XdText.mono.copy(fontSize = 12.5.sp, lineHeight = 20.sp), color = c.fg,
+            modifier = Modifier.fillMaxWidth().panel(FacetShape(12.dp, 8.dp), c.s2)
                 .padding(horizontal = 16.dp, vertical = 14.dp))
     }
 }

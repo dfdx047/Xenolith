@@ -2,7 +2,6 @@ package xendroid.compose.ui.library
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import xendroid.compose.compatibility.CompatStatus
 import xendroid.compose.data.Game
 import xendroid.compose.data.GameCollection
 import xendroid.compose.data.GameFormat
@@ -23,7 +22,6 @@ class LibraryDataTest {
             "4D5307E6" to TitleActivity("4D5307E6", lastPlayedAt = 100, playedMs = 1_000, runs = 1),
             "4D5309C9" to TitleActivity("4D5309C9", lastPlayedAt = 300, playedMs = 9_000, runs = 4),
         ),
-        compat = mapOf("4D5307E6" to CompatStatus.PLAYABLE),
         collections = listOf(GameCollection("Racing", listOf(forza.identityKey))),
         sort = sort,
     )
@@ -55,8 +53,6 @@ class LibraryDataTest {
 
     @Test fun what_is_known_about_a_game() {
         val d = data()
-        assertEquals(CompatStatus.PLAYABLE, d.status(halo))
-        assertEquals(null, d.status(noId))
         assertEquals(4, d.played(forza)?.runs)
         assertEquals(null, d.played(noId))
     }

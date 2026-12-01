@@ -180,7 +180,7 @@
     <string name="x_set_more">Mostrar más opciones</string>
     <string name="x_set_more_note">Aquí están las más usadas; el resto en Avanzado › Todas las opciones.</string>
     <string name="x_set_app_language">Idioma de la app</string>
-    <string name="x_set_about_note">Versión, créditos, diagnóstico y comunidad</string>
+    <string name="x_set_about_note">Versión y créditos</string>
     <string name="x_drv_devs_note">Elige un desarrollador para ver sus controladores para tu GPU.</string>
     <string name="x_drv_count">%1$d controladores</string>
     <string name="x_drv_loading">Buscando controladores…</string>

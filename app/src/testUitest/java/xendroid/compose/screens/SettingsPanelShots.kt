@@ -11,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import xendroid.compose.settings.PinnedSettings
 import xendroid.compose.settings.SettingGroup
 import xendroid.compose.settings.SettingLevel
 import xendroid.compose.shots.Phone
@@ -44,7 +43,7 @@ class SettingsPanelShots {
             val sections = SettingGroup.entries.map { g ->
                 XdSection("set:$g", groupTitle(g), groupIcon(g), group = "Ajustes deste jogo") {
                     tick.let {}
-                    XdSettingsPanel(editing, state, PinnedSettings.DEFAULT, {}, group = g, gameName = "Halo 3")
+                    XdSettingsPanel(editing, state, group = g, gameName = "Halo 3")
                 }
             }
             XdSectionedScreen("Halo 3", sections, "set:IMAGE", {}, area = XdArea.GAMES, subtitle = "4D5307E6 · Media 7A1C3E52",

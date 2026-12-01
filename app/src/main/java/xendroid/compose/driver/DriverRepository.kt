@@ -53,7 +53,7 @@ object DriverRepository {
         connection.readTimeout = 15000
         connection.requestMethod = "GET"
         connection.setRequestProperty("Accept", "application/vnd.github+json")
-        connection.setRequestProperty("User-Agent", "XenDroid")
+        connection.setRequestProperty("User-Agent", "Xenolith")
 
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
@@ -103,7 +103,7 @@ object DriverRepository {
         connection.connectTimeout = 15000
         connection.readTimeout = 30000
         connection.requestMethod = "GET"
-        connection.setRequestProperty("User-Agent", "XenDroid")
+        connection.setRequestProperty("User-Agent", "Xenolith")
 
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {

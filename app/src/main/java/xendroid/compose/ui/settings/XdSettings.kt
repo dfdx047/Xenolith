@@ -55,7 +55,6 @@ import xendroid.compose.R
 import xendroid.compose.core.SessionLogs
 import xendroid.compose.settings.ConfigValueShape
 import xendroid.compose.settings.GameSettingsViewModel
-import xendroid.compose.settings.PinnedSettings
 import xendroid.compose.settings.Setting
 import xendroid.compose.settings.SettingCatalog
 import xendroid.compose.settings.SettingGroup
@@ -187,14 +186,13 @@ class SettingsPanelState(level: SettingLevel) {
     fun clear() { query = ""; filter = SettingFilter.ALL; level = SettingLevel.ALL }
 }
 
-enum class SettingFilter { ALL, CHANGED, NEW, LIVE, PINNED }
+enum class SettingFilter { ALL, CHANGED, NEW, LIVE }
 
 /** The rows [state] shows from [settings]; at [level] instead of the panel's (what the level switch counts). */
 fun visibleSettings(
     settings: List<Setting>,
     state: SettingsPanelState,
     editing: SettingsEditing,
-    pinned: List<String>,
     level: SettingLevel = state.level,
     searchText: (Setting) -> String,
 ): List<Setting> {
@@ -208,34 +206,26 @@ fun visibleSettings(
                 SettingFilter.CHANGED -> editing.changed(s)
                 SettingFilter.NEW -> meta.isNew || meta.newOptions.isNotEmpty()
                 SettingFilter.LIVE -> meta.live
-                SettingFilter.PINNED -> s.key in pinned
             }
     }
 }
 
-/**
- * Round 2: what a settings panel lists in one tab ([group]; null: every group). [rows] are this
- * tab's at the panel's level; [perLevel], how many each level would list with the same search and
- * filter; [hidden], the matches of a search or filter that the level leaves out; [elsewhere], a
- * search's matches in the other tabs, at any level (the jump there says if the level hides them).
- */
 class PanelResults(val rows: List<Setting>, val perLevel: List<Int>, val hidden: Int, val elsewhere: List<Setting>)
 
 fun panelResults(
     group: SettingGroup?,
     state: SettingsPanelState,
     editing: SettingsEditing,
-    pinned: List<String>,
     searchText: (Setting) -> String,
 ): PanelResults {
     val here = if (group == null) SettingCatalog.settings(SettingLevel.ALL) else SettingCatalog.settings(group)
-    val perLevel = SettingLevel.entries.map { visibleSettings(here, state, editing, pinned, it, searchText) }
+    val perLevel = SettingLevel.entries.map { visibleSettings(here, state, editing, it, searchText) }
     val rows = perLevel[state.level.ordinal]
     val narrowed = state.query.isNotBlank() || state.filter != SettingFilter.ALL
     val hidden = if (narrowed) perLevel.last().size - rows.size else 0
     val elsewhere = if (state.query.isBlank() || group == null) emptyList()
     else SettingCatalog.groups.filter { it != group }
-        .flatMap { visibleSettings(SettingCatalog.settings(it), state, editing, pinned, SettingLevel.ALL, searchText) }
+        .flatMap { visibleSettings(SettingCatalog.settings(it), state, editing, SettingLevel.ALL, searchText) }
     return PanelResults(rows, perLevel.map { it.size }, hidden, elsewhere)
 }
 
@@ -378,8 +368,6 @@ fun XdSettingRow(
     s: Setting,
     editing: SettingsEditing,
     showDescription: Boolean,
-    pinned: Boolean,
-    onPin: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onOpenDrivers: (() -> Unit)? = null,
     onShowOverriding: ((Setting) -> Unit)? = null,
@@ -420,12 +408,10 @@ fun XdSettingRow(
                 }
                 if (!narrow) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SettingControl(s, editing, enabled = true, onOpenDrivers = onOpenDrivers)
-                    if (onPin != null && !simple) PinButton(pinned, onPin)
                 }
             }
             if (narrow) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SettingControl(s, editing, enabled = true, onOpenDrivers = onOpenDrivers)
-                if (onPin != null && !simple) PinButton(pinned, onPin)
             }
             if (simple) dev.dfd.x360.ui.HelpText(help, desc)
             else if (showDescription) {
@@ -487,16 +473,6 @@ private fun MetaButton(text: String, icon: Boolean = false, onClick: () -> Unit)
         if (icon) Icon(XdIcons.reset, null, Modifier.size(12.dp), tint = c.fg2)
         Text(text, style = XdText.tiny.copy(fontWeight = FontWeight.SemiBold), color = c.fg2)
     }
-}
-
-@Composable
-private fun PinButton(pinned: Boolean, onClick: () -> Unit) {
-    val c = Xd.colors
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        Modifier.focusRing(shape).size(30.dp).clip(shape).clickable(role = Role.Checkbox, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(XdIcons.pin, stringResource(R.string.xd_set_pin), Modifier.size(16.dp), tint = if (pinned) c.acc else c.fg3) }
 }
 
 /** The control a setting edits with, by its kind (switch, segments or list, stepper or slider…). */
@@ -757,8 +733,6 @@ fun XdResolutionRow(editing: SettingsEditing, compact: Boolean, modifier: Modifi
 fun XdSettingsPanel(
     editing: SettingsEditing,
     state: SettingsPanelState,
-    pinned: List<String>,
-    onPinnedChange: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
     group: SettingGroup? = null,
     gameName: String? = null,
@@ -773,18 +747,18 @@ fun XdSettingsPanel(
 ) {
     val c = Xd.colors
     val context = LocalContext.current
-    val found = panelResults(group, state, editing, pinned) { settingSearchText2(context, it) }
+    val found = panelResults(group, state, editing) { settingSearchText2(context, it) }
     val rows = found.rows
     val hidden = found.hidden
     val elsewhere = found.elsewhere
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (header) PanelHeader(editing, state, pinned, group, found.perLevel, gameName, onPresets, onToml, onResetAll, scopeSwitch)
+        if (header) PanelHeader(editing, state, group, found.perLevel, gameName, onPresets, onToml, onResetAll, scopeSwitch)
         if (hidden > 0) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(pluralStringResource(R.plurals.xd_set_hidden_by_level, hidden, hidden, levelTitle(state.level)), style = XdText.note, color = c.fg3)
             XdLink(stringResource(R.string.xd_set_show_hidden), { state.level = SettingLevel.ALL })
         }
         when {
-            rows.isNotEmpty() -> SettingRows(rows, editing, state, pinned, onPinnedChange, byGroup = group == null,
+            rows.isNotEmpty() -> SettingRows(rows, editing, state, byGroup = group == null,
                 onOpenDrivers = onOpenDrivers, onShowOverriding = onShowOverriding, onJump = onJump)
             elsewhere.isEmpty() && hidden == 0 ->
                 XdEmpty(stringResource(R.string.xd_set_none)) { XdLink(stringResource(R.string.xd_set_clear_filters), { state.clear() }) }
@@ -800,7 +774,6 @@ fun XdSettingsPanel(
 private fun PanelHeader(
     editing: SettingsEditing,
     state: SettingsPanelState,
-    pinned: List<String>,
     group: SettingGroup?,
     perLevel: List<Int>,
     gameName: String?,
@@ -820,14 +793,13 @@ private fun PanelHeader(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val here = remember(group) { if (group == null) SettingCatalog.settings(SettingLevel.ALL) else SettingCatalog.settings(group) }
         val counted = { f: SettingFilter ->
-            visibleSettings(here, SettingsPanelState(state.level).also { it.filter = f }, editing, pinned) { "" }.size
+            visibleSettings(here, SettingsPanelState(state.level).also { it.filter = f }, editing) { "" }.size
         }
         listOf(
             SettingFilter.ALL to stringResource(R.string.xd_set_filter_all),
             SettingFilter.CHANGED to stringResource(if (editing.forGame) R.string.xd_set_filter_changed_game else R.string.xd_set_filter_changed),
             SettingFilter.NEW to stringResource(R.string.xd_set_filter_new),
             SettingFilter.LIVE to stringResource(R.string.xd_set_filter_live),
-            SettingFilter.PINNED to stringResource(R.string.xd_set_filter_pinned),
         ).forEach { (f, label) ->
             XdChip(label, state.filter == f, { state.filter = f }, count = if (f == SettingFilter.ALL) null else counted(f))
         }
@@ -859,26 +831,15 @@ private fun SettingRows(
     rows: List<Setting>,
     editing: SettingsEditing,
     state: SettingsPanelState,
-    pinned: List<String>,
-    onPinnedChange: (List<String>) -> Unit,
     byGroup: Boolean,
     onOpenDrivers: (() -> Unit)?,
     onShowOverriding: ((Setting) -> Unit)?,
     onJump: ((SettingGroup) -> Unit)?,
 ) {
     val c = Xd.colors
-    val context = LocalContext.current
-    val toast = LocalXdToast.current
-    val pin: (Setting) -> (() -> Unit)? = { s ->
-        if (s is Setting.Action) null else ({
-            val next = PinnedSettings.toggled(pinned, s.key)
-            onPinnedChange(next)
-            toast.show(context.getString(if (s.key in next) R.string.xd_set_pinned else R.string.xd_set_unpinned))
-        })
-    }
     val one: @Composable (Setting) -> Unit = { s ->
         if (c.controller) XdControllerSettingRow(s, editing, onOpenDrivers = onOpenDrivers)
-        else XdSettingRow(s, editing, state.showDescriptions, s.key in pinned, pin(s), onOpenDrivers = onOpenDrivers, onShowOverriding = onShowOverriding)
+        else XdSettingRow(s, editing, state.showDescriptions, onOpenDrivers = onOpenDrivers, onShowOverriding = onShowOverriding)
     }
     if (!byGroup) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { rows.forEach { one(it) } }
@@ -921,12 +882,17 @@ private fun OtherTabs(found: List<Setting>, onJump: ((SettingGroup) -> Unit)?) {
     }
 }
 
-/** The quick settings: the pinned ones, compact (touch) or as controller rows. */
+private val QUICK_SETTING_KEYS = listOf(
+    "GPU|framerate_limit", "@resolution", "Display|postprocess_scaling_and_sharpening",
+    "GPU|anisotropic_override", "Vulkan|vulkan_lib_path", "APU|volume",
+)
+
+/** The quick settings: main options, compact (touch) or as controller rows. */
 @Composable
-fun XdQuickSettings(editing: SettingsEditing, pinned: List<String>, modifier: Modifier = Modifier, onOpenDrivers: (() -> Unit)? = null) {
+fun XdQuickSettings(editing: SettingsEditing, modifier: Modifier = Modifier, onOpenDrivers: (() -> Unit)? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (Xd.controller) 6.dp else 0.dp)) {
-        for (key in pinned) {
-            if (key == PinnedSettings.RESOLUTION) { XdResolutionRow(editing, compact = true); continue }
+        for (key in QUICK_SETTING_KEYS) {
+            if (key == "@resolution") { XdResolutionRow(editing, compact = true); continue }
             val s = SettingsSchema.byKey[key] ?: continue
             if (Xd.controller) XdControllerSettingRow(s, editing, onOpenDrivers = onOpenDrivers)
             else XdQuickRow(s, editing, onOpenDrivers = onOpenDrivers)

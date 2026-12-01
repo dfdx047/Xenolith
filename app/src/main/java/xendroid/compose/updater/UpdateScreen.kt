@@ -49,8 +49,8 @@ import xendroid.compose.ui.design.XdButton
 import xendroid.compose.ui.design.XdButtonKind
 import xendroid.compose.ui.design.XdButtonSize
 import xendroid.compose.ui.design.XdCard
+import dev.dfd.x360.brand.Emblem
 import xendroid.compose.ui.design.XdIcons
-import xendroid.compose.ui.design.XdLogo
 import xendroid.compose.ui.design.XdNote
 import xendroid.compose.ui.design.XdSingleScreen
 import xendroid.compose.ui.design.XdText
@@ -177,7 +177,7 @@ fun UpdateScreen(
             XdTwoColumns(maxWidth > 760.dp, left = {
                 XdCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        XdLogo(46.dp)
+                        Emblem(accent = c.acc, metal = c.acc2, size = 46.dp)
                         Column(Modifier.weight(1f)) {
                             Text("${stringResource(R.string.app_name)} ${releaseVersion ?: "v${BuildConfig.VERSION_CODE}"}", style = XdText.h2, color = c.fg)
                             val version = releaseVersion ?: BuildConfig.VERSION_NAME.take(9)

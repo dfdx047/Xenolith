@@ -38,7 +38,6 @@ import xendroid.compose.core.AllFilesAccess
 import xendroid.compose.data.Game
 import xendroid.compose.data.GameFormat
 import xendroid.compose.settings.GameSettingsViewModel
-import xendroid.compose.settings.PinnedSettings
 import xendroid.compose.ui.compress.GameCompressViewModel
 import xendroid.compose.ui.design.NoteTone
 import xendroid.compose.ui.design.Xd
@@ -81,9 +80,7 @@ fun GameLibraryScreen(
     onOpenInstallContent: () -> Unit,
     onInstallFromDisc: (String) -> Unit,
     compressVm: GameCompressViewModel,
-    onOpenPhoneController: () -> Unit = {},
     onOpenControllerTest: () -> Unit = {},
-    onOpenBenchmark: () -> Unit = {},
     /** The game sheet, at a section ("settings") or its overview (null). */
     onOpenGame: (Game, String?) -> Unit = { _, _ -> },
     /** This game's settings view model (the panel's quick settings); null hides them. */
@@ -109,7 +106,6 @@ fun GameLibraryScreen(
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     val activity by viewModel.activity.collectAsStateWithLifecycle()
-    val compat by viewModel.compat.collectAsStateWithLifecycle()
     val coverRevision by viewModel.coverRevision.collectAsStateWithLifecycle()
     val collections by viewModel.collections.collectAsStateWithLifecycle()
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
@@ -121,7 +117,6 @@ fun GameLibraryScreen(
     var tabKey by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var density by remember { mutableStateOf(CoverDensityStore.read(context)) }
-    var pinned by remember { mutableStateOf(PinnedSettings.read(context)) }
     var menuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(areaReset) { if (areaReset) { filterKey = null; query = ""; onAreaHandled() } }
     val gridState = rememberLazyGridState()
@@ -164,7 +159,6 @@ fun GameLibraryScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
                 allFilesGranted = AllFilesAccess.isGranted()
-                pinned = PinnedSettings.read(context)
                 if (firstStart) firstStart = false else viewModel.refresh()
             }
         }
@@ -307,8 +301,8 @@ fun GameLibraryScreen(
     if (loaded == null || loaded.games.isEmpty()) {
         LibraryEmpty(state, viewModel, allFilesGranted, startRealPathMode, missing, openFolders, onMenu = { menuOpen = true }) { missingOpen = true }
     } else {
-        val data = remember(loaded.games, favorites, activity, compat, collections, sort) {
-            LibraryData(loaded.games, favorites, activity, compat, collections, sort)
+        val data = remember(loaded.games, favorites, activity, collections, sort) {
+            LibraryData(loaded.games, favorites, activity, collections, sort)
         }
         val artOf: (Game) -> CoverArt = { game ->
             CoverArt(viewModel.iconFileOrFallback(game), !viewModel.hasCustomCover(game))
@@ -345,7 +339,7 @@ fun GameLibraryScreen(
             preparing = actions.preparing,
             notices = { LibraryNotices(loaded, missing, viewModel, openFolders) { missingOpen = true } },
         ))
-        @Suppress("UNUSED_EXPRESSION") listOf(art, lastSession, patchesOf, gridState, density, pinned, isRefreshing, query, filterKey, tabKey, selectedId, collectionsArea)
+        @Suppress("UNUSED_EXPRESSION") listOf(art, lastSession, patchesOf, gridState, density, isRefreshing, query, filterKey, tabKey, selectedId, collectionsArea)
     }
 
     if (menuOpen) LibraryMenu(
@@ -491,15 +485,4 @@ private fun LibraryNotices(
     }
     val gone = missing.count { it.reason != xendroid.compose.data.MissingTitles.Reason.FOLDER_AWAY }
     if (gone > 0) Row(pad) { XdLink(pluralStringResource(R.plurals.lib_games_gone, gone, gone), onMissing) }
-}
-
-
-/** U02: a compatibility result as shown; reports keep the English label. */
-@Composable
-fun compatStatusText(status: xendroid.compose.compatibility.CompatStatus): String = when (status) {
-    xendroid.compose.compatibility.CompatStatus.NOTHING -> stringResource(R.string.compat_nothing)
-    xendroid.compose.compatibility.CompatStatus.BOOTS -> stringResource(R.string.compat_boots)
-    xendroid.compose.compatibility.CompatStatus.INTRO -> stringResource(R.string.compat_intro)
-    xendroid.compose.compatibility.CompatStatus.IN_GAME -> stringResource(R.string.compat_in_game)
-    xendroid.compose.compatibility.CompatStatus.PLAYABLE -> stringResource(R.string.compat_playable)
 }

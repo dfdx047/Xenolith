@@ -32,7 +32,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import xendroid.compose.R
-import xendroid.compose.compatibility.CompatStatus
 import xendroid.compose.core.EmuProcessLink
 import xendroid.compose.core.LaunchOptions
 import xendroid.compose.data.CollectionRefusedException
@@ -40,10 +39,8 @@ import xendroid.compose.data.Game
 import xendroid.compose.data.GameCollections
 import xendroid.compose.data.MultiXexScanner
 import xendroid.compose.data.ProfilePick
-import xendroid.compose.sessions.RunReport
 import xendroid.compose.ui.compress.GameCompressViewModel
 import xendroid.compose.ui.compress.GameCompressViewModel.CompressState
-import xendroid.compose.ui.design.CompatTone
 import xendroid.compose.ui.design.LocalXdToast
 import xendroid.compose.ui.design.NoteTone
 import xendroid.compose.ui.design.Xd
@@ -54,25 +51,14 @@ import xendroid.compose.ui.design.XdIcons
 import xendroid.compose.ui.design.XdMenuItem
 import xendroid.compose.ui.design.XdNote
 import xendroid.compose.ui.design.XdSheet
-import xendroid.compose.ui.design.XdStatusPill
 import xendroid.compose.ui.design.XdText
 import xendroid.compose.ui.design.XdTextInput
 import xendroid.compose.ui.design.XdToastState
 
-/** The compatibility scale as the redesign paints it. */
-fun CompatStatus?.tone(): CompatTone = when (this) {
-    CompatStatus.PLAYABLE -> CompatTone.PLAYABLE
-    CompatStatus.IN_GAME -> CompatTone.INGAME
-    CompatStatus.INTRO -> CompatTone.INTRO
-    CompatStatus.BOOTS -> CompatTone.BOOTS
-    CompatStatus.NOTHING -> CompatTone.NOTHING
-    null -> CompatTone.NONE
-}
-
 /**
  * What the library and the game sheet do with a game, with the questions on the way: Play (who
- * plays, content still on the disc), a cover, collections, a rating, compression, the shader
- * cache, the run report. One instance per screen; [GameActionDialogs] draws what it asks.
+ * plays, content still on the disc), a cover, collections, compression, the shader
+ * cache. One instance per screen; [GameActionDialogs] draws what it asks.
  */
 @Stable
 class GameActions internal constructor(
@@ -92,10 +78,7 @@ class GameActions internal constructor(
     internal var discInstall by mutableStateOf<Triple<Game, Int, LaunchOptions?>?>(null)
     internal var compressConfirm by mutableStateOf<Game?>(null)
     internal var cacheConfirm by mutableStateOf<Pair<Game, Long>?>(null)
-    internal var rating by mutableStateOf<Game?>(null)
     internal var collections by mutableStateOf<Game?>(null)
-    internal var report by mutableStateOf<RunReport?>(null)
-    internal var reportBusy by mutableStateOf(false)
     internal var coverTarget: Game? = null
     internal var launchPicker: (() -> Unit)? = null
 
@@ -196,30 +179,12 @@ class GameActions internal constructor(
 
     fun ownIcon(game: Game) { scope.launch { vm.clearCustomCover(game) } }
     fun editCollections(game: Game) { collections = game }
-    fun rate(game: Game) { rating = game }
     fun compress(game: Game) { compressConfirm = game }
     fun clearShaderCache(game: Game, bytes: Long) { cacheConfirm = game to bytes }
     fun shortcut(game: Game) = vm.createShortcut(game)
     val canShortcut: Boolean get() = vm.canLaunchGames && vm.isPinShortcutSupported
 
     fun toggleFavorite(game: Game) = vm.toggleFavorite(game)
-
-    /** The last run's report, reviewed in a sheet before it is shared. */
-    fun showReport(report: RunReport) { this.report = report }
-
-    internal fun shareReport(shown: RunReport) {
-        reportBusy = true
-        scope.launch {
-            try {
-                val file = withContext(Dispatchers.IO) { xendroid.compose.sessions.SessionRuns.writeReport(context, shown) }
-                context.startActivity(xendroid.compose.core.diagnosticsShareIntent(context, file))
-                report = null
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                toast.show(context.getString(R.string.lib_report_failed))
-            } finally { reportBusy = false }
-        }
-    }
 
     internal fun clearCache(game: Game) {
         cacheConfirm = null
@@ -306,12 +271,6 @@ fun GameActionDialogs(actions: GameActions) {
         }
     }
     actions.collections?.let { game -> CollectionsSheet(actions, game) }
-    actions.rating?.let { game ->
-        val details by actions.library.details.collectAsStateWithLifecycle()
-        RatingSheet(details?.takeIf { it.identityKey == game.identityKey }?.compatibility?.latest?.status,
-            onDismiss = { actions.rating = null },
-            onSave = { status, note -> actions.rating = null; actions.library.rateCompatibility(game, status, note) })
-    }
     actions.cacheConfirm?.let { (game, bytes) ->
         val context = LocalContext.current
         XdSheet(onDismiss = { actions.cacheConfirm = null }, title = stringResource(R.string.lib_shader_cache_title),
@@ -360,9 +319,6 @@ fun GameActionDialogs(actions: GameActions) {
             XdNote(s.message, tone = NoteTone.ERROR)
         }
         else -> {}
-    }
-    actions.report?.let { shown ->
-        RunReportDialog(shown, actions.reportBusy, onShare = { actions.shareReport(shown) }, onDismiss = { actions.report = null })
     }
 }
 
@@ -413,51 +369,6 @@ private fun CollectionsSheet(actions: GameActions, game: Game) {
                 }, kind = XdButtonKind.DANGER)
             }) { Text(stringResource(R.string.col_delete_text), style = XdText.bodySm, color = c.fg2) }
     }
-}
-
-/** "How does this game run?": the five results as pills, a note; kept with this build and driver. */
-@Composable
-fun RatingSheet(current: CompatStatus?, onDismiss: () -> Unit, onSave: (CompatStatus, String) -> Unit) {
-    val c = Xd.colors
-    var selected by rememberSaveable { mutableStateOf(current) }
-    var note by rememberSaveable { mutableStateOf("") }
-    XdSheet(onDismiss = onDismiss, title = stringResource(R.string.rate_title), subtitle = stringResource(R.string.xd_rate_sub),
-        actions = {
-            XdButton(stringResource(R.string.common_cancel), onDismiss, kind = XdButtonKind.GHOST)
-            XdButton(stringResource(R.string.common_save), { selected?.let { onSave(it, note) } }, kind = XdButtonKind.PRIMARY, enabled = selected != null)
-        }) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (status in CompatStatus.entries.reversed()) RatingRow(status, selected == status) { selected = status }
-        }
-        XdTextInput(note, { if (it.length <= 500) note = it }, Modifier.fillMaxWidth(), placeholder = stringResource(R.string.rate_notes),
-            mono = false, width = 520.dp)
-        Text(stringResource(R.string.rate_note), style = XdText.small, color = c.fg3)
-    }
-}
-
-@Composable
-private fun RatingRow(status: CompatStatus, selected: Boolean, onClick: () -> Unit) {
-    val c = Xd.colors
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        XdMenuItem(compatStatusText(status), onClick = onClick, icon = if (selected) XdIcons.checkCircle else XdIcons.disc,
-            tint = if (selected) c.acc else null, modifier = Modifier.weight(1f))
-        XdStatusPill(compatShortText(status), status.tone())
-    }
-}
-
-/** The short name of a rating (cards, grid). */
-@Composable
-fun compatShortText(status: CompatStatus?): String = when (status) {
-    null -> stringResource(R.string.xd_compat_none)
-    CompatStatus.PLAYABLE -> stringResource(R.string.compat_playable)
-    CompatStatus.IN_GAME -> stringResource(R.string.xd_compat_ingame_short)
-    CompatStatus.INTRO -> stringResource(R.string.xd_compat_intro_short)
-    CompatStatus.BOOTS -> stringResource(R.string.xd_compat_boots_short)
-    CompatStatus.NOTHING -> stringResource(R.string.xd_compat_nothing_short)
 }
 
 /** [b] bytes as "512 B", "1.5 MB"… (binary units, one decimal). */

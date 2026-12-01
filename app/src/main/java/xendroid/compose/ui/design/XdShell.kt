@@ -115,7 +115,7 @@ enum class XdArea(val label: Int, val optional: Boolean = false, val hidden: Boo
 }
 
 /** Where the Start menu also leads, beyond the areas. */
-enum class XdShortcut { FOLDERS, DIAGNOSTICS, COMPARE, ABOUT }
+enum class XdShortcut { FOLDERS, DIAGNOSTICS, ABOUT }
 
 /** What the frame needs from navigation; the nav host provides it. */
 interface XdNavigator {
@@ -879,7 +879,7 @@ fun CGuide(onDismiss: () -> Unit) {
         ) {
             Column(
                 Modifier.fillMaxHeight().widthIn(max = 320.dp).fillMaxWidth(0.86f)
-                    .background(Brush.verticalGradient(listOf(Color(0xFF151B18), Color(0xFF0D110F))))
+                    .background(c.s1)
                     .tapOnly {}
                     .windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, start = true, bottom = true))
                     .verticalScroll(rememberScrollState())
@@ -907,7 +907,6 @@ fun CGuide(onDismiss: () -> Unit) {
                     add(Triple(XdIcons.chip, R.string.xd_area_drivers) { nav.area(XdArea.DRIVERS) })
                     add(Triple(XdIcons.gear, R.string.xd_guide_settings) { nav.area(XdArea.SETTINGS) })
                     add(Triple(XdIcons.bug, R.string.xd_guide_diagnostics) { nav.shortcut(XdShortcut.DIAGNOSTICS) })
-                    add(Triple(XdIcons.ab, R.string.xd_guide_compare) { nav.shortcut(XdShortcut.COMPARE) })
                     add(Triple(XdIcons.info, R.string.xd_guide_about) { nav.shortcut(XdShortcut.ABOUT) })
                 }
                 items.forEachIndexed { i, (icon, label, go) ->

@@ -128,15 +128,10 @@ class GameLibraryViewModel(
     private val _activity = MutableStateFlow<Map<String, xendroid.compose.sessions.TitleActivity>>(emptyMap())
     val activity: StateFlow<Map<String, xendroid.compose.sessions.TitleActivity>> = _activity.asStateFlow()
 
-    /** Redesign: each title's latest own compatibility result, for the library's cards. */
-    private val _compat = MutableStateFlow<Map<String, xendroid.compose.compatibility.CompatStatus>>(emptyMap())
-    val compat: StateFlow<Map<String, xendroid.compose.compatibility.CompatStatus>> = _compat.asStateFlow()
-
-    /** Compatibility reports and the last finished run of the game whose sheet is open. */
+    /** The last finished run of the game whose sheet is open. */
     data class GameDetails(
         val identityKey: String,
         val titleId: String?,
-        val compatibility: xendroid.compose.compatibility.TitleCompatibility?,
         val lastRun: xendroid.compose.sessions.SessionRun?,
         /** Flight recorder of [lastRun] (C01), when it saved one. */
         val lastRunEvents: xendroid.compose.sessions.RunEventLog? = null,
@@ -146,8 +141,6 @@ class GameLibraryViewModel(
         /** L06: patch entries enabled and shipped for the title; null when none ship for it. */
         val patchesEnabled: Int? = null,
         val patchesTotal: Int? = null,
-        /** C04: the catalog's results for the game; null when this build has no catalog. */
-        val catalog: CatalogView? = null,
         /** L06: the gamertag [lastRun] started with as P1, while that profile still exists. */
         val lastProfile: String? = null,
         /** The game's shader and pipeline cache: files and bytes; null when unreadable. */
@@ -158,26 +151,15 @@ class GameLibraryViewModel(
         val updateVersions: Map<String, String> = emptyMap(),
     )
 
-    /** C04: the kept catalog copy (null = never downloaded) and the game's results by setup. */
-    data class CatalogView(
-        val copy: xendroid.compose.compatibility.CompatCatalogStore.Copy?,
-        val results: List<xendroid.compose.compatibility.CompatCatalog.SetupResults>,
-        val refreshing: Boolean = false,
-        val message: String? = null,
-    )
     private val _details = MutableStateFlow<GameDetails?>(null)
     val details: StateFlow<GameDetails?> = _details.asStateFlow()
-    private val compatibilityStore by lazy {
-        xendroid.compose.compatibility.CompatibilityStore(
-            java.io.File(xendroid.compose.Application.get_internal_data_dir(), "compatibility"))
-    }
 
     private fun validTitle(game: Game): String? =
         game.titleId?.uppercase()?.takeIf { it.matches(Regex("[0-9A-F]{8}")) && it != "00000000" }
 
-    fun loadDetails(game: Game, catalogMessage: String? = null) {
+    fun loadDetails(game: Game) {
         val title = validTitle(game)
-        if (_details.value?.identityKey != game.identityKey) _details.value = GameDetails(game.identityKey, title, null, null)
+        if (_details.value?.identityKey != game.identityKey) _details.value = GameDetails(game.identityKey, title, null)
         if (title == null) return
         viewModelScope.launch {
             val loaded = withContext(Dispatchers.IO) {
@@ -195,7 +177,6 @@ class GameLibraryViewModel(
                         .onFailure { Log.w("GameLibrary", "Listing installed content failed", it) }.getOrNull()
                     val patches = runCatching { patchesOf(title) }
                         .onFailure { Log.w("GameLibrary", "Reading patches failed", it) }.getOrNull()
-                    val gpu = lastRun?.driver?.gpu?.ifBlank { null } ?: EmulatorRuntime.gpuDeviceName
                     val lastProfile = lastRun?.profileXuid?.let { xuid ->
                         runCatching { localProfiles() }.getOrDefault(emptyList())
                             .firstOrNull { it.xuid.equals(xuid, ignoreCase = true) }?.gamertag?.ifBlank { null }
@@ -203,51 +184,13 @@ class GameLibraryViewModel(
                     val shaderCache = runCatching {
                         xendroid.compose.core.ShaderCaches.files(shaderCacheRoot(), title).let { it.size to it.sumOf(java.io.File::length) }
                     }.onFailure { Log.w("GameLibrary", "Reading the shader cache failed", it) }.getOrNull()
-                    GameDetails(game.identityKey, title, compatibilityStore.get(title), lastRun,
+                    GameDetails(game.identityKey, title, lastRun,
                         lastRun?.let { runs.events(it.runId) }, content?.first, content?.second,
-                        patches?.first, patches?.second, catalogView(title, gpu, catalogMessage), lastProfile, shaderCache,
+                        patches?.first, patches?.second, lastProfile, shaderCache,
                         runs = mine.take(MAX_SHEET_RUNS), updateVersions = content?.third.orEmpty())
                 }.onFailure { Log.w("GameLibrary", "Reading game details failed", it) }.getOrNull()
             }
             if (loaded != null && _details.value?.identityKey == game.identityKey) _details.value = loaded
-        }
-    }
-
-    /** C04: off unless the build names a catalog and its publisher's keys. */
-    private val catalogStore: xendroid.compose.compatibility.CompatCatalogStore? by lazy {
-        xendroid.compose.compatibility.CatalogConfig.parse(xendroid.compose.BuildConfig.CATALOG_URL,
-            xendroid.compose.BuildConfig.CATALOG_KEYS)?.let { config ->
-            xendroid.compose.compatibility.CompatCatalogStore(
-                java.io.File(xendroid.compose.Application.get_internal_data_dir(), "catalog"), config,
-                xendroid.compose.compatibility.CatalogHttp::fetch)
-        }
-    }
-
-    private fun catalogView(title: String, gpu: String?, message: String?): CatalogView? {
-        val store = catalogStore ?: return null
-        val copy = runCatching { store.copy() }.onFailure { Log.w("GameLibrary", "Reading the catalog failed", it) }.getOrNull()
-        return CatalogView(copy, copy?.let {
-            xendroid.compose.compatibility.CompatCatalog.resultsFor(it.payload, title, xendroid.compose.BuildConfig.VERSION_NAME, gpu)
-        }.orEmpty(), message = message)
-    }
-
-    /** C04: downloads the catalog now (only when the player asks); the kept copy stays on any problem. */
-    fun refreshCatalog(game: Game) {
-        val store = catalogStore ?: return
-        _details.value = _details.value?.let { it.copy(catalog = it.catalog?.copy(refreshing = true, message = null)) }
-        viewModelScope.launch {
-            val message = withContext(Dispatchers.IO) {
-                when (val result = runCatching { store.refresh() }.getOrElse {
-                    xendroid.compose.compatibility.CompatCatalogStore.Refresh.Failed(it.message ?: "error")
-                }) {
-                    is xendroid.compose.compatibility.CompatCatalogStore.Refresh.Updated -> appContext.getString(xendroid.compose.R.string.lib_catalog_updated, result.sequence)
-                    xendroid.compose.compatibility.CompatCatalogStore.Refresh.Unchanged -> appContext.getString(xendroid.compose.R.string.lib_catalog_current)
-                    is xendroid.compose.compatibility.CompatCatalogStore.Refresh.Refused ->
-                        appContext.getString(xendroid.compose.R.string.lib_catalog_refused, result.reason)
-                    is xendroid.compose.compatibility.CompatCatalogStore.Refresh.Failed -> appContext.getString(xendroid.compose.R.string.lib_catalog_failed, result.reason)
-                }
-            }
-            loadDetails(game, message)
         }
     }
 
@@ -296,23 +239,6 @@ class GameLibraryViewModel(
             xendroid.compose.patches.PatchPaths.patchesDir()).patchesForTitle(title)
         if (files.isEmpty()) return null
         return files.sumOf { file -> file.entries.count { it.isEnabled } } to files.sumOf { it.entries.size }
-    }
-
-    /** Stores the user's own result with this build and the driver of the last run. */
-    fun rateCompatibility(game: Game, status: xendroid.compose.compatibility.CompatStatus, note: String) {
-        val title = validTitle(game) ?: return
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val lastRun = xendroid.compose.sessions.SessionRuns.store().lastRun(title)
-                    compatibilityStore.report(title, status, note, xendroid.compose.BuildConfig.VERSION_NAME,
-                        lastRun?.driver?.gpu?.ifBlank { null } ?: EmulatorRuntime.gpuDeviceName ?: "unknown GPU",
-                        lastRun?.driver, game.mediaId, game.discNumber)
-                }.onFailure { Log.w("GameLibrary", "Saving the compatibility report failed", it) }
-            }
-            _compat.value = _compat.value + (title to status)
-            loadDetails(game)
-        }
     }
 
     /** U11: the gamertag games sign in with now (P1), for the game sheet. */
@@ -399,10 +325,6 @@ class GameLibraryViewModel(
         }
         _activity.value = activity
         missing?.let { _missing.value = it }
-        _compat.value = withContext(Dispatchers.IO) {
-            runCatching { compatibilityStore.all().mapNotNull { (id, c) -> c.latest?.let { id to it.status } }.toMap() }
-                .onFailure { Log.w("GameLibrary", "Reading compatibility results failed", it) }.getOrDefault(emptyMap())
-        }
     }
 
     /** L09: what the running scan is doing (null when idle). */

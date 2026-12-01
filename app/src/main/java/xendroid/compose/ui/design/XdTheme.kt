@@ -76,18 +76,20 @@ data class XdColors(
 
     companion object {
         val Touch = XdColors(
-            bg = Color(0xFF0F1214), s1 = Color(0xFF15191C), s2 = Color(0xFF1B2024), s3 = Color(0xFF252B30),
-            s4 = Color(0xFF30373D), sheet = Color(0xFF171C1F),
-            line = Color(0x14CDDCE8), line2 = Color(0x29CDDCE8),
-            fg = Color(0xFFEDF1F3), fg2 = Color(0xFFB2BDC4), fg3 = Color(0xFF7E8A92),
-            acc = Color(0xFF74D863), onAcc = Color(0xFF062A08), dyn = Color(0xFF1D4F3A), controller = false,
+            bg = Color(0xFF0F1114), s1 = Color(0xFF15181C), s2 = Color(0xFF1C2026), s3 = Color(0xFF252B33),
+            s4 = Color(0xFF303742), sheet = Color(0xFF171A20),
+            line = Color(0x14DCE4F0), line2 = Color(0x28DCE4F0),
+            fg = Color(0xFFEDEFF2), fg2 = Color(0xFFB3BAC4), fg3 = Color(0xFF838C96),
+            acc = Color(0xFFC8A860), onAcc = Color(0xFF141008), dyn = Color(0xFF1E222A), controller = false,
+            acc2 = Color(0xFF6B85B0),
         )
         val Controller = XdColors(
-            bg = Color(0xFF050706), s1 = Color(0x11FFFFFF), s2 = Color(0x1AFFFFFF), s3 = Color(0x26FFFFFF),
-            s4 = Color(0x38FFFFFF), sheet = Color(0xFF121715),
+            bg = Color(0xFF06070A), s1 = Color(0x12FFFFFF), s2 = Color(0x1BFFFFFF), s3 = Color(0x27FFFFFF),
+            s4 = Color(0x38FFFFFF), sheet = Color(0xFF12151B),
             line = Color(0x1AFFFFFF), line2 = Color(0x33FFFFFF),
-            fg = Color(0xFFF5F8F6), fg2 = Color(0xC7F5F8F6), fg3 = Color(0x8FF5F8F6),
-            acc = Color(0xFF9BE37F), onAcc = Color(0xFF0A1A08), dyn = Color(0xFF1D4F3A), controller = true,
+            fg = Color(0xFFF5F6F8), fg2 = Color(0xC7F5F6F8), fg3 = Color(0x8FF5F6F8),
+            acc = Color(0xFFC8A860), onAcc = Color(0xFF141008), dyn = Color(0xFF1E222A), controller = true,
+            acc2 = Color(0xFF6B85B0),
         )
 
         fun of(mode: InputMode) = if (mode == InputMode.CONTROLLER) Controller else Touch
@@ -104,19 +106,7 @@ data class XdColors(
 
     /** A colour as it shows over [bg] (the translucent controller surfaces made opaque). */
     fun solid(c: Color): Color = c.compositeOver(bg)
-
-    fun status(s: CompatTone): Color = when (s) {
-        CompatTone.PLAYABLE -> playable
-        CompatTone.INGAME -> ingame
-        CompatTone.INTRO -> intro
-        CompatTone.BOOTS -> boots
-        CompatTone.NOTHING -> nothing
-        CompatTone.NONE -> none
-    }
 }
-
-/** The five ratings of the compatibility scale, plus "not rated". */
-enum class CompatTone { PLAYABLE, INGAME, INTRO, BOOTS, NOTHING, NONE }
 
 fun lerp(a: Color, b: Color, t: Float) = Color(
     red = a.red + (b.red - a.red) * t,
@@ -212,7 +202,7 @@ internal fun scheme(c: XdColors): ColorScheme {
     return darkColorScheme(
         primary = c.acc, onPrimary = c.onAcc,
         primaryContainer = c.acc.copy(alpha = 0.2f).compositeOver(s2), onPrimaryContainer = c.fg,
-        inversePrimary = Color(0xFF107C10),
+        inversePrimary = c.acc2,
         secondary = c.fg2, onSecondary = c.bg,
         secondaryContainer = s3, onSecondaryContainer = c.fg,
         tertiary = c.exposed, onTertiary = c.bg,

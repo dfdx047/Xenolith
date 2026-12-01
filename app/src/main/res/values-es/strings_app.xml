@@ -28,7 +28,6 @@
     <string name="xd_set_interface_lead">Para toda la app, no para los juegos.</string>
     <string name="xd_set_data">Datos y copia de seguridad</string>
     <string name="xd_set_updates">Actualizaciones</string>
-    <string name="xd_set_community">Comunidad</string>
     <string name="xd_set_diagnostics">Diagnóstico y pruebas</string>
     <string name="xd_set_about_open">Abrir Acerca de</string>
     <string name="xd_set_driver">Controlador</string>
@@ -46,13 +45,7 @@
     <string name="xd_set_version">Versión</string>
     <string name="xd_set_version_installed">Instalada</string>
     <string name="xd_set_version_checked">Última búsqueda</string>
-    <string name="xd_set_community_title">Ajustes de la comunidad</string>
-    <string name="xd_set_community_on">Activado: cada ficha de juego puede consultar los ajustes que otros jugadores compartieron para él.</string>
-    <string name="xd_set_community_off">Desactivado en esta build: no hay servidor configurado.</string>
-    <string name="xd_set_community_how">Con un servidor, cada ficha busca por Title ID los ajustes que otros compartieron, primero el teléfono más parecido, con votos de “ayudó” y “no ayudó”. Aplicarlos pasa por la misma vista previa que los preajustes y se puede deshacer.</string>
-    <string name="xd_set_community_privacy">Al compartir solo se envían el modelo del teléfono, la build y los ajustes del juego: sin cuenta, gamertag, nombre de archivo ni ruta.</string>
     <string name="xd_set_diag_sub">Sesiones guardadas; comparte una o todas, sin datos personales</string>
-    <string name="xd_set_compare_sub">A/B con un solo cambio (controlador, límite, generación de cuadros)</string>
     <string name="xd_set_pad_test">Prueba del control</string>
     <string name="xd_set_pad_test_sub">Botones, sticks, giroscopio y vibración</string>
     <string name="xd_set_log_level">Nivel y filtro del registro</string>

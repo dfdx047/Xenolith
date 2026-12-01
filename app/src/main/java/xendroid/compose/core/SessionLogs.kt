@@ -255,8 +255,8 @@ object SessionLogs {
         val downloads = android.os.Environment.getExternalStoragePublicDirectory(
             android.os.Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val dest = File(downloads, "xendroid-logs-$stamp.zip")
-        val tmp = File(downloads, ".xendroid-logs.tmp")
+        val dest = File(downloads, "xenolith-logs-$stamp.zip")
+        val tmp = File(downloads, ".xenolith-logs.tmp")
         return runCatching {
             ZipOutputStream(tmp.outputStream().buffered()).use { zip ->
                 for (f in shelved) {
@@ -298,7 +298,7 @@ object SessionLogs {
             ?.forEach { it.delete() }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US).format(Date())
         return SanitizedSessionExport.create(
-            File(sharedDir, "xendroid-diagnostics-$stamp.zip"), histories, current,
+            File(sharedDir, "xenolith-diagnostics-$stamp.zip"), histories, current,
         )
     }
 

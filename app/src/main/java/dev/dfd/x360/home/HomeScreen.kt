@@ -103,7 +103,6 @@ import xendroid.compose.ui.design.LocalXdNavigator
 import xendroid.compose.ui.library.GameLibraryViewModel
 import xendroid.compose.ui.library.LibraryData
 import xendroid.compose.ui.library.LibraryFilter
-import xendroid.compose.ui.library.compatStatusText
 import xendroid.compose.ui.library.formatLabel
 import xendroid.compose.ui.profile.ProfileAvatar
 
@@ -368,7 +367,6 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
     val meta = GameMeta.of(game)
     val played = h.data.played(game)
     val details = h.details?.takeIf { it.identityKey == game.identityKey }
-    val status = h.data.status(game)
     val fav = h.data.favorite(game)
     // dfd.x360 perf: the panel and its buttons stay; only the game's text slides in, so a move
     // in the showcase composes a few lines of text instead of a whole new panel.
@@ -402,7 +400,6 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 3.dp).align(Alignment.CenterVertically))
                 Tag(formatLabel(game.format))
                 if (game.isMultiDisc) Tag("${game.discNumber}/${game.discCount}")
-                status?.let { Tag(compatStatusText(it), color = c.status(xendroid.compose.ui.design.CompatTone.valueOf(toneOf(it)))) }
                 meta?.genres?.firstOrNull()?.let { Tag(it) }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -435,14 +432,6 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
           }
       }
     }
-}
-
-private fun toneOf(s: xendroid.compose.compatibility.CompatStatus) = when (s) {
-    xendroid.compose.compatibility.CompatStatus.PLAYABLE -> "PLAYABLE"
-    xendroid.compose.compatibility.CompatStatus.IN_GAME -> "INGAME"
-    xendroid.compose.compatibility.CompatStatus.INTRO -> "INTRO"
-    xendroid.compose.compatibility.CompatStatus.BOOTS -> "BOOTS"
-    xendroid.compose.compatibility.CompatStatus.NOTHING -> "NOTHING"
 }
 
 @Composable

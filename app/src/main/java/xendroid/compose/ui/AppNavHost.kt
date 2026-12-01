@@ -50,8 +50,6 @@ import xendroid.compose.ui.patches.GamePatchesScreen
 import xendroid.compose.ui.saves.SaveManagerViewModel
 import xendroid.compose.ui.saves.SaveManagerScreen
 import xendroid.compose.ui.diagnostics.DiagnosticsScreen
-import xendroid.compose.ui.companion.PhoneControllerScreen
-import xendroid.compose.ui.companion.PhoneControllerViewModel
 
 object Routes {
     const val LIBRARY = "library"
@@ -71,10 +69,7 @@ object Routes {
     const val CONTENT = "content"
     const val SAVES = "saves"
     const val DIAGNOSTICS = "diagnostics"
-    const val PHONE_CONTROLLER = "phone_controller"
     const val CONTROLLER_TEST = "controller_test"
-    // "$BENCHMARK?title={title}": compare runs, of that game first
-    const val BENCHMARK = "benchmark"
     // "$GAME?key={key}&section={section}": the game sheet, by the game's launch path
     const val GAME = "game"
     /** Batch 1: the drivers area (installed, downloads, sources, Turnip flags). */
@@ -138,7 +133,6 @@ fun AppNavHost(container: AppContainer) {
             override fun shortcut(shortcut: XdShortcut) = when (shortcut) {
                 XdShortcut.FOLDERS -> top(Routes.GAME_FOLDERS)
                 XdShortcut.DIAGNOSTICS -> top("${Routes.DIAGNOSTICS}?title=")
-                XdShortcut.COMPARE -> top(Routes.BENCHMARK)
                 XdShortcut.ABOUT -> top(Routes.ABOUT)
             }
             override val gamertag: String? get() = gamertag
@@ -147,12 +141,6 @@ fun AppNavHost(container: AppContainer) {
         }
     }
     ProvideXdNavigation(navigator, remember { xendroid.compose.gamepad.MenuButtonPrefs.swapConfirm(context) }) {
-    // Round 2: back from a session, what it suggests changing (when there is something).
-    xendroid.compose.ui.advice.SessionAdviceHost { titleId, path ->
-        val games = runCatching { container.repository.cachedGames() }.getOrDefault(emptyList())
-        val game = games.firstOrNull { titleId != null && it.titleId.equals(titleId, ignoreCase = true) } ?: games.firstOrNull { it.launchUri == path }
-        game?.titleId to game?.name
-    }
     // dfd.x360: short, layer-only transitions (the default is a 700 ms cross-fade of two whole
     // screens): the new screen rises in slightly scaled, the old one fades out quickly.
     NavHost(navController = nav, startDestination = Routes.LIBRARY,
@@ -223,9 +211,7 @@ fun AppNavHost(container: AppContainer) {
                 onInstallFromDisc = { path ->
                     navigateOnce("${Routes.INSTALL_CONTENT}?src=" + Uri.encode(path))
                 },
-                onOpenPhoneController = { navigateOnce(Routes.PHONE_CONTROLLER) },
                 onOpenControllerTest = { navigateOnce(Routes.CONTROLLER_TEST) },
-                onOpenBenchmark = { navigateOnce(Routes.BENCHMARK) },
                 onOpenUpdates = { navigateOnce(Routes.UPDATES) },
                 onCreateProfile = { tag ->
                     val locale = java.util.Locale.getDefault().let { xendroid.compose.ui.library.FirstRun.guestLocale(it.language, it.country) }
@@ -270,19 +256,10 @@ fun AppNavHost(container: AppContainer) {
                     onContent = { id?.let { go("${Routes.CONTENT_MANAGER}/$it?name=${Uri.encode(game.name)}") } },
                     onSaves = { id?.let { go("${Routes.SAVES}/$it?name=${Uri.encode(game.name)}") } },
                     onDiagnostics = { go("${Routes.DIAGNOSTICS}?title=${id.orEmpty()}") },
-                    onCompare = { go("${Routes.BENCHMARK}?title=${id.orEmpty()}") },
                     onDrivers = { go(Routes.DRIVERS) },
                     onInstallFromDisc = { path -> go("${Routes.INSTALL_CONTENT}?src=" + Uri.encode(path)) },
                 ),
             )
-        }
-        composable("${Routes.BENCHMARK}?title={title}", arguments = listOf(
-            navArgument("title") { nullable = true; defaultValue = null },
-        )) { entry ->
-            val games = libraryGames(nav, entry, container)
-            xendroid.compose.ui.benchmark.BenchmarkScreen(onBack = entry.backOnce(nav),
-                titleId = entry.arguments?.getString("title")?.takeIf { it.isNotEmpty() },
-                links = xendroid.compose.ui.benchmark.BenchmarkLinks(gameName = { games.byTitle[it]?.name }))
         }
         composable(Routes.CONTROLLER_TEST) { entry ->
             val vm: SettingsViewModel = viewModel(factory = container.settingsViewModelFactory())
@@ -293,10 +270,6 @@ fun AppNavHost(container: AppContainer) {
                 onKeymap = { go(Routes.KEYMAP) },
             )
         }
-        composable(Routes.PHONE_CONTROLLER) { entry ->
-            val vm: PhoneControllerViewModel = viewModel()
-            PhoneControllerScreen(vm = vm, onBack = entry.backOnce(nav))
-        }
         composable(Routes.SETTINGS) { entry ->
             val vm: SettingsViewModel = viewModel(factory = container.settingsViewModelFactory())
             val games = libraryGames(nav, entry, container)
@@ -306,7 +279,6 @@ fun AppNavHost(container: AppContainer) {
                 onGameFolders = { go(Routes.GAME_FOLDERS) },
                 onGameSettings = { title -> games.byTitle[title]?.let { go(gameRoute(it, xendroid.compose.ui.game.GameSections.SETTINGS)) } },
                 onDiagnostics = { go("${Routes.DIAGNOSTICS}?title=") },
-                onCompare = { go(Routes.BENCHMARK) },
                 onControllerTest = { go(Routes.CONTROLLER_TEST) },
                 onAbout = { go(Routes.ABOUT) },
                 onControls = { go(Routes.CONTROLS) },
@@ -338,7 +310,6 @@ fun AppNavHost(container: AppContainer) {
                 onKeymap = { go(Routes.KEYMAP) },
                 onEditor = { go(Routes.GAMEPAD_EDITOR) },
                 onTest = { go(Routes.CONTROLLER_TEST) },
-                onPhone = { go(Routes.PHONE_CONTROLLER) },
             ))
         }
         composable(Routes.KEYMAP) { entry ->

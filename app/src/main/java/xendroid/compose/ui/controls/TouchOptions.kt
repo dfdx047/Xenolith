@@ -22,9 +22,7 @@ import kotlin.math.roundToInt
 import xendroid.compose.R
 import xendroid.compose.gamepad.ControlStyle
 import xendroid.compose.gamepad.GamepadGlobalsDto
-import xendroid.compose.gamepad.SplitScreenMode
 import xendroid.compose.gamepad.TouchCamera
-import xendroid.compose.gamepad.splitScreenLabel
 import xendroid.compose.ui.design.NoteTone
 import xendroid.compose.ui.design.Xd
 import xendroid.compose.ui.design.XdGroupHeader
@@ -127,12 +125,6 @@ fun TouchOptionRows(
         }
         OptionRow(stringResource(R.string.ge_hide_with_controller), stringResource(R.string.ge_hide_with_controller_desc)) {
             XdSwitch(globals.hideWithController, { on -> onGlobals { it.copy(hideWithController = on) } })
-        }
-
-        XdGroupHeader(stringResource(R.string.ge_split))
-        OptionRow(stringResource(R.string.ge_split), stringResource(R.string.ge_split_desc), stack = true) {
-            XdSegmented(SplitScreenMode.entries.map { it to stringResource(splitScreenLabel(it)) }, SplitScreenMode.parse(globals.splitScreen),
-                { mode -> onGlobals { it.copy(splitScreen = mode.key) } })
         }
 
         XdGroupHeader(stringResource(R.string.xd_tg_slide))

@@ -164,5 +164,4 @@
     <string name="menu_chip_battery_time">Autonomía</string>
     <string name="xd_hud_controller_battery">Control</string>
     <string name="menu_chip_controller_battery">Bat. control</string>
-    <string name="host_glitch_saved">Instantánea de diagnóstico de 6 s guardada</string>
 </resources>

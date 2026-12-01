@@ -73,8 +73,8 @@ data class GamepadGlobalsDto(
     val cameraAreaStart: Float = TouchCamera.DEFAULT_AREA_START,
     /** The controls step aside while a physical controller plays P1 ([TouchOverlayPresence]). */
     val hideWithController: Boolean = true,
-    /** 15c: a [SplitScreenMode] key: the game in the upper part and the controls clear of it. */
-    val splitScreen: String = SplitScreenMode.OFF.key,
+    /** Legacy field retained as plain string for existing layout JSON compatibility. */
+    val splitScreen: String = "off",
     /** 15f: a finger slides from button to button (and onto or off the d-pad) without lifting. */
     val slideButtons: Boolean = false,
     /** 15f: a free finger sliding onto a stick takes it. */

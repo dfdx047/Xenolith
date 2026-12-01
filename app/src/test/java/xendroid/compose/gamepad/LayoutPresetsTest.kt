@@ -96,8 +96,8 @@ class LayoutPresetsTest {
         val imported = (LayoutPresets.decodeFile(withAuthor) as LayoutPresets.Decoded.Ok).preset
         assertTrue(LayoutPresets.encodeFile(imported).contains("\"author\":\"someone\""))
         fun refusal(t: String) = (LayoutPresets.decodeFile(t) as LayoutPresets.Decoded.Refused).reason
-        assertTrue(refusal(text.replace("\"version\":1", "\"version\":2")).startsWith("Made by a newer XenDroid"))
-        assertEquals("Not a XenDroid touch layout", refusal(text.replace("xendroid-touch-layout", "other")))
+        assertTrue(refusal(text.replace("\"version\":1", "\"version\":2")).startsWith("Made by a newer Xenolith"))
+        assertEquals("Not a Xenolith touch layout", refusal(text.replace("xendroid-touch-layout", "other")))
         assertEquals("Not a layout file", refusal("{"))
         assertEquals("A is off the screen", refusal(text.replace("\"x\":0.7", "\"x\":1.5")))
         assertEquals("A has a size out of range", refusal(text.replace("\"scale\":1.6", "\"scale\":9.0")))

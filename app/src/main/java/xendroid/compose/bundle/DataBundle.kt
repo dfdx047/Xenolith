@@ -12,15 +12,13 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import xendroid.compose.compatibility.CompatibilityReport
-import xendroid.compose.compatibility.TitleCompatibility
 import xendroid.compose.data.GameCollection
 import xendroid.compose.data.GameCollections
 
 /**
- * Settings and library metadata that move between installs or devices (L08, first
- * version): the global and per-game emulator configs, the touch-control layout,
- * favorites, collections (L06) and library sort, and the user's compatibility results.
+ * Settings and library metadata that move between installs or devices:
+ * the global and per-game emulator configs, the touch-control layout,
+ * favorites, collections (L06) and library sort.
  *
  * Deliberately NOT in a bundle: saves and profiles (their own manifest and lease),
  * game images and their paths, driver packages, LSFG data, logs and play history
@@ -34,7 +32,6 @@ data class DataBundle(
     val gamepadLayout: String? = null,
     val favorites: Set<String> = emptySet(),
     val librarySort: String? = null,
-    val compatibility: Map<String, TitleCompatibility> = emptyMap(),
     val collections: List<GameCollection> = emptyList(),
 )
 
@@ -43,14 +40,14 @@ data class DataBundle(
 class BundleException(val why: Why, val detail: String = "") : Exception(why.english.format(detail)) {
     enum class Why(val english: String) {
         TOO_MANY_ENTRIES("Too many entries"),
-        UNEXPECTED_ENTRY("Unexpected entry \"%s\": not a XenDroid data bundle"),
+        UNEXPECTED_ENTRY("Unexpected entry \"%s\": not a Xenolith data bundle"),
         DUPLICATE_ENTRY("Duplicate entry %s"),
         ENTRY_TOO_LARGE("%s is too large"),
         TOO_LARGE("Bundle is too large"),
-        NO_MANIFEST("Not a XenDroid data bundle (no manifest)"),
+        NO_MANIFEST("Not a Xenolith data bundle (no manifest)"),
         DAMAGED_MANIFEST("Damaged manifest"),
-        NOT_A_BUNDLE("Not a XenDroid data bundle"),
-        NEWER("Made by a newer XenDroid (format %s); update the app first"),
+        NOT_A_BUNDLE("Not a Xenolith data bundle"),
+        NEWER("Made by a newer Xenolith (format %s); update the app first"),
         ENTRIES_MISMATCH("Entries do not match the manifest"),
         CHECKSUM("%s is damaged (checksum)"),
         DAMAGED_LIBRARY("Damaged library preferences"),
@@ -118,9 +115,6 @@ data class ImportPlan(val items: List<Item>, val changes: Int) {
         data class Collections(val created: Int, val games: Int) : Item {
             override val english: String get() = "Collections: $created new, $games ${if (games == 1) "game" else "games"} added, none removed"
         }
-        data class Results(val added: Int) : Item {
-            override val english: String get() = "Compatibility results: $added added"
-        }
         data object Kept : Item {
             override val english: String get() = "Kept from this device: storage folders, custom driver, saves, profiles, games and play history"
         }
@@ -133,12 +127,11 @@ object DataBundles {
     private const val MAX_ENTRIES = 4096
     private const val MAX_ENTRY_BYTES = 1L * 1024 * 1024
     private const val MAX_TOTAL_BYTES = 32L * 1024 * 1024
-    private const val MAX_COMPAT_REPORTS = 20
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val title = Regex("[0-9A-F]{8}")
     private val gameConfigPath = Regex("config/games/([0-9A-F]{8})\\.config\\.toml")
-    private val compatPath = Regex("compatibility/([0-9A-F]{8})\\.json")
+    private val legacyCompatPath = Regex("compatibility/([0-9A-F]{8})\\.json")
     private const val GLOBAL = "config/global.toml"
     private const val LAYOUT = "gamepad/layout.json"
     private const val LIBRARY = "library/preferences.json"
@@ -155,10 +148,6 @@ object DataBundles {
         if (bundle.favorites.isNotEmpty() || bundle.librarySort != null || bundle.collections.isNotEmpty()) {
             files[LIBRARY] = json.encodeToString(LibraryPreferences.serializer(),
                 LibraryPreferences(bundle.favorites.sorted(), bundle.librarySort, bundle.collections)).toByteArray(Charsets.UTF_8)
-        }
-        bundle.compatibility.toSortedMap().forEach { (id, compat) ->
-            require(title.matches(id)) { "Invalid Title ID $id" }
-            files["compatibility/$id.json"] = json.encodeToString(TitleCompatibility.serializer(), compat).toByteArray(Charsets.UTF_8)
         }
         val manifest = BundleManifest(FORMAT, VERSION, now, app.take(128),
             files.map { (path, bytes) -> BundleEntry(path, sha256(bytes), bytes.size.toLong()) })
@@ -185,7 +174,7 @@ object DataBundles {
                 if (files.size >= MAX_ENTRIES) throw BundleException(BundleException.Why.TOO_MANY_ENTRIES)
                 val name = entry.name
                 if (name != MANIFEST && name != GLOBAL && name != LAYOUT && name != LIBRARY &&
-                    !gameConfigPath.matches(name) && !compatPath.matches(name)) {
+                    !gameConfigPath.matches(name) && !legacyCompatPath.matches(name)) {
                     throw BundleException(BundleException.Why.UNEXPECTED_ENTRY, name.take(80))
                 }
                 if (name in files) throw BundleException(BundleException.Why.DUPLICATE_ENTRY, name)
@@ -218,20 +207,13 @@ object DataBundles {
             favorites = library?.favorites.orEmpty().filter { it.length <= 4096 }.toSet(),
             librarySort = library?.sort?.take(64),
             collections = GameCollections.merged(emptyList(), library?.collections.orEmpty()),
-            compatibility = files.mapNotNull { (path, bytes) ->
-                compatPath.matchEntire(path)?.let { match ->
-                    val compat = runCatching { json.decodeFromString(TitleCompatibility.serializer(), text(path, bytes)) }
-                        .getOrElse { throw BundleException(BundleException.Why.DAMAGED_ENTRY, path) }
-                    match.groupValues[1] to compat.copy(titleId = match.groupValues[1])
-                }
-            }.toMap(),
         )
     }
 
     /**
      * The state after importing [incoming] over [current]: configs and the layout in the
      * bundle replace the current ones (others are kept), favorites and collection members
-     * are added, never removed, and compatibility results are merged per title, newest first.
+     * are added, never removed.
      */
     fun merged(current: DataBundle, incoming: DataBundle): DataBundle = DataBundle(
         globalConfig = incoming.globalConfig ?: current.globalConfig,
@@ -239,11 +221,6 @@ object DataBundles {
         gamepadLayout = incoming.gamepadLayout ?: current.gamepadLayout,
         favorites = current.favorites + incoming.favorites,
         librarySort = incoming.librarySort ?: current.librarySort,
-        compatibility = (current.compatibility.keys + incoming.compatibility.keys).associateWith { id ->
-            val reports = (current.compatibility[id]?.reports.orEmpty() + incoming.compatibility[id]?.reports.orEmpty())
-                .distinct().sortedByDescending(CompatibilityReport::createdAt).take(MAX_COMPAT_REPORTS)
-            TitleCompatibility(titleId = id, reports = reports)
-        },
         collections = GameCollections.merged(current.collections, incoming.collections),
     )
 
@@ -278,9 +255,6 @@ object DataBundles {
             val games = after.collections.sumOf { it.members.size } - before.sumOf { it.members.size }
             note(created > 0 || games > 0, ImportPlan.Item.Collections(created, games))
         }
-        val newResults = after.compatibility.values.sumOf { it.reports.size } -
-            current.compatibility.values.sumOf { it.reports.size }
-        note(newResults > 0, ImportPlan.Item.Results(maxOf(newResults, 0)))
         items += ImportPlan.Item.Kept
         return ImportPlan(items, changes)
     }

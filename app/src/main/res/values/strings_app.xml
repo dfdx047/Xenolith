@@ -28,7 +28,6 @@
     <string name="xd_set_interface_lead">For the whole app, not for the games.</string>
     <string name="xd_set_data">Data and backup</string>
     <string name="xd_set_updates">Updates</string>
-    <string name="xd_set_community">Community</string>
     <string name="xd_set_diagnostics">Diagnostics and tests</string>
     <string name="xd_set_about_open">Open About</string>
     <string name="xd_set_driver">Driver</string>
@@ -46,13 +45,7 @@
     <string name="xd_set_version">Version</string>
     <string name="xd_set_version_installed">Installed</string>
     <string name="xd_set_version_checked">Last check</string>
-    <string name="xd_set_community_title">Community settings</string>
-    <string name="xd_set_community_on">On: each game sheet can look up the settings other players shared for it.</string>
-    <string name="xd_set_community_off">Off in this build: no server is set.</string>
-    <string name="xd_set_community_how">With a server, each sheet looks up by Title ID the settings others shared, the most similar phone first, with “helped” and “did not help” votes. Applying goes through the same preview as the presets and can be undone.</string>
-    <string name="xd_set_community_privacy">Sharing sends only the phone model, the build and the settings of the game: no account, gamertag, file name or path.</string>
     <string name="xd_set_diag_sub">Saved sessions; share one or all, with personal data removed</string>
-    <string name="xd_set_compare_sub">A/B with one change only (driver, limit, frame generation)</string>
     <string name="xd_set_pad_test">Controller test</string>
     <string name="xd_set_pad_test_sub">Buttons, sticks, gyroscope and vibration</string>
     <string name="xd_set_log_level">Log level and filter</string>

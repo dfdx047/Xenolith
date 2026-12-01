@@ -42,7 +42,7 @@ object SystemLink {
     /** The Wi-Fi multicast lock, held while a game runs with system link; null without Wi-Fi. */
     fun multicastLock(context: Context): WifiManager.MulticastLock? =
         context.applicationContext.getSystemService(WifiManager::class.java)
-            ?.createMulticastLock("Xendroid+ system link")
+            ?.createMulticastLock("Xenolith system link")
             ?.apply { setReferenceCounted(false) }
 
     /**

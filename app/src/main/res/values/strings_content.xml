@@ -70,25 +70,6 @@
     <string name="xd_dg_out_3">IP addresses and e-mails</string>
     <string name="xd_dg_out_4">Passwords and access tokens</string>
     <string name="xd_dg_out_note">Binary crash dumps never go. The logs on this device stay as they are.</string>
-    <string name="xd_bm_sub">A/B with one change</string>
-    <string name="xd_bm_how">How to measure</string>
-    <string name="xd_bm_how_1">Pick a scene and mark it from the game menu (Session → Mark scene to compare).</string>
-    <string name="xd_bm_how_2">Change one thing only: the driver, frame generation, the FPS limit or one setting.</string>
-    <string name="xd_bm_how_3">Close the game between runs and run them in the order A B B A, each with at least %1$d s of the same scene.</string>
-    <string name="xd_bm_how_4">Let the phone cool to the same temperature before each run.</string>
-    <string name="xd_bm_how_5">FPS here counts the game\'s own frames only: generated frames never count.</string>
-    <string name="xd_bm_got_it">Got it</string>
-    <string name="xd_bm_runs_of">Runs of %1$s</string>
-    <string name="xd_bm_result">Result</string>
-    <string name="xd_bm_legend">Median FPS of each run, in the order they ran</string>
-    <string name="xd_bm_run_title">%1$s · %2$d FPS</string>
-    <string name="xd_bm_side_cd">Side of the run of %1$s</string>
-    <string name="xd_bm_k_order">Order</string>
-    <string name="xd_bm_k_changed">What changed</string>
-    <string name="xd_bm_k_pairs">B − A per pair</string>
-    <string name="xd_bm_v_pairs">%1$s FPS (median)</string>
-    <string name="xd_bm_pick">Mark each run as A or B: the result shows here.</string>
-    <string name="xd_bm_none_lead">Finished runs with measurements show here, by game.</string>
     <plurals name="xd_cm_packages">
         <item quantity="one">%1$d package</item>
         <item quantity="other">%1$d packages</item>
@@ -101,11 +82,6 @@
         <item quantity="one">%1$d kept session</item>
         <item quantity="other">%1$d kept sessions</item>
     </plurals>
-    <plurals name="xd_bm_runs_n">
-        <item quantity="one">%1$d run</item>
-        <item quantity="other">%1$d runs</item>
-    </plurals>
-    <string name="xd_bm_run_details">5th pct %1$d · 99%% of frames %2$s</string>
     <string name="xd_cm_found_title">Packages found</string>
     <string name="xd_cm_looking_folders">Looking in Downloads and your content folders…</string>
     <string name="xd_cm_found_none">No content package in Downloads or your content folders.</string>

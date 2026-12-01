@@ -174,7 +174,7 @@ fun XdIconButton(
             .alpha(if (enabled) 1f else 0.42f),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, Modifier.size(20.dp), tint = tint ?: if (on) Color(0xFFF3CF55) else c.fg2)
+        Icon(icon, null, Modifier.size(20.dp), tint = tint ?: if (on) c.warn else c.fg2)
     }
 }
 
@@ -273,7 +273,7 @@ fun XdSwitch(
 ) {
     val c = Xd.colors
     val track by animateColorAsState(if (checked) c.acc else c.s4, label = "track")
-    val thumb by animateColorAsState(if (checked) c.onAcc else Color(0xFFCFD8D2), label = "thumb")
+    val thumb by animateColorAsState(if (checked) c.onAcc else c.fg2, label = "thumb")
     val x by animateDpAsState(if (checked) 21.dp else 3.dp, label = "x")
     val shape = RoundedCornerShape(50)
     Box(

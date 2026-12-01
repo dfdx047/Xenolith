@@ -12,7 +12,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import xendroid.compose.Application
 import xendroid.compose.BuildConfig
-import xendroid.compose.compatibility.CompatibilityStore
 import xendroid.compose.core.EmulatorRuntime
 import xendroid.compose.data.PreferencesStore
 import xendroid.compose.gamepad.GamepadConfigDto
@@ -54,7 +53,6 @@ object DataBundleIo {
         return handle.closeString()
     }
 
-    private fun compatibility() = CompatibilityStore(File(Application.get_internal_data_dir(), "compatibility"))
     private fun backupDir(context: Context) = File(context.filesDir, "data-bundles")
 
     /** The current settings, layout and library metadata, as a bundle. */
@@ -73,7 +71,6 @@ object DataBundleIo {
             gamepadLayout = json.encodeToString(GamepadConfigDto.serializer(), layout),
             favorites = prefs.favoriteIds.first(),
             librarySort = prefs.librarySort.first(),
-            compatibility = compatibility().all(),
             collections = prefs.collections.first(),
         )
     }
@@ -124,9 +121,6 @@ object DataBundleIo {
         prefs.addFavorites(incoming.favorites)
         prefs.mergeCollections(incoming.collections)
         incoming.librarySort?.let { prefs.setLibrarySort(it) }
-        val store = compatibility()
-        val merged = DataBundles.merged(current, incoming)
-        incoming.compatibility.keys.forEach { id -> merged.compatibility[id]?.let { store.replace(id, it) } }
         backup.name
     }
 
@@ -169,6 +163,5 @@ object DataBundleIo {
 
     private fun parts(bundle: DataBundle): Int =
         (if (bundle.globalConfig != null) 1 else 0) + bundle.gameConfigs.size + (if (bundle.gamepadLayout != null) 1 else 0) +
-            (if (bundle.favorites.isNotEmpty() || bundle.librarySort != null || bundle.collections.isNotEmpty()) 1 else 0) +
-            bundle.compatibility.size
+            (if (bundle.favorites.isNotEmpty() || bundle.librarySort != null || bundle.collections.isNotEmpty()) 1 else 0)
 }

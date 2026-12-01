@@ -7,8 +7,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.robolectric.shadows.ShadowLooper
 import xendroid.compose.AppContainer
-import xendroid.compose.compatibility.CompatStatus
-import xendroid.compose.compatibility.CompatibilityStore
 import xendroid.compose.data.CoverStore
 import xendroid.compose.data.Game
 import xendroid.compose.data.GameCollection
@@ -124,25 +122,11 @@ object Fixture {
             events = listOf(RunEvent(0, "boot", "run started"), RunEvent(9_000, "first frame"), RunEvent(2_460_000, "exit", "from the menu")))
     }
 
-    private fun ratings() {
-        val store = CompatibilityStore(File(xendroid.compose.Application.get_internal_data_dir(), "compatibility"))
-        store.report("4D5307E6", CompatStatus.PLAYABLE, "Campanha inteira a 30 FPS com escala 1x; cutscenes sem travar.", "v412 · 7bb3409",
-            "Adreno (TM) 740", driver, "7A1C3E52", 0)
-        store.report("4D5309C9", CompatStatus.IN_GAME, "Corre bem, mas as sombras piscam em algumas pistas.", "v412 · 7bb3409", "Adreno (TM) 740", driver)
-        store.report("5454082B", CompatStatus.IN_GAME, "Cidades pesadas caem para 22 FPS.", "v410", "Adreno (TM) 740", driver)
-        store.report("544307D5", CompatStatus.PLAYABLE, "", "v412", "Adreno (TM) 740", driver)
-        store.report("584108FF", CompatStatus.PLAYABLE, "", "v412", "Adreno (TM) 740", driver)
-        store.report("545407F2", CompatStatus.INTRO, "Para no menu principal.", "v409", "Adreno (TM) 740", driver)
-        store.report("4D5307DF", CompatStatus.BOOTS, "Tela preta depois do logo.", "v405", "Adreno (TM) 740", null)
-        store.report("4E4D0859", CompatStatus.NOTHING, "", "v411", "Adreno (TM) 740", null)
-    }
-
     /** The library view model over the sample games, as after a scan. */
     fun library(container: AppContainer): GameLibraryViewModel {
         FirstRunStore.markDone(context)
         FakeCore.profiles = listOf(FakeCore.profile(P1, "ChefeMaster117"), FakeCore.profile(P2, "Arbiter"))
         sessions()
-        ratings()
         val pairs = games()
         val vm = container.libraryViewModelFactory().create(GameLibraryViewModel::class.java)
         settle()
@@ -151,10 +135,6 @@ object Fixture {
             s.titleId to TitleActivity(s.titleId, now - when (s.lastRank) { 1 -> 140L * 60_000; 2 -> 26L * 3_600_000; else -> s.lastRank * 36L * 3_600_000 },
                 s.playedMinutes * 60_000L, s.runs)
         }
-        flow<Map<String, CompatStatus>>(vm, "_compat").value = mapOf(
-            "4D5307E6" to CompatStatus.PLAYABLE, "4D5309C9" to CompatStatus.IN_GAME, "5454082B" to CompatStatus.IN_GAME,
-            "544307D5" to CompatStatus.PLAYABLE, "584108FF" to CompatStatus.PLAYABLE, "545407F2" to CompatStatus.INTRO,
-            "4D5307DF" to CompatStatus.BOOTS, "4E4D0859" to CompatStatus.NOTHING)
         flow<String?>(vm, "_activeProfile").value = "ChefeMaster117"
         // Never block the main thread on DataStore: edit off it and keep the looper turning.
         val edit = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {

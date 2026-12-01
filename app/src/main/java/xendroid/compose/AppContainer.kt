@@ -97,18 +97,6 @@ class AppContainer(context: Context) {
         )
     }
 
-    // 15b: community configs, only in a build that names a server (-PxendroidCommunityUrl, https).
-    private val communityService: xendroid.compose.community.CommunityService? by lazy {
-        val url = xendroid.compose.community.CommunityConfigs.baseUrl(BuildConfig.COMMUNITY_URL) ?: return@lazy null
-        xendroid.compose.community.CommunityService(
-            client = xendroid.compose.community.CommunityClient(url),
-            store = xendroid.compose.community.CommunityStore(java.io.File(Application.get_internal_data_dir(), "community")),
-            server = java.net.URI(url).host,
-            appVersionCode = BuildConfig.VERSION_CODE,
-            appBuild = BuildConfig.VERSION_NAME,
-        )
-    }
-
     fun settingsViewModelFactory(): ViewModelProvider.Factory =
         factory { SettingsViewModel(SettingsRepository(configStore), xendroid.compose.settings.GameOverridesIndex(configStore)) }
 
@@ -117,7 +105,7 @@ class AppContainer(context: Context) {
     fun gameSettingsViewModelFactory(titleId: String): ViewModelProvider.Factory =
         factory {
             GameSettingsViewModel(GameSettingsRepository(configStore, titleId), settingsProfiles,
-                facts = { deviceFacts(titleId) }, community = communityService)
+                facts = { deviceFacts(titleId) })
         }
 
     /** Per-game patches VM for one title id. Stateless asset reads + on-disk toggles; no native. */

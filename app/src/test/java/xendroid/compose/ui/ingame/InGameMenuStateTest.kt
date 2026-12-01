@@ -45,7 +45,7 @@ class InGameMenuStateTest {
         assertTrue(inGamePageActions.getValue(InGamePage.HUD).containsAll(listOf(InGameAction.PERFORMANCE_HUD, InGameAction.HUD_LAYOUT,
             InGameAction.HUD_METRICS, InGameAction.HUD_OPACITY, InGameAction.HUD_COLORS)))
         assertTrue(inGamePageActions.getValue(InGamePage.CONTROLS).containsAll(listOf(InGameAction.CONTROL_STYLE,
-            InGameAction.EDIT_TOUCH_LAYOUT, InGameAction.KEY_MAPPING, InGameAction.PHONE_CONTROLLERS, InGameAction.GYRO_CAMERA)))
+            InGameAction.EDIT_TOUCH_LAYOUT, InGameAction.KEY_MAPPING, InGameAction.GYRO_CAMERA)))
         assertTrue(inGamePageActions.getValue(InGamePage.SESSION).containsAll(listOf(InGameAction.SCREENSHOT, InGameAction.RESUME,
             InGameAction.QUIT, InGameAction.AUTO_SAVE, InGameAction.UNDO_SESSION, InGameAction.MAKE_GLOBAL, InGameAction.SHARE_LOGS)))
     }
@@ -90,7 +90,6 @@ class InGameMenuStateTest {
             .all { it in graphicsOpen.actions() })
         assertTrue(InGameAction.KEY_MAPPING in player.actions(InGamePage.CONTROLS))
         val controlsOpen = player.copy(page = InGamePage.CONTROLS).toggleAdvanced()
-        assertTrue(InGameAction.PHONE_CONTROLLERS in controlsOpen.actions())
         assertTrue(InGameAction.UNBUFFERED_INPUT !in controlsOpen.actions())
         // Performance's "More options" keep only the player's ones in Player: refresh rate, cut-out
         // transparency and shading rate, without sustained performance, ADPF hints and background.
