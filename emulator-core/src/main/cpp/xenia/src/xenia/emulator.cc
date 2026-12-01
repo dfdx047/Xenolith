@@ -15,7 +15,7 @@
 #if XE_PLATFORM_LINUX
 #include <fstream>
 #endif
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 #include <queue>
 #endif
 #include "config.h"
@@ -72,11 +72,11 @@
 #include "xenia/vfs/file.h"
 #include "xenia/vfs/virtual_file_system.h"
 #include "xenia/vfs/xex_metadata.h"
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include "xenia/vfs/saf_tree_device.h"
 #endif
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 #include "third_party/zarchive/include/zarchive/zarchivecommon.h"
 #include "third_party/zarchive/include/zarchive/zarchivereader.h"
 #include "third_party/zarchive/include/zarchive/zarchivewriter.h"
@@ -214,7 +214,7 @@ void Emulator::Shutdown() {
   // destructor — the UI loop may not be running.
   if (relaunching_) {
     on_before_shutdown();
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
     XELOGI("Emulator::Shutdown: on_before_shutdown fired (relaunch teardown)");
 #endif
   }
@@ -387,7 +387,7 @@ X_STATUS Emulator::Setup(
 
   ExceptionHandler::Install(Emulator::ExceptionCallbackThunk, this);
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // On in-process relaunch, input_system_ persists across Shutdown/Setup (see
   // the `if (!input_system_)` guard above), so the only success assignment on
   // the first-boot path — `result = input_system_->Setup()` — is skipped,
@@ -486,7 +486,7 @@ const std::unique_ptr<vfs::Device> Emulator::CreateVfsDevice(
     case FileSignatureType::XEX1:
     case FileSignatureType::XEX2:
     case FileSignatureType::ELF: {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
       const std::string path_utf8 = xe::path_to_utf8(path);
       if (vfs::saf::IsSafContentUri(path_utf8)) {
         std::string parent_doc_id;
@@ -582,7 +582,7 @@ Emulator::FileSignatureType Emulator::GetFileSignature(
   char tail_magic[header_size] = {};
   bool have_tail_magic = false;
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const std::string path_utf8 = xe::path_to_utf8(path);
   if (vfs::saf::IsSafContentUri(path_utf8)) {
     const int fd = vfs::saf::OpenUriReadFd(path_utf8);
@@ -797,7 +797,7 @@ X_STATUS Emulator::LaunchXexFile(const std::filesystem::path& path) {
   // -> game:\foo.xex
   // Get just the filename (foo.xex).
   std::string file_name_utf8 = xe::path_to_utf8(path.filename());
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const std::string path_utf8 = xe::path_to_utf8(path);
   if (vfs::saf::IsSafContentUri(path_utf8)) {
     std::string parent_doc_id;
@@ -1269,7 +1269,7 @@ X_STATUS Emulator::InstallContentPackage(
   return error_code;
 }
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 static uint32_t StreamCrc32Update(uint32_t crc, const uint8_t* data, size_t len) {
   crc = ~crc;
 #if defined(__ARM_FEATURE_CRC32)
@@ -1533,7 +1533,7 @@ X_STATUS Emulator::CompressDiscToZarchive(
          total_files, total_bytes, source_crc32, xe::path_to_utf8(outputFile));
   return X_STATUS_SUCCESS;
 }
-#endif  // XE_PLATFORM_xendroid
+#endif  // XE_PLATFORM_xenolith
 
 void Emulator::Pause() {
   if (!graphics_system_ || !audio_system_) {
@@ -1698,7 +1698,7 @@ void Emulator::RelaunchTitle(const std::string& host_path,
                              const std::string& launch_module,
                              uint32_t launch_flags,
                              std::vector<uint8_t> launch_data
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
                              ,
                              uint32_t caller_thread_id
 #endif
@@ -1727,7 +1727,7 @@ void Emulator::RelaunchTitle(const std::string& host_path,
     audio_system_->StopWorker();
   }
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // Mirror ResetTitle (emulator.cc:1529): stop the cooperative dispatch threads
   // before tearing down guest threads, whose fibers run on them. No-op if the
   // scheduler never started. Absent here = latent UAF once the guest_scheduler
@@ -1755,7 +1755,7 @@ void Emulator::RelaunchTitle(const std::string& host_path,
   // is still executing guest code when the kernel is torn down.
   kernel_state_->guest_scheduler()->Shutdown();
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   {
     auto live =
         kernel_state()->object_table()->GetObjectsByType<kernel::XThread>(
@@ -1798,7 +1798,7 @@ void Emulator::RelaunchTitle(const std::string& host_path,
 #endif
 
   Shutdown();
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   X_STATUS setup_status =
       Setup(nullptr, nullptr, require_cpu_backend_, nullptr, nullptr, nullptr);
   XELOGI("RelaunchTitle: Setup status={:08X}", setup_status);
@@ -1821,7 +1821,7 @@ void Emulator::RelaunchTitle(const std::string& host_path,
   Setup(nullptr, nullptr, require_cpu_backend_, nullptr, nullptr, nullptr);
 #endif
   MountStandardDrives();
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // XenDroid: as Edge, a relaunch whose subsystems fail goes no further. On
   // Android a graphics setup that fails returns its status instead of aborting
   // (VulkanGraphicsSystem::Setup), and LaunchPath() on a graphics system with no
@@ -1839,7 +1839,7 @@ void Emulator::RelaunchTitle(const std::string& host_path,
 #else
   SetupSubsystems();
 #endif
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   XELOGI("RelaunchTitle: post-subsystems graphics_system={} presenter={}",
          static_cast<void*>(graphics_system()),
          static_cast<void*>(graphics_system() ? graphics_system()->presenter()
@@ -1888,7 +1888,7 @@ void Emulator::RelaunchTitle(const std::string& host_path,
   // CompleteLaunch reads this cvar to determine the executable module.
   cvars::launch_module = launch_module;
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // For the same-disc-new-module case (SCDA SC4_Offline.xex) the requested
   // module name is folded into host_path's filename and launch_module arrives
   // empty (xam_info.cc:322-326). Derive the basename so FindLaunchModule (run

@@ -198,6 +198,81 @@ Medido diretamente no **OnePlus Pad 2 (`OPD2403`, serial `35c710e6`)**:
 
 ---
 
-## 6. Próximos Passos (Aguardando sua Aprovação)
-- **Status:** Fase 1 concluída (`ui-overhaul`, zero alterações de código).
-- **Aguardando sua decisão sobre os itens 4.1 a 4.11** acima antes de iniciar a **Fase 2 (Limpeza do Xendroid+ e migração visual para o Kit Xenolith)**.
+## 6. Resumo Final de Conclusão (Fases 1–9)
+
+Todas as 9 fases do redesenho de UI e migração de identidade do **Xenolith** foram concluídas na branch `ui-overhaul`, preservando `applicationId = "dev.dfd.xenolith"` e a chave `keystore/xenolith-release.jks` (atualização direta sobre a `v0.1-beta` confirmada).
+
+- **Fase 1 (`539b0e433`):** Auditoria completa de identidade, telas, opções, recursos extras e medições reais de tela no OnePlus Pad 2.
+- **Fase 2 (`480d2344e`):** Remoção dos extras decididos do Xendroid+ (Companion/Celular como Controle, Comunidade, Sugestões pós-sessão, Avaliação/catálogo remoto e etiquetas de compatibilidade da Home, PinnedSettings, RunTimelineDialog/RunReportDialog, DualScreenDashboard/SplitScreen e GlitchRecorder) + unificação visual para o sistema de design do Xenolith (`Kit`, `LookColors`, `Emblem`, créditos próprios e `licenses.html`).
+- **Fase 3 (`b689d3236`):** Reorganização de Configurações Globais com seções colapsáveis de **Opções avançadas** e **Internos do emulador**, reduzindo ruído nas telas principais.
+- **Fase 4 (`1e02e8a43`):** Redesenho completo da `PerGameSettingsScreen` e fluxos associados no padrão Xenolith.
+- **Fase 5 (`788310a9c`):** Seletor manual de cores do tema e reforço de contraste WCAG AA na UI adaptativa.
+- **Fase 6 (`68b497227`):** Correções de `XOptionRow` e escalonamento em retrato para telas menores e fontes grandes; verificado ao vivo no **POCO X6 Pro (`192.168.1.212:5555`)** em `480 dpi` / `font_scale 1.0` e `560 dpi` / `font_scale 1.3` (restaurado ao normal após o teste).
+- **Fase 7 (`6286048aa`):** Layout de tablet guiado exclusivamente por largura (`maxWidth >= 600.dp` para `NavigationRail`, `>= 700.dp` para duas colunas list-detail e `HubSplitDetail`, grade adaptativa na Home); verificado ao vivo no **OnePlus Pad 2 (`35c710e6`)** em 7:5 retrato (`2120×3000`), 7:5 paisagem (`3000×2120`) e 16:10 simulado (`1600×2560`), restaurado ao padrão após o teste.
+- **Fase 8 (`d1ad8d79d`):** Criação de `strings_options.xml` em EN, PT e ES (400 strings por idioma cobrindo as 195 opções do `SettingsSchema` + 5 opções do app, `opt_*_summary` ≤ 90 caracteres sem emojis e `opt_*_help` expandido via botão `?`), com validação em `OptionStringsTest`.
+- **Fase 9 (commit final desta entrega):** Renomeação interna de pacotes, JNI/C++, CMake, manifestos, temas (`Theme.Xenolith*`), flags, workflows e testes para `dev.dfd.xenolith.*`, com `XenolithDataMigration` mantendo compatibilidade com dados da `v0.1-beta`.
+  - **Verificações executadas após as últimas alterações:**
+    - `python3 tools/check-jni.py` → `98 Java natives, 97 registrations, 2 exported symbols: consistent`
+    - `bash gradlew :app:assembleRelease` (R8 + CMake `RelWithDebInfo`) → `BUILD SUCCESSFUL`
+    - `python3 tools/check-apk.py app/build/outputs/apk/release/app-release.apk` → `933 entries, core arm64 with JNI_OnLoad, signed, 11 license texts, no proprietary or private data`
+    - `bash gradlew :app:testDebugUnitTest :app:compileUitestUnitTestKotlin` → `BUILD SUCCESSFUL`
+    - Teste ao vivo do APK Release (R8) no **Odin 3 (`192.168.1.203:5555`)**: `MainActivity` (`FirstRunAssistant`) e boot de `Terraria` no processo `:emu` (`EmulatorHostActivity` via `dev.dfd.xenolith.action.LAUNCH_GAME`) com `xenolith_native`, `AdrenoVK-0`, áudio `AUDIO_USAGE_GAME` e **zero** `UnsatisfiedLinkError`, `ClassNotFoundException`, `NoSuchMethodError` ou `FATAL EXCEPTION`.
+    - Assinatura verificada via `apksigner verify --print-certs`: SHA-256 idêntico (`e589aa44f49485dabacfdca62fb33bb460921c6b8fb67c91f92eec937798c56a`) entre `APK/versao-jogavel/Xenolith-v0.1-beta.apk` e `APK/teste/xenolith-ui-overhaul-release.apk`.
+
+---
+
+## 7. Estrutura de Pacotes Atual
+
+- **`dev.dfd.xenolith.*` (`app/`):** Pacote principal do aplicativo (Application `XenolithApp`, `MainActivity`, `EmulatorHostActivity`, `XenolithDataMigration`, dados, drivers, saves, perfis, configurações, UI migrada e testes unitários/`uitest`/`androidTest`).
+- **`dev.dfd.xenolith.core` (`emulator-core/`):** Namespace do módulo nativo (`Emulator`, bindings JNI em `xenolith.cpp` / `xenolith_emu.{cpp,h}` / `emulator_xenolith.{cpp,h}` / `xe_system_xenolith.cpp`, shader `xenolith_color_filter.comp` e `consumer-rules.pro`).
+- **`dev.dfd.x360.*` (`app/`):** Preservado intencionalmente como a camada de identidade visual e UI nativa do Xenolith (`Kit`, `LookTheme`/`LookColors`/`Surfaces`, `Brand`/`Intro`/`Emblem`, `HomeScreen`/`Showcase`/`Covers`, `GamerCard`, `Drivers`, `Controls`/`Macros`, `LiveScreen`).
+
+---
+
+## 8. Pendências Registradas
+
+- **`LiveScreen` (`dev.dfd.x360.live.LiveScreen` / `Routes.LIVE`):** Mantida intencionalmente por decisão do usuário para ser concluída em etapa futura.
+
+---
+
+## 9. Explicações a Confirmar (Cvars Avançados do Core)
+
+As descrições/ajudas localizadas dos 9 cvars técnicos listados abaixo foram redigidas a partir dos nomes e contexto do Xenia Canary, e convém confirmar seu comportamento exato no runtime Android caso venham a ganhar destaque fora da seção colapsável de internos:
+
+1. `staging_mode`
+2. `kernel_pix`
+3. `kernel_cert_monitor`
+4. `kernel_debug_monitor`
+5. `break_condition_truncate`
+6. `mmap_address_high`
+7. `writable_executable_memory`
+8. `ignore_offset_for_ranged_allocations`
+9. `execute_unclipped_draw_vs_on_cpu_for_psi_render_backend`
+
+---
+
+## 10. Auditoria Final de Ocorrências Residuais de `xendroid`
+
+Após a Fase 9, toda referência restante a `xendroid` no código-fonte de produção é estritamente intencional e documentada:
+
+- **Atribuição e licenças:** `app/src/main/assets/licenses.html`, `values*/strings_system.xml` (`xd_ab_credits_line`) e `README.md` (créditos ao Xenia, XenDroid / rfandango e Xendroid+ / phforner0).
+- **Migração única e retrocompatibilidade de dados (`v0.1-beta` → atual):**
+  - `XenolithDataMigration.kt`: migra SharedPreferences (`xendroid_driver_manager` → `xenolith_driver_manager`), DataStores (`xendroid_prefs` → `xenolith_prefs`, `xendroid_gamepad` → `xenolith_gamepad`) e `xendroid-installation.json` → `xenolith-installation.json`.
+  - Leitores retrocompatíveis que aceitam arquivos antigos e passam a gravar no novo formato `xenolith`: `InstalledDrivers.kt`, `DriverPackageInstaller.kt`, `LayoutPresets.kt` (`xendroid-touch-layout`), `DataBundle.kt` (`xendroid-data-bundle`), `SettingsProfiles.kt`, `BackupSync.kt` (`xendroid-saves-`), `UserDataFiles.kt` (prefixo `.xendroid-`), `KeymapStore.kt` e `DocumentsProvider.kt` (IDs legados `xendroid:games` / `xendroid:game:`).
+- **Alias de Intent para frontends externos:** `AndroidManifest.xml` mantém `xendroid.intent.action.xendroid` no `EmulatorHostActivity` ao lado da nova action `dev.dfd.xenolith.action.LAUNCH_GAME` para não quebrar launchers de terceiros já configurados.
+
+---
+
+## 11. Checklist Prioritário de Testes (Celular & Tablet)
+
+### No Celular (ex.: POCO X6 Pro)
+1. **Atualização por cima da `v0.1-beta`:** confirmar abertura sem perda de jogos, drivers instalados, saves, perfis ou layouts de toque (`XenolithDataMigration`).
+2. **Retrato em escala 100% e 130%:** navegar por Home, Detalhes do jogo, Configurações Globais (Essenciais + expansão de **Opções avançadas**), Configurações por Jogo, Drivers e Controles validando ausência de cortes em `XOptionRow`, botões e modal de ajuda (`?`).
+3. **Idiomas (PT-BR, EN, ES):** trocar idioma do app e checar resumos (≤ 90 caracteres) e textos do botão `?`.
+4. **Tema manual + contraste:** testar cores personalizadas no `LookPicker` e legibilidade sobre fundos claros e escuros.
+
+### No Tablet (ex.: OnePlus Pad 2 em 7:5 retrato e paisagem)
+1. **Navegação e Shell (`XdShell`):** validar `NavigationRail` lateral em ambas as orientações (`>= 600.dp`).
+2. **Home adaptativa:** conferir grade de capas, modo vitrine e busca sem desperdício de espaço ou cards esticados.
+3. **Configurações em 2 colunas (`list-detail` ≥ `700.dp`):** checar painel mestre-detalhe em Configurações Globais, Drivers e Hub.
+4. **Execução completa de jogo + Menu In-Game:** abrir um título em paisagem/retrato, acionar o menu in-game, testar troca de perfil/configs por jogo e saída limpa.

@@ -46,8 +46,8 @@ import dev.dfd.x360.sound.MenuSounds
 import dev.dfd.x360.sound.Sfx
 import dev.dfd.x360.ui.FacetShape
 import kotlinx.coroutines.launch
-import xendroid.compose.data.Game
-import xendroid.compose.ui.design.Xd
+import dev.dfd.xenolith.data.Game
+import dev.dfd.xenolith.ui.design.Xd
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt

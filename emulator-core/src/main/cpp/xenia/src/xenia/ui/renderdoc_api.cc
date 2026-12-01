@@ -20,7 +20,7 @@ namespace xe {
 namespace ui {
 
 std::unique_ptr<RenderDocAPI> RenderDocAPI::CreateIfConnected() {
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
     return nullptr;
 #endif
   std::unique_ptr<RenderDocAPI> renderdoc_api(new RenderDocAPI());

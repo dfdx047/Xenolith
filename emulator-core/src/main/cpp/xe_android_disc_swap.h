@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: WTFPL
 
-#ifndef xendroid_XE_ANDROID_DISC_SWAP_H
-#define xendroid_XE_ANDROID_DISC_SWAP_H
+#ifndef xenolith_XE_ANDROID_DISC_SWAP_H
+#define xenolith_XE_ANDROID_DISC_SWAP_H
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace xendroid {
+namespace xenolith {
 
 // Compose polls for one of these and answers it.
 struct PendingDiscSwap {
@@ -35,6 +35,6 @@ void SubmitDiscSwap(uint64_t id, bool accepted, const std::string& path_utf8);
 // Fails every waiting request; later ones are served normally again.
 void CancelAllDiscSwap();
 
-}  // namespace xendroid
+}  // namespace xenolith
 
-#endif  // xendroid_XE_ANDROID_DISC_SWAP_H
+#endif  // xenolith_XE_ANDROID_DISC_SWAP_H

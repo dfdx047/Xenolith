@@ -434,7 +434,7 @@ class CommandProcessor {
   int (*frame_hint_report_)(void*, int64_t) = nullptr;
   int (*frame_hint_update_target_)(void*, int64_t) = nullptr;
 
-  // Predicated tiling diagnostics: `adb shell setprop debug.xendroid.
+  // Predicated tiling diagnostics: `adb shell setprop debug.xenolith.
   // pm4_bin_trace N` logs how the next N guest frames use bin select / bin
   // mask predication, screen extent events and indirect buffers (set a
   // different N to trigger again). Worker thread only; a single branch per
@@ -444,7 +444,7 @@ class CommandProcessor {
     uint32_t frame_number = 0;
     int32_t last_property_value = -1;
     uint32_t frames_since_poll = 0;
-    // debug.xendroid.fake_extents experiment: 0 - the usual full-screen
+    // debug.xenolith.fake_extents experiment: 0 - the usual full-screen
     // screen extents, 1..3 - report every draw as covering only the rows of
     // band 1..3 (256 each), 4 - an empty extent.
     uint32_t fake_extents_mode = 0;
@@ -472,10 +472,10 @@ class CommandProcessor {
     std::string sequence;
   };
   BinTrace bin_trace_;
-  // debug.xendroid.wrm_log: unmet PM4_WAIT_REG_MEM waits still to be logged.
+  // debug.xenolith.wrm_log: unmet PM4_WAIT_REG_MEM waits still to be logged.
   uint32_t wrm_log_left_ = 0;
   int32_t wrm_log_last_property_ = -1;
-  // debug.xendroid.wrm_log: for a logged memory wait, the guest write that
+  // debug.xenolith.wrm_log: for a logged memory wait, the guest write that
   // satisfied it, caught by a physical write watch armed on the waited page
   // (the callback runs in the writing guest thread's fault handler, so it only
   // stores what it saw; the command processor maps it to guest code).

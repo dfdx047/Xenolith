@@ -85,7 +85,7 @@ DEFINE_bool(
     "rectangles at a normalized Z of -9, clipped away on the host (the "
     "volume and the screen came out in false colors). Such draws are "
     "otherwise the same, so on is safe in itself; off for the untested "
-    "titles. debug.xendroid.depth_clamp_no_depth switches it at run time on "
+    "titles. debug.xenolith.depth_clamp_no_depth switches it at run time on "
     "Android (new pipelines are created on the fly).",
     "Vulkan");
 DEFINE_bool(
@@ -167,7 +167,7 @@ DECLARE_bool(precise_interpolation);
 DECLARE_bool(host_alpha_to_coverage);
 DECLARE_bool(alpha_to_coverage_as_alpha_test);
 DECLARE_bool(spirv_texture_iscale_specialization);
-#if XE_PLATFORM_xendroid || XE_PLATFORM_ANDROID
+#if XE_PLATFORM_xenolith || XE_PLATFORM_ANDROID
 DECLARE_string(ir3_debug);
 #endif
 
@@ -4050,7 +4050,7 @@ void VulkanPipelineCache::InitializeShaderStorage(
   // own file - a driver may return cached binaries by the shader alone.
   std::string vk_pipeline_cache_name =
       fmt::format("{:08X}", shader_storage_title_id_);
-#if XE_PLATFORM_xendroid || XE_PLATFORM_ANDROID
+#if XE_PLATFORM_xenolith || XE_PLATFORM_ANDROID
   if (!cvars::ir3_debug.empty()) {
     vk_pipeline_cache_name += '.';
     for (char c : cvars::ir3_debug) {

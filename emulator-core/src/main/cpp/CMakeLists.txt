@@ -4,7 +4,7 @@
 # local.properties and selected by the Gradle externalNativeBuild block).
 cmake_minimum_required(VERSION 3.30.3)
 
-project(xendroid LANGUAGES C CXX ASM)
+project(xenolith LANGUAGES C CXX ASM)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -21,8 +21,8 @@ add_compile_options(-fno-omit-frame-pointer)
 add_compile_options(-funwind-tables)
 
 # Cross-TU ThinLTO for Release and RelWithDebInfo builds.
-option(XENDROID_ENABLE_THINLTO "Enable ThinLTO in Release and RelWithDebInfo" ON)
-if(XENDROID_ENABLE_THINLTO)
+option(XENOLITH_ENABLE_THINLTO "Enable ThinLTO in Release and RelWithDebInfo" ON)
+if(XENOLITH_ENABLE_THINLTO)
   add_compile_options($<$<CONFIG:Release,RelWithDebInfo>:-flto=thin>)
   add_link_options(
     $<$<CONFIG:Release,RelWithDebInfo>:-flto=thin>
@@ -34,7 +34,7 @@ endif()
 add_link_options(-Wl,-z,max-page-size=16384)
 
 # GPU trace capture in Release (XENIA_ENABLE_GPU_TRACE, read by xenia/ too; the
-# diagnostic build, XENDROID_GPU_TRACE=true for Gradle).
+# diagnostic build, XENOLITH_GPU_TRACE=true for Gradle).
 # The trace writer is a member of the command processor, so the JNI code here
 # needs the same definition as the core, or the two disagree on its layout.
 option(XENIA_ENABLE_GPU_TRACE "Enable GPU trace capture in Release" OFF)
@@ -54,10 +54,10 @@ target_link_options(emu PRIVATE -Wl,--exclude-libs,ALL)
 target_sources(emu
         PRIVATE
         aarch64_disasm.cpp
-        xendroid.cpp
-        xendroid_emu.cpp
+        xenolith.cpp
+        xenolith_emu.cpp
         emulator.cpp
-        emulator_xendroid.cpp
+        emulator_xenolith.cpp
         xe_aaudio_audio_driver.cpp
         xe_aaudio_audio_system.cpp
         xe_android_disc_swap.cpp
@@ -69,7 +69,7 @@ target_sources(emu
         xe_opensles_audio_driver.cpp
         xe_opensles_audio_system.cpp
         xe_crash_record.cpp
-        xe_system_xendroid.cpp
+        xe_system_xenolith.cpp
         xenia/src/xenia/app/emulator_window.cc
         xenia/src/xenia/ui/file_picker_android.cc
         xenia/src/xenia/ui/surface_android.cc
@@ -153,21 +153,21 @@ target_sources(xenia-ui-vulkan PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/
 target_include_directories(xenia-ui-vulkan PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_subdirectory(third_party/lsfg-dxbc)
 add_subdirectory(third_party/lsfg)
-target_link_libraries(xenia-ui-vulkan PRIVATE xendroid-lsfg)
-target_link_libraries(emu PRIVATE xendroid-lsfg)
-find_program(XENDROID_GLSLANG glslangValidator REQUIRED)
+target_link_libraries(xenia-ui-vulkan PRIVATE xenolith-lsfg)
+target_link_libraries(emu PRIVATE xenolith-lsfg)
+find_program(XENOLITH_GLSLANG glslangValidator REQUIRED)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
-set(XENDROID_COLOR_SPV "${CMAKE_CURRENT_BINARY_DIR}/xendroid_color_filter.spv")
-set(XENDROID_COLOR_HEADER "${CMAKE_CURRENT_BINARY_DIR}/xendroid_color_filter.inc")
-add_custom_command(OUTPUT "${XENDROID_COLOR_HEADER}"
-    COMMAND "${XENDROID_GLSLANG}" -V --target-env vulkan1.0
-        "${CMAKE_CURRENT_SOURCE_DIR}/xenia/src/xenia/ui/vulkan/shaders/xendroid_color_filter.comp" -o "${XENDROID_COLOR_SPV}"
+set(XENOLITH_COLOR_SPV "${CMAKE_CURRENT_BINARY_DIR}/xenolith_color_filter.spv")
+set(XENOLITH_COLOR_HEADER "${CMAKE_CURRENT_BINARY_DIR}/xenolith_color_filter.inc")
+add_custom_command(OUTPUT "${XENOLITH_COLOR_HEADER}"
+    COMMAND "${XENOLITH_GLSLANG}" -V --target-env vulkan1.0
+        "${CMAKE_CURRENT_SOURCE_DIR}/xenia/src/xenia/ui/vulkan/shaders/xenolith_color_filter.comp" -o "${XENOLITH_COLOR_SPV}"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/spirv-to-header.py"
-        "${XENDROID_COLOR_SPV}" "${XENDROID_COLOR_HEADER}" xendroid_color_filter_spv
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/xenia/src/xenia/ui/vulkan/shaders/xendroid_color_filter.comp"
+        "${XENOLITH_COLOR_SPV}" "${XENOLITH_COLOR_HEADER}" xenolith_color_filter_spv
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/xenia/src/xenia/ui/vulkan/shaders/xenolith_color_filter.comp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/spirv-to-header.py")
-add_custom_target(xendroid-color-shader DEPENDS "${XENDROID_COLOR_HEADER}")
-add_dependencies(xenia-ui-vulkan xendroid-color-shader)
+add_custom_target(xenolith-color-shader DEPENDS "${XENOLITH_COLOR_HEADER}")
+add_dependencies(xenia-ui-vulkan xenolith-color-shader)
 target_include_directories(xenia-ui-vulkan PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 add_subdirectory(xenia/third_party/libadrenotools EXCLUDE_FROM_ALL)
@@ -220,14 +220,14 @@ target_link_libraries(emu
 
 # Optional, on-device regression tool. Translates cached guest pixel shaders
 # through both alpha variants without needing to boot a game or create a GPU.
-option(XENDROID_BUILD_SHADER_REGRESSION "Build the SPIR-V alpha regression tool" OFF)
-if(XENDROID_BUILD_SHADER_REGRESSION)
-    add_executable(xendroid-shader-regression
+option(XENOLITH_BUILD_SHADER_REGRESSION "Build the SPIR-V alpha regression tool" OFF)
+if(XENOLITH_BUILD_SHADER_REGRESSION)
+    add_executable(xenolith-shader-regression
             ../../../../tools/spirv_alpha_regression.cc)
-    target_include_directories(xendroid-shader-regression PRIVATE
+    target_include_directories(xenolith-shader-regression PRIVATE
             xenia xenia/src xenia/third_party
             xenia/third_party/glslang
             xenia/third_party/Vulkan-Headers/include)
-    target_link_libraries(xendroid-shader-regression PRIVATE
+    target_link_libraries(xenolith-shader-regression PRIVATE
             xenia-gpu xenia-ui-vulkan android log)
 endif()

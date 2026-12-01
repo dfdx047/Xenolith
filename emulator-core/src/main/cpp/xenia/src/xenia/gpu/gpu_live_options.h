@@ -19,7 +19,7 @@ namespace gpu {
 
 // GPU options the in-game menu changes while a title runs (through JNI on
 // Android). The command processor copies them into their cvars once a frame on
-// its own thread, the only reader of those cvars - like the debug.xendroid.*
+// its own thread, the only reader of those cvars - like the debug.xenolith.*
 // properties, but from the app. kLiveOptionUnset keeps the cvar as the config
 // set it at launch.
 enum class LiveOption : uint32_t {

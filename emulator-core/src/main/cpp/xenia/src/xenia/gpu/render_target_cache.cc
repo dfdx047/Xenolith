@@ -44,7 +44,7 @@ DEFINE_bool(
     "blending, no alpha test, alpha to coverage or pixel kill (rectangles are "
     "never culled). The "
     "clear quads of titles reusing the EDRAM for other formats are such "
-    "draws. Read per draw (debug.xendroid.skip_overwritten_transfers on "
+    "draws. Read per draw (debug.xenolith.skip_overwritten_transfers on "
     "Android). On for every title since 2026-10-05 (exact: only what the "
     "rectangle provably overwrites; Forza Horizon GPU time -1.1 ms).",
     "GPU");
@@ -56,7 +56,7 @@ DEFINE_bool(
     "part copies what's outside it alone, like around a resolve clear (the "
     "EDRAM is claimed by whole rows of tiles, a draw often covers less). "
     "Backends without cutouts transfer it whole. Read per draw "
-    "(debug.xendroid.transfer_cutout on Android).",
+    "(debug.xenolith.transfer_cutout on Android).",
     "GPU");
 UPDATE_from_bool(skip_overwritten_transfers_cutout, 2026, 10, 5, 10, false);
 
@@ -66,7 +66,7 @@ DEFINE_int32(
     "each render target binding with its draw count, the ownership transfers "
     "(and whether their source was cleared by a resolve after its last draw), "
     "the resolves and their clears. Changing the value starts a new trace "
-    "(debug.xendroid.edram_trace on Android).",
+    "(debug.xenolith.edram_trace on Android).",
     "GPU");
 
 DEFINE_bool(

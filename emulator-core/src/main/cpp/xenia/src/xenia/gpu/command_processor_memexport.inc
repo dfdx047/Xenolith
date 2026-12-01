@@ -75,7 +75,7 @@ void AwaitMemexportForCoherency(uint32_t base_bytes, uint32_t size_bytes) {
   }
   memexport_await_pending_ = false;
   memexport_fence_pending_ = false;
-  // With the range for the memexport log (debug.xendroid.memexport_log).
+  // With the range for the memexport log (debug.xenolith.memexport_log).
   static thread_local char coherency_reason[] = "coherency 00000000+00000000";
   for (uint32_t i = 0; i < 8; ++i) {
     coherency_reason[10 + i] =
@@ -202,7 +202,7 @@ bool memexport_readbacks_pending_ = false;
 // Submission the last export draw was recorded in, which the waits above await.
 uint64_t memexport_last_submission_ = 0;
 // What the GPU is being awaited for above, while it is (for the backend's
-// debug.xendroid.memexport_log).
+// debug.xenolith.memexport_log).
 const char* memexport_await_reason_ = nullptr;
 // Inclusive min/max written page, so IsMemexportRange rejects a range outside
 // the memexport region in O(1). Empty (min > max) until the first memexport.

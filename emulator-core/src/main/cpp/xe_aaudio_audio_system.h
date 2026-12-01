@@ -7,8 +7,8 @@
  ******************************************************************************
  */
 
-#ifndef xendroid_XE_AAUDIO_AUDIO_SYSTEM_H
-#define xendroid_XE_AAUDIO_AUDIO_SYSTEM_H
+#ifndef xenolith_XE_AAUDIO_AUDIO_SYSTEM_H
+#define xenolith_XE_AAUDIO_AUDIO_SYSTEM_H
 
 #include "xenia/apu/audio_system.h"
 
@@ -39,4 +39,4 @@ namespace xe {
         }
     }
 }
-#endif //xendroid_XE_AAUDIO_AUDIO_SYSTEM_H
+#endif //xenolith_XE_AAUDIO_AUDIO_SYSTEM_H

@@ -31,7 +31,7 @@
 #include "xenia/vfs/entry.h"
 #include "xenia/vfs/file.h"
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include <fcntl.h>
 #include <jni.h>
 #include <sys/mman.h>
@@ -59,7 +59,7 @@ inline bool IsSafContentUri(std::string_view path_or_uri) {
          path_or_uri.substr(0, 10) == "content://";
 }
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 
 class ScopedJniEnv {
  public:
@@ -640,11 +640,11 @@ inline std::vector<SafChildInfo> ListSiblingSvodFragments(std::string_view) {
   return {};
 }
 
-#endif  // XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#endif  // XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 
 }  // namespace saf
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 
 class SafTreeDevice;
 class SafTreeEntry;
@@ -703,7 +703,7 @@ class SafTreeEntry final : public Entry {
     if (fd < 0) {
       return nullptr;
     }
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
     auto whole = MappedMemory::OpenForUnixFd(fd);
     if (!whole) {
       return nullptr;
@@ -970,7 +970,7 @@ inline X_STATUS SafTreeFile::ReadSync(std::span<uint8_t> buffer,
   return dev->ReadEntryAt(saf_entry_, buffer, byte_offset, out_bytes_read);
 }
 
-#endif  // XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#endif  // XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 
 }  // namespace vfs
 }  // namespace xe

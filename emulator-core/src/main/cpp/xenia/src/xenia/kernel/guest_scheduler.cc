@@ -72,7 +72,7 @@ DEFINE_uint32(
     "the last (a spin-wait), sleep its dispatch thread this many microseconds "
     "per further call instead of returning at once, giving the host core "
     "back. Delays the spinner's reaction to new work by up to as much. 0 - "
-    "off. Read at run time (debug.xendroid.yield_sleep_us on Android).",
+    "off. Read at run time (debug.xenolith.yield_sleep_us on Android).",
     "Kernel");
 
 namespace xe {
@@ -2277,7 +2277,7 @@ void GuestScheduler::WatchdogLoop() {
       continue;
     }
 #if defined(__ANDROID__)
-    // debug.xendroid.sched_dump: every new value dumps the fibers once, for a
+    // debug.xenolith.sched_dump: every new value dumps the fibers once, for a
     // title that keeps presenting the same frame - the present counter then
     // moves and the no-progress report below never fires. Polled once a
     // second.
@@ -2287,13 +2287,13 @@ void GuestScheduler::WatchdogLoop() {
         sched_dump_polled_ms_ = now_ms;
         // A value already set at launch is only remembered.
         char value[PROP_VALUE_MAX] = {};
-        __system_property_get("debug.xendroid.sched_dump", value);
+        __system_property_get("debug.xenolith.sched_dump", value);
         if (!sched_dump_seen_) {
           sched_dump_seen_ = true;
           sched_dump_value_ = value;
         } else if (sched_dump_value_ != value) {
           sched_dump_value_ = value;
-          XELOGW("debug.xendroid.sched_dump = {}", sched_dump_value_);
+          XELOGW("debug.xenolith.sched_dump = {}", sched_dump_value_);
           ReportNoProgress();
         }
       }

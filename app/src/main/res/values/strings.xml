@@ -679,7 +679,7 @@
     <string name="lp_diff_controls">Controls: %1$s</string>
     <string name="lp_refuse_too_large">The file is larger than 256 KB</string>
     <string name="lp_refuse_not_json">Not a layout file</string>
-    <string name="lp_refuse_not_xendroid">Not a Xenolith touch layout</string>
+    <string name="lp_refuse_not_xenolith">Not a Xenolith touch layout</string>
     <string name="lp_refuse_no_version">The file has no format version</string>
     <string name="lp_refuse_newer">Made by a newer Xenolith (layout version %1$s); update to import it</string>
     <string name="lp_refuse_unknown_version">Unknown layout version %1$s</string>

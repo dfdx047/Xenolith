@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace xendroid {
+namespace xenolith {
 
 struct CvarSnapshot {
   std::string category;
@@ -72,4 +72,4 @@ inline std::vector<std::string> ChangedSettingLines(
   return lines;
 }
 
-}  // namespace xendroid
+}  // namespace xenolith

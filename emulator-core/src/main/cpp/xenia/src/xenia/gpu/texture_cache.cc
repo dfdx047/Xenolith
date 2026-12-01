@@ -21,7 +21,7 @@
 #include "xenia/gpu/shared_memory.h"
 #include "xenia/gpu/texture_info.h"
 
-#if XE_PLATFORM_LINUX || XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_LINUX || XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include <unistd.h>
 #endif
 
@@ -82,7 +82,7 @@ DEFINE_bool(
     "resolve_copy_dest_number_packing too, and turns entirely white with "
     "this alone (2026-10-06). The shaders have the rescale only if this was "
     "on when they were translated; "
-    "debug.xendroid.texture_integer_num_format switches the host side at run "
+    "debug.xenolith.texture_integer_num_format switches the host side at run "
     "time on Android.",
     "GPU");
 
@@ -96,7 +96,7 @@ DEFINE_bool(
     "Results are identical (on for that title; other titles untested). "
     "Decided when a texture is created; whether the "
     "loads skip the up-to-date subresources is read per load "
-    "(debug.xendroid.partial_reload on Android).",
+    "(debug.xenolith.partial_reload on Android).",
     "GPU");
 
 DEFINE_bool(
@@ -105,7 +105,7 @@ DEFINE_bool(
     "texture returned last, in front of their hash tables: the draws of a "
     "frame keep naming textures found shortly before and sample them the "
     "same way. Results are identical. Read per lookup "
-    "(debug.xendroid.lookup_memo on Android).",
+    "(debug.xenolith.lookup_memo on Android).",
     "GPU");
 
 DEFINE_bool(tiled_shared_memory, true,
@@ -121,7 +121,7 @@ DEFINE_int32(
 
 namespace {
 uint32_t QueryHostRamMegabytes() {
-#if XE_PLATFORM_LINUX || XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_LINUX || XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const long pages = sysconf(_SC_PHYS_PAGES);
   const long page_size = sysconf(_SC_PAGESIZE);
   if (pages > 0 && page_size > 0) {

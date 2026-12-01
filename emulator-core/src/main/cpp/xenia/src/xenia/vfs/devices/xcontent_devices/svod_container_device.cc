@@ -15,7 +15,7 @@
 #include "xenia/base/logging.h"
 #include "xenia/vfs/devices/xcontent_devices/svod_container_entry.h"
 #include "xenia/vfs/gdfx_util.h"
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include "xenia/vfs/saf_tree_device.h"
 #endif
 
@@ -43,7 +43,7 @@ SvodContainerDevice::SvodContainerDevice(
 SvodContainerDevice::~SvodContainerDevice() { files_total_size_ = 0; }
 
 SvodContainerDevice::Result SvodContainerDevice::LoadHostFiles() {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const std::string host_utf8 = xe::path_to_utf8(host_path_);
   if (saf::IsSafContentUri(host_utf8)) {
     auto saf_fragments = saf::ListSiblingSvodFragments(host_utf8);

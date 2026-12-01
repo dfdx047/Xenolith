@@ -3,9 +3,9 @@ package dev.dfd.x360.home
 import android.content.Context
 import androidx.core.content.edit
 import dev.dfd.x360.meta.GameMeta
-import xendroid.compose.data.Game
-import xendroid.compose.ui.library.LibraryData
-import xendroid.compose.ui.library.LibraryFilter
+import dev.dfd.xenolith.data.Game
+import dev.dfd.xenolith.ui.library.LibraryData
+import dev.dfd.xenolith.ui.library.LibraryFilter
 
 /** The home's orders: the usual ones plus release date and play time (from x360db and the runs). */
 enum class HomeSort { RECENT, NAME, NAME_DESC, RELEASE, PLAYTIME, FORMAT }

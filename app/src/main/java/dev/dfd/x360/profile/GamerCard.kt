@@ -1,6 +1,6 @@
 package dev.dfd.x360.profile
 
-import xendroid.compose.ioCatching
+import dev.dfd.xenolith.ioCatching
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -39,12 +39,12 @@ import dev.dfd.x360.brand.Emblem
 import dev.dfd.x360.look.panel
 import dev.dfd.x360.meta.GameMeta
 import dev.dfd.x360.ui.FacetShape
-import xendroid.compose.R
-import xendroid.compose.sessions.SessionRuns
-import xendroid.compose.sessions.TitleActivity
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.XdText
-import xendroid.compose.ui.profile.ProfileAvatar
+import dev.dfd.xenolith.R
+import dev.dfd.xenolith.sessions.SessionRuns
+import dev.dfd.xenolith.sessions.TitleActivity
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.XdText
+import dev.dfd.xenolith.ui.profile.ProfileAvatar
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: WTFPL
 
-#ifndef xendroid_XE_ANDROID_MESSAGE_BOX_H
-#define xendroid_XE_ANDROID_MESSAGE_BOX_H
+#ifndef xenolith_XE_ANDROID_MESSAGE_BOX_H
+#define xenolith_XE_ANDROID_MESSAGE_BOX_H
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace xendroid {
+namespace xenolith {
 
 struct PendingMessageBox {
   uint64_t id = 0;
@@ -29,6 +29,6 @@ void SubmitMessageBox(uint64_t id, uint32_t chosen_button);
 // re-initializes in place on title relaunch).
 void CancelAllMessageBox();
 
-}  // namespace xendroid
+}  // namespace xenolith
 
-#endif  // xendroid_XE_ANDROID_MESSAGE_BOX_H
+#endif  // xenolith_XE_ANDROID_MESSAGE_BOX_H

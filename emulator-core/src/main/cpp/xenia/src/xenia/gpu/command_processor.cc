@@ -95,7 +95,7 @@ DEFINE_bool(
     "made inside the replayed scene on the way to the draw packet as well as "
     "by its address, so the objects a game draws by calling one routine each "
     "are not taken for each other - one only in a later band was skipped as "
-    "drawn in an earlier band. Read per draw (debug.xendroid.band_call_sites).",
+    "drawn in an earlier band. Read per draw (debug.xenolith.band_call_sites).",
     "GPU");
 
 DEFINE_bool(
@@ -103,7 +103,7 @@ DEFINE_bool(
     "With merge_tiling_bands: log every 150 band sequences the draws per "
     "sequence, the ones skipped as drawn in an earlier band, and the ones "
     "telling the draws apart by the address alone would have skipped "
-    "(debug.xendroid.band_log).",
+    "(debug.xenolith.band_log).",
     "GPU");
 
 DEFINE_bool(
@@ -190,7 +190,7 @@ DEFINE_bool(
     "Wanted resolves 122 times a frame, 77 MB its CPU never reads: at its "
     "first race's start line 18.6 -> 21.2 fps, a minute later 19.1 -> 23.2. "
     "On for every title since 2026-10-08 (others not measured). Read per "
-    "resolve (debug.xendroid.uma_read_watch on Android).",
+    "resolve (debug.xenolith.uma_read_watch on Android).",
     "GPU");
 UPDATE_from_bool(readback_resolve_uma_read_watch, 2026, 10, 8, 23, false);
 
@@ -201,7 +201,7 @@ DEFINE_int32(
     "and what the game reads back may be in one without the read watch "
     "noticing (Need for Speed: Most Wanted's exposure went white from its "
     "first frames without them). Read per resolve "
-    "(debug.xendroid.uma_watch_min_kb on Android).",
+    "(debug.xenolith.uma_watch_min_kb on Android).",
     "GPU");
 
 DEFINE_bool(
@@ -872,36 +872,36 @@ void CommandProcessor::BinTracePoll() {
   t.frames_since_poll = 0;
   char value[PROP_VALUE_MAX] = {};
   // Read by the spin_park_guest_functions wait helper at run time.
-  if (__system_property_get("debug.xendroid.spin_park", value) > 0 &&
+  if (__system_property_get("debug.xenolith.spin_park", value) > 0 &&
       value[0] >= '0' && value[0] <= '2') {
     const int32_t mode = value[0] - '0';
     if (cvars::spin_park_mode != mode) {
       cvars::spin_park_mode = mode;
-      XELOGI("debug.xendroid.spin_park: spin_park_mode = {}", mode);
+      XELOGI("debug.xenolith.spin_park: spin_park_mode = {}", mode);
     }
   }
   // Read by the Audio Worker per pump.
-  if (__system_property_get("debug.xendroid.apu_queue_target", value) > 0 &&
+  if (__system_property_get("debug.xenolith.apu_queue_target", value) > 0 &&
       value[0] >= '0' && value[0] <= '9') {
     const int32_t blocks = std::min(std::atoi(value), 64);
     if (cvars::apu_queue_target != blocks) {
       cvars::apu_queue_target = blocks;
-      XELOGI("debug.xendroid.apu_queue_target: apu_queue_target = {}", blocks);
+      XELOGI("debug.xenolith.apu_queue_target: apu_queue_target = {}", blocks);
     }
   }
   // Read by the guest scheduler's NtYieldExecution at run time.
-  if (__system_property_get("debug.xendroid.yield_sleep_us", value) > 0 &&
+  if (__system_property_get("debug.xenolith.yield_sleep_us", value) > 0 &&
       value[0] >= '0' && value[0] <= '9') {
     const uint32_t sleep_us = uint32_t(std::min(std::atoi(value), 1000));
     if (cvars::guest_yield_sleep_us != sleep_us) {
       cvars::guest_yield_sleep_us = sleep_us;
-      XELOGI("debug.xendroid.yield_sleep_us: guest_yield_sleep_us = {}",
+      XELOGI("debug.xenolith.yield_sleep_us: guest_yield_sleep_us = {}",
              sleep_us);
     }
   }
-  // debug.xendroid.wrm_log N: log the next N PM4_WAIT_REG_MEM waits that were
+  // debug.xenolith.wrm_log N: log the next N PM4_WAIT_REG_MEM waits that were
   // not met on the first check (a new value re-arms it).
-  if (__system_property_get("debug.xendroid.wrm_log", value) > 0) {
+  if (__system_property_get("debug.xenolith.wrm_log", value) > 0) {
     const int32_t count = std::atoi(value);
     if (count != wrm_log_last_property_) {
       wrm_log_last_property_ = count;
@@ -911,32 +911,32 @@ void CommandProcessor::BinTracePoll() {
       }
     }
   }
-  if (__system_property_get("debug.xendroid.wrm_max_us", value) > 0 &&
+  if (__system_property_get("debug.xenolith.wrm_max_us", value) > 0 &&
       value[0] >= '0' && value[0] <= '9') {
     const int32_t max_us = std::atoi(value);
     if (cvars::wait_reg_mem_backoff_max_us != max_us) {
       cvars::wait_reg_mem_backoff_max_us = max_us;
-      XELOGI("debug.xendroid.wrm_max_us: wait_reg_mem_backoff_max_us = {}",
+      XELOGI("debug.xenolith.wrm_max_us: wait_reg_mem_backoff_max_us = {}",
              max_us);
     }
   }
-  if (__system_property_get("debug.xendroid.wait_reg_mem_backoff", value) > 0 &&
+  if (__system_property_get("debug.xenolith.wait_reg_mem_backoff", value) > 0 &&
       (value[0] == '0' || value[0] == '1')) {
     const bool enabled = value[0] == '1';
     if (cvars::wait_reg_mem_backoff != enabled) {
       cvars::wait_reg_mem_backoff = enabled;
-      XELOGI("debug.xendroid.wait_reg_mem_backoff: wait_reg_mem_backoff = {}",
+      XELOGI("debug.xenolith.wait_reg_mem_backoff: wait_reg_mem_backoff = {}",
              enabled);
     }
   }
-  if (__system_property_get("debug.xendroid.fake_extents", value) > 0) {
+  if (__system_property_get("debug.xenolith.fake_extents", value) > 0) {
     const uint32_t mode = uint32_t(std::min(std::max(std::atoi(value), 0), 4));
     if (mode != t.fake_extents_mode) {
       t.fake_extents_mode = mode;
       XELOGI("BinTrace: fake screen extents mode {}", mode);
     }
   }
-  if (__system_property_get("debug.xendroid.pm4_bin_trace", value) <= 0) {
+  if (__system_property_get("debug.xenolith.pm4_bin_trace", value) <= 0) {
     return;
   }
   const int32_t frames = std::atoi(value);

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: WTFPL
 
-#ifndef xendroid_XE_ANDROID_TEXT_INPUT_H
-#define xendroid_XE_ANDROID_TEXT_INPUT_H
+#ifndef xenolith_XE_ANDROID_TEXT_INPUT_H
+#define xenolith_XE_ANDROID_TEXT_INPUT_H
 
 #include <cstdint>
 #include <string>
 
-namespace xendroid {
+namespace xenolith {
 
 // A pending guest text-entry request. Compose polls for one and answers it.
 struct PendingTextInput {
@@ -31,6 +31,6 @@ void SubmitTextInput(uint64_t id, bool accepted, const std::string& text_utf8);
 // emulator tears down and re-initializes in place on title relaunch.
 void CancelAllTextInput();
 
-}  // namespace xendroid
+}  // namespace xenolith
 
-#endif  // xendroid_XE_ANDROID_TEXT_INPUT_H
+#endif  // xenolith_XE_ANDROID_TEXT_INPUT_H

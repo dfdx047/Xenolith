@@ -163,7 +163,7 @@ class EmulatorWindow {
   // only calls config::SetupConfig at boot, and Jetpack Compose is the sole
   // writer of the config files (process-per-game model). The display cvars are
   // (re)applied on every launch AND in-process relaunch because the on_launch
-  // listener (xendroid_emu.cpp) re-runs SetupGraphicsSystemPresenterPainting(),
+  // listener (xenolith_emu.cpp) re-runs SetupGraphicsSystemPresenterPainting(),
   // which calls ApplyDisplayConfigForCvars() (emulator_window.cc). No gap to
   // close.
   //

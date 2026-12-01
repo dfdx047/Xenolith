@@ -7,7 +7,7 @@
 
 #include "xenia/ui/host_text_input.h"
 
-namespace xendroid {
+namespace xenolith {
 
 namespace {
 
@@ -89,4 +89,4 @@ void CancelAllTextInput() {
   g_cv.notify_all();
 }
 
-}  // namespace xendroid
+}  // namespace xenolith

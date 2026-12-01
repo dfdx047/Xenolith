@@ -1379,7 +1379,7 @@ bool Presenter::InSurfaceOnMonitorFromUIThread() const {
 
 void Presenter::ApplyPresentResolutionScale(uint32_t& width,
                                             uint32_t& height) {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   // From TheCafeGuy/XDroid360 d963c4464 (UPS-1).
   const uint32_t percent = uint32_t(
       std::min(std::max(cvars::present_resolution_scale_percent, 25), 100));
@@ -1427,7 +1427,7 @@ void Presenter::ApplyPresentResolutionScale(uint32_t& width,
   present_scale_last_in_height_ = in_height;
   present_scale_last_out_width_ = width;
   present_scale_last_out_height_ = height;
-#endif  // XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#endif  // XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 }
 
 Presenter::PaintResult Presenter::PaintAndPresent(bool execute_ui_drawers) {

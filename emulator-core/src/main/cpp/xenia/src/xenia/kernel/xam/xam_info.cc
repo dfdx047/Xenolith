@@ -57,9 +57,9 @@ DEFINE_bool(in_process_title_relaunch, true,
             "Shutdown/Setup cycle instead of spawning a new emulator process.",
             "Kernel");
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 #include <jni.h>
-// Process-wide JavaVM set in JNI_OnLoad (xendroid.cpp); declared at global scope
+// Process-wide JavaVM set in JNI_OnLoad (xenolith.cpp); declared at global scope
 // so the relaunch detach-current-thread guard resolves to ::g_jvm rather than a
 // nonexistent xe::kernel::xam::g_jvm (which would fail to link).
 extern JavaVM* g_jvm;
@@ -371,7 +371,7 @@ void XamLoaderLaunchTitle_entry(lpstring_t raw_name_ptr, dword_t flags) {
       auto new_flags = loader_data.launch_flags;
       auto new_data = loader_data.launch_data;
       auto current_thread = XThread::GetCurrentThread();
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
       // The join barrier in RelaunchTitle must skip this caller (it parks
       // forever below and never signals). GetCurrentThread() is null on the
       // detached relaunch thread, so capture the caller's tid here and plumb it
@@ -384,18 +384,18 @@ void XamLoaderLaunchTitle_entry(lpstring_t raw_name_ptr, dword_t flags) {
       // all guest threads including the caller.
       std::thread([emulator, new_host_path = std::move(new_host_path),
                    new_launch_module = std::move(new_launch_module), new_flags,
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
                    caller_thread_id,
 #endif
                    new_data = std::move(new_data)]() mutable {
         emulator->RelaunchTitle(new_host_path, new_launch_module, new_flags,
                                 std::move(new_data)
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
                                     ,
                                 caller_thread_id
 #endif
         );
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
         // The relaunch runs on this detached thread; if any JNI attach happened
         // (e.g. a callback into Java), the JNIEnv must be detached before the
         // thread exits to avoid the "native thread exited without detaching"
@@ -406,7 +406,7 @@ void XamLoaderLaunchTitle_entry(lpstring_t raw_name_ptr, dword_t flags) {
 #endif
       }).detach();
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
       XELOGI(
           "XamLoaderLaunchTitle: dispatched RelaunchTitle on detached thread; "
           "parking caller XThread tid={:08X}",

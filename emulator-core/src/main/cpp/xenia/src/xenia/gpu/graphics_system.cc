@@ -111,7 +111,7 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
                             internal_display_resolution_entries[8].first);
     OVERRIDE_PERSIST_uint32(internal_display_resolution_y,
                             internal_display_resolution_entries[8].second);
-#if !XE_PLATFORM_xendroid
+#if !XE_PLATFORM_xenolith
     // xendroid fork: never write config from the emulator process (corrupts the
     // in-app editor's file with reseeded defaults); we FatalError below anyway.
     config::SaveConfig();
@@ -124,7 +124,7 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
 
   if (with_presentation && provider_) {
     // Safe if either the UI thread call or the presenter creation fails.
-#if !XE_PLATFORM_xendroid
+#if !XE_PLATFORM_xenolith
     if (app_context_) {
       app_context_->CallInUIThreadSynchronous([this]() {
         presenter_ = provider_->CreatePresenter(
@@ -343,7 +343,7 @@ void GraphicsSystem::OnHostGpuLossFromAnyThread(
     return;
   }
 
-#if !XE_PLATFORM_xendroid
+#if !XE_PLATFORM_xenolith
   // Android (xendroid) fork: do NOT rewrite the config from the emulator
   // process. This path fires routinely on Adreno/Turnip device-loss, and
   // SaveConfig() is a full-cvar dump that reseeds keys absent from the file to

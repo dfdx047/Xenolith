@@ -45,8 +45,8 @@ class InputSystem {
   void AddDriver(std::unique_ptr<InputDriver> driver);
   void ClearDrivers() { drivers_.clear(); }
   size_t driver_count() const { return drivers_.size(); }
-#if XE_PLATFORM_xendroid
-  // XenDroid: the JNI input bridge (xendroid_emu.cpp) needs the raw driver
+#if XE_PLATFORM_xenolith
+  // XenDroid: the JNI input bridge (xenolith_emu.cpp) needs the raw driver
   // pointer to forward Android motion/key events. Guarded so edge desktop stays
   // byte-identical (replaces an earlier accidental blanket `public:` that flipped
   // the whole trailing member section public on all platforms).

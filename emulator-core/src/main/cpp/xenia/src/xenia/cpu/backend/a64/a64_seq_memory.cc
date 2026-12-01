@@ -79,7 +79,7 @@ DEFINE_int32(
     "until the command processor publishes progress (fence, memory or read "
     "pointer writes), at most 500 us, then let the guest re-check; 2 - only "
     "measure the waits (SpinPark log lines). Read at run time "
-    "(debug.xendroid.spin_park on Android).",
+    "(debug.xenolith.spin_park on Android).",
     "CPU");
 
 DEFINE_bool(

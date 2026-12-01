@@ -22,14 +22,14 @@ import dev.dfd.x360.brand.Emblem
 import dev.dfd.x360.look.panel
 import dev.dfd.x360.ui.FacetShape
 import dev.dfd.x360.ui.XTitle
-import xendroid.compose.R
-import xendroid.compose.ui.design.LocalXdNavigator
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.XdArea
-import xendroid.compose.ui.design.XdIcons
-import xendroid.compose.ui.design.XdSingleScreen
-import xendroid.compose.ui.design.XdText
-import xendroid.compose.ui.profile.ProfileAvatar
+import dev.dfd.xenolith.R
+import dev.dfd.xenolith.ui.design.LocalXdNavigator
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.XdArea
+import dev.dfd.xenolith.ui.design.XdIcons
+import dev.dfd.xenolith.ui.design.XdSingleScreen
+import dev.dfd.xenolith.ui.design.XdText
+import dev.dfd.xenolith.ui.profile.ProfileAvatar
 
 /**
  * Xbox Live and achievements: the gamer card, gamerscore, achievements and friends. The layout

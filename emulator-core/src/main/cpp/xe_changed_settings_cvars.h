@@ -13,14 +13,14 @@
 #include "xe_changed_settings.h"
 #include "xenia/base/cvar.h"
 
-namespace xendroid {
+namespace xenolith {
 
 inline std::vector<std::string> CollectChangedSettings() {
   std::vector<CvarSnapshot> snapshots;
   if (cvar::ConfigVars) {
     snapshots.reserve(cvar::ConfigVars->size());
     for (const auto& [name, var] : *cvar::ConfigVars) {
-      // Forced by the app on every Android launch (xendroid_emu.cpp), not a choice.
+      // Forced by the app on every Android launch (xenolith_emu.cpp), not a choice.
       if (name == "host_present_from_non_ui_thread") continue;
       snapshots.push_back({var->category(), var->name(), var->effective_value(),
                            var->default_value(), var->is_transient(),
@@ -47,4 +47,4 @@ inline std::vector<std::string> BootSettings() {
   return boot_settings;
 }
 
-}  // namespace xendroid
+}  // namespace xenolith

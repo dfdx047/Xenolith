@@ -6,8 +6,8 @@
  * Released under the BSD license - see LICENSE in the root for more details. *
  ******************************************************************************
  */
-#ifndef xendroid_XE_OPENSLES_AUDIO_DRIVER_H
-#define xendroid_XE_OPENSLES_AUDIO_DRIVER_H
+#ifndef xenolith_XE_OPENSLES_AUDIO_DRIVER_H
+#define xenolith_XE_OPENSLES_AUDIO_DRIVER_H
 
 #include <atomic>
 #include <mutex>
@@ -89,4 +89,4 @@ namespace xe {
         }
     }
 }
-#endif //xendroid_XE_OPENSLES_AUDIO_DRIVER_H
+#endif //xenolith_XE_OPENSLES_AUDIO_DRIVER_H

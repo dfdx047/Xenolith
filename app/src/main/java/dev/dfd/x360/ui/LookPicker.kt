@@ -59,14 +59,14 @@ import dev.dfd.x360.look.animationClock
 import dev.dfd.x360.look.paletteOf
 import dev.dfd.x360.sound.MenuSounds
 import dev.dfd.x360.sound.Sfx
-import xendroid.compose.R
-import xendroid.compose.ui.design.InputMode
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.XdColors
-import xendroid.compose.ui.design.XdSegmented
-import xendroid.compose.ui.design.XdSlider
-import xendroid.compose.ui.design.XdSwitch
-import xendroid.compose.ui.design.XdText
+import dev.dfd.xenolith.R
+import dev.dfd.xenolith.ui.design.InputMode
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.XdColors
+import dev.dfd.xenolith.ui.design.XdSegmented
+import dev.dfd.xenolith.ui.design.XdSlider
+import dev.dfd.xenolith.ui.design.XdSwitch
+import dev.dfd.xenolith.ui.design.XdText
 
 @Composable
 fun rememberLook(): Look {
@@ -293,7 +293,7 @@ fun CustomColorPicker(
         Text(stringResource(R.string.x_color_light), style = XdText.tiny, color = c.fg2)
         XdSlider(l0 * 100f, { v -> emitHsl(h0, s0, v / 100f) }, 10f..90f, 0, "${(l0 * 100f).toInt()}%", width = 220.dp)
         Text(stringResource(R.string.x_color_hex), style = XdText.tiny, color = c.fg2)
-        xendroid.compose.ui.design.XdTextInput(
+        dev.dfd.xenolith.ui.design.XdTextInput(
             value = hexText,
             onValueChange = { raw ->
                 val clean = raw.uppercase().take(7)
@@ -343,7 +343,7 @@ fun WallpaperPicker(look: Look, edit: ((Look) -> Look) -> Unit) {
         item {
             WallpaperTile(stringResource(R.string.x_wp_custom), shown == WallpaperId.CUSTOM, { pick.launch("image/*") }) {
                 Box(Modifier.fillMaxSize().background(c.s2), contentAlignment = Alignment.Center) {
-                    androidx.compose.material3.Icon(xendroid.compose.ui.design.XdIcons.plus, null, tint = c.fg2)
+                    androidx.compose.material3.Icon(dev.dfd.xenolith.ui.design.XdIcons.plus, null, tint = c.fg2)
                 }
             }
         }
@@ -385,7 +385,7 @@ fun SoundOptions(look: Look, edit: ((Look) -> Look) -> Unit) {
         Text(stringResource(R.string.x_track), style = XdText.labelSm, color = c.fg2)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (m in MusicId.entries) {
-                xendroid.compose.ui.design.XdChip(named("x_track_", m), look.musicShown == m, { MenuSounds.play(Sfx.SWAP); edit { it.copy(music = m) } })
+                dev.dfd.xenolith.ui.design.XdChip(named("x_track_", m), look.musicShown == m, { MenuSounds.play(Sfx.SWAP); edit { it.copy(music = m) } })
             }
         }
         Text(stringResource(R.string.x_music_volume), style = XdText.labelSm, color = c.fg2)
@@ -412,7 +412,7 @@ fun ControlSkinPicker(look: Look, edit: ((Look) -> Look) -> Unit) {
     Text(stringResource(R.string.x_control_skin), style = XdText.labelSm, color = c.fg2)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (s in ControlSkin.entries) {
-            xendroid.compose.ui.design.XdChip(named("x_skin_", s), look.controlSkinShown == s, { MenuSounds.play(Sfx.SWAP); edit { it.copy(controlSkin = s) } })
+            dev.dfd.xenolith.ui.design.XdChip(named("x_skin_", s), look.controlSkinShown == s, { MenuSounds.play(Sfx.SWAP); edit { it.copy(controlSkin = s) } })
         }
     }
 }
@@ -435,11 +435,11 @@ fun LookSettings() {
         val progress by dev.dfd.x360.meta.GameMeta.progress.collectAsStateWithLifecycle()
         var auto by remember { androidx.compose.runtime.mutableStateOf(dev.dfd.x360.home.HomePrefs.autoCovers(context)) }
         XRow(stringResource(R.string.x_cover_auto), trailing = {
-            xendroid.compose.ui.design.XdSwitch(auto, { auto = it; dev.dfd.x360.home.HomePrefs.setAutoCovers(context, it) })
+            dev.dfd.xenolith.ui.design.XdSwitch(auto, { auto = it; dev.dfd.x360.home.HomePrefs.setAutoCovers(context, it) })
         })
         val p = progress
-        xendroid.compose.ui.design.XdButton(
+        dev.dfd.xenolith.ui.design.XdButton(
             if (p != null) stringResource(R.string.x_cover_fetching, p.done, p.total) else stringResource(R.string.x_cover_fetch),
-            { dev.dfd.x360.meta.GameMeta.refetch() }, icon = xendroid.compose.ui.design.XdIcons.download, enabled = p == null)
+            { dev.dfd.x360.meta.GameMeta.refetch() }, icon = dev.dfd.xenolith.ui.design.XdIcons.download, enabled = p == null)
     }
 }

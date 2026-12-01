@@ -142,7 +142,7 @@ timespec DurationToTimeSpec(std::chrono::duration<_Rep, _Period> duration) {
 enum class SignalType {
   kThreadSuspend,
   kThreadUserCallback,
-#if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith
   // pthread_cancel is not available on Android, using a signal handler for
   // simplified PTHREAD_CANCEL_ASYNCHRONOUS-like behavior - not disabling
   // cancellation currently, so should be enough.
@@ -334,7 +334,7 @@ static void PokeMultiWaiters() {
 class PosixConditionBase {
  public:
   PosixConditionBase() {
-#if !XE_PLATFORM_MAC && !XE_PLATFORM_xendroid
+#if !XE_PLATFORM_MAC && !XE_PLATFORM_xenolith
     // Initialize as robust mutex to handle thread termination gracefully.
     pthread_mutexattr_t attr;
     pthread_mutexattr_init(&attr);
@@ -353,7 +353,7 @@ class PosixConditionBase {
 
   virtual WaitResult Wait(std::chrono::milliseconds timeout) {
     bool executed;
-#if XE_PLATFORM_MAC || XE_PLATFORM_xendroid
+#if XE_PLATFORM_MAC || XE_PLATFORM_xenolith
     // Standard locking (no robust mutex support / fork disables it).
     std::unique_lock<std::mutex> lock(mutex_);
 #else
@@ -489,7 +489,7 @@ class PosixConditionBase {
                         : start_time + timeout;
 
     while (true) {
-#if !XE_PLATFORM_ANDROID&&!XE_PLATFORM_xendroid
+#if !XE_PLATFORM_ANDROID&&!XE_PLATFORM_xenolith
       // Cancellation point, clear of the alloc below.
       pthread_testcancel();
 #endif
@@ -515,7 +515,7 @@ class PosixConditionBase {
         auto native_mutex =
             static_cast<pthread_mutex_t*>(handles[i]->mutex_.native_handle());
         int result = pthread_mutex_trylock(native_mutex);
-#if !XE_PLATFORM_xendroid
+#if !XE_PLATFORM_xenolith
         if (result == 0 || result == EOWNERDEAD) {
           if (result == EOWNERDEAD) {
             pthread_mutex_consistent(native_mutex);
@@ -545,7 +545,7 @@ class PosixConditionBase {
         locks.clear();
         if (contended && timeout.count() > 0 &&
             std::chrono::steady_clock::now() < end_time) {
-#if XE_PLATFORM_MAC || XE_PLATFORM_xendroid
+#if XE_PLATFORM_MAC || XE_PLATFORM_xenolith
           std::lock_guard<std::mutex> wait_holder(contended->mutex_);
 #else
           auto contended_native =
@@ -757,7 +757,7 @@ class PosixCondition<Event> : public PosixConditionBase {
 
   // Robust-mutex aware lock (EOWNERDEAD recovery on Linux).
   std::unique_lock<std::mutex> GuardedLock() {
-#if XE_PLATFORM_MAC || XE_PLATFORM_xendroid
+#if XE_PLATFORM_MAC || XE_PLATFORM_xenolith
     return std::unique_lock<std::mutex>(mutex_);
 #else
     auto native_mutex = static_cast<pthread_mutex_t*>(mutex_.native_handle());
@@ -1351,7 +1351,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
   uint64_t affinity_mask() const {
     WaitStarted();
     cpu_set_t cpu_set;
-#if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith
     if (sched_getaffinity(pthread_gettid_np(thread_), sizeof(cpu_set_t),
                           &cpu_set) != 0) {
       assert_always();
@@ -1379,7 +1379,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
         CPU_SET(i, &cpu_set);
       }
     }
-#if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith
     if (sched_setaffinity(pthread_gettid_np(thread_), sizeof(cpu_set_t),
                           &cpu_set) != 0) {
       assert_always();
@@ -1452,7 +1452,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
     WaitStarted();
     std::unique_lock lock(callback_mutex_);
     user_callback_ = std::move(callback);
-#if XE_PLATFORM_xendroid || XE_PLATFORM_MAC
+#if XE_PLATFORM_xenolith || XE_PLATFORM_MAC
     // No si_value payload with pthread_kill (no reliable delivery on the
     // fork's Android build, no pthread_sigqueue on macOS): the handler runs on
     // the target thread and finds its own condition there. A shared slot for
@@ -1577,7 +1577,7 @@ class PosixCondition<Thread> final : public PosixConditionBase {
     if (is_current_thread) {
       pthread_exit(reinterpret_cast<void*>(exit_code));
     }
-#if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith
     if (pthread_kill(thread_, GetSystemSignal(SignalType::kThreadTerminate)) !=
         0) {
       assert_always();
@@ -1963,7 +1963,7 @@ class PosixThread final : public PosixConditionHandle<Thread> {
 thread_local PosixThread* current_thread_ = nullptr;
 
 void* PosixCondition<Thread>::ThreadStartRoutine(void* parameter) {
-#if !XE_PLATFORM_ANDROID&&!XE_PLATFORM_xendroid
+#if !XE_PLATFORM_ANDROID&&!XE_PLATFORM_xenolith
   // Deferred so cancellation unwinds only at safe points, never mid-malloc.
   if (pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED, nullptr) != 0) {
     assert_always();
@@ -2046,7 +2046,7 @@ std::unique_ptr<Thread> Thread::Create(CreationParameters params,
                                        std::function<void()> start_routine) {
   install_signal_handler(SignalType::kThreadSuspend);
   install_signal_handler(SignalType::kThreadUserCallback);
-#if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith
   install_signal_handler(SignalType::kThreadTerminate);
 #endif
   auto thread = std::make_unique<PosixThread>();
@@ -2106,7 +2106,7 @@ static void signal_handler(int signal, siginfo_t* info, void* /*context*/) {
       current_thread_->WaitSuspended();
     } break;
     case SignalType::kThreadUserCallback: {
-#if XE_PLATFORM_xendroid || XE_PLATFORM_MAC
+#if XE_PLATFORM_xenolith || XE_PLATFORM_MAC
       // pthread_kill carries no payload: this handler runs on the target
       // thread, whose condition holds the queued callback.
       if (alertable_state_ && current_thread_) {
@@ -2123,7 +2123,7 @@ static void signal_handler(int signal, siginfo_t* info, void* /*context*/) {
       }
 #endif
     } break;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
     case SignalType::kThreadTerminate: {
       pthread_exit(reinterpret_cast<void*>(-1));
     } break;

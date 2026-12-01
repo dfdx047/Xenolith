@@ -36,19 +36,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.dfd.x360.look.panel
 import dev.dfd.x360.ui.FacetShape
-import xendroid.compose.R
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.XdButton
-import xendroid.compose.ui.design.XdButtonKind
-import xendroid.compose.ui.design.XdButtonSize
-import xendroid.compose.ui.design.XdChip
-import xendroid.compose.ui.design.XdIcons
-import xendroid.compose.ui.design.XdSegmented
-import xendroid.compose.ui.design.XdSheet
-import xendroid.compose.ui.design.XdStepper
-import xendroid.compose.ui.design.XdSwitch
-import xendroid.compose.ui.design.XdText
-import xendroid.compose.ui.design.XdTextInput
+import dev.dfd.xenolith.R
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.XdButton
+import dev.dfd.xenolith.ui.design.XdButtonKind
+import dev.dfd.xenolith.ui.design.XdButtonSize
+import dev.dfd.xenolith.ui.design.XdChip
+import dev.dfd.xenolith.ui.design.XdIcons
+import dev.dfd.xenolith.ui.design.XdSegmented
+import dev.dfd.xenolith.ui.design.XdSheet
+import dev.dfd.xenolith.ui.design.XdStepper
+import dev.dfd.xenolith.ui.design.XdSwitch
+import dev.dfd.xenolith.ui.design.XdText
+import dev.dfd.xenolith.ui.design.XdTextInput
 
 /** Controls › Macros: the list, and a sheet to make or change one. */
 @Composable
@@ -73,7 +73,7 @@ fun MacrosSection() {
             }
         }
         XdButton(stringResource(R.string.x_mac_new), {
-            editing = Macro(System.currentTimeMillis(), "M${macros.size + 1}", steps = listOf(MacroStep(listOf(xendroid.compose.gamepad.Kc.A), 80)))
+            editing = Macro(System.currentTimeMillis(), "M${macros.size + 1}", steps = listOf(MacroStep(listOf(dev.dfd.xenolith.gamepad.Kc.A), 80)))
         }, icon = XdIcons.plus, kind = XdButtonKind.PRIMARY, size = XdButtonSize.SM)
     }
     editing?.let { start -> MacroSheet(start, onDone = { editing = null }) }

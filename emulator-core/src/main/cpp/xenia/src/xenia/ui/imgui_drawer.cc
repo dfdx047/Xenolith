@@ -28,7 +28,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "third_party/stb/stb_image.h"
 
-#if XE_PLATFORM_LINUX&&!(XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid)
+#if XE_PLATFORM_LINUX&&!(XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith)
 #include <fontconfig/fontconfig.h>
 #endif
 
@@ -411,7 +411,7 @@ bool ImGuiDrawer::LoadWindowsFont(ImGuiIO& io, ImFontConfig& font_config,
   return true;
 #endif
 
-#if XE_PLATFORM_LINUX && !(XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid)
+#if XE_PLATFORM_LINUX && !(XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith)
   // On Linux, use fontconfig to find the system's default sans-serif font
   // (XenDroid: Android defines XE_PLATFORM_LINUX but has no fontconfig; fall
   // through to the no-system-font path and use imgui's embedded font).
@@ -493,7 +493,7 @@ bool ImGuiDrawer::LoadJapaneseFont(ImGuiIO& io, float font_size) {
   return true;
 #endif
 
-#if XE_PLATFORM_LINUX&&!(XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid)
+#if XE_PLATFORM_LINUX&&!(XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith)
   // On Linux, find and merge CJK font using fontconfig
   FcConfig* config = FcInitLoadConfigAndFonts();
   if (!config) {

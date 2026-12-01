@@ -985,7 +985,7 @@ bool COMMAND_PROCESSOR::ExecutePacketType3_WAIT_REG_MEM(
   uint64_t backoff_us = 50;
   // Time spent with the condition unmet, for the GpuFrame stats.
   uint64_t unmet_begin_ns = 0;
-  // debug.xendroid.wrm_log: the value seen on the first check.
+  // debug.xenolith.wrm_log: the value seen on the first check.
   const bool log_unmet = XE_UNLIKELY(wrm_log_left_ != 0);
   uint32_t first_value = 0;
   uint64_t log_begin_ns = 0;
@@ -1415,7 +1415,7 @@ bool COMMAND_PROCESSOR::ExecutePacketType3_EVENT_WRITE_EXT(
       byte_swap<unsigned short>(0),  // min z
       byte_swap<unsigned short>(1),  // max z
   };
-  // debug.xendroid.fake_extents experiment (see BinTrace): pretend every draw
+  // debug.xenolith.fake_extents experiment (see BinTrace): pretend every draw
   // covers only one 256-row band, or nothing.
   if (XE_UNLIKELY(bin_trace_.fake_extents_mode)) {
     const uint32_t mode = bin_trace_.fake_extents_mode;

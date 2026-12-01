@@ -37,16 +37,16 @@ import dev.dfd.x360.sound.Sfx
 import dev.dfd.x360.ui.FacetShape
 import dev.dfd.x360.ui.HomeCard
 import dev.dfd.x360.ui.HomeCards
-import xendroid.compose.R
-import xendroid.compose.driver.DriverInfo
-import xendroid.compose.driver.DriverRepository
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.XdBar
-import xendroid.compose.ui.design.XdButton
-import xendroid.compose.ui.design.XdButtonKind
-import xendroid.compose.ui.design.XdButtonSize
-import xendroid.compose.ui.design.XdIcons
-import xendroid.compose.ui.design.XdText
+import dev.dfd.xenolith.R
+import dev.dfd.xenolith.driver.DriverInfo
+import dev.dfd.xenolith.driver.DriverRepository
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.XdBar
+import dev.dfd.xenolith.ui.design.XdButton
+import dev.dfd.xenolith.ui.design.XdButtonKind
+import dev.dfd.xenolith.ui.design.XdButtonSize
+import dev.dfd.xenolith.ui.design.XdIcons
+import dev.dfd.xenolith.ui.design.XdText
 
 /** At most this many drivers of a developer are listed (their newest). */
 private const val PER_DEVELOPER = 20

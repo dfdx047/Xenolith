@@ -24,7 +24,7 @@
 #include "xenia/kernel/xboxkrnl/xecrypt_sha.h"
 #include "xenia/vfs/devices/host_path_device.h"
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 DEFINE_string(logged_profile_slot_0_xuid, "",
               "XUID of the profile to load on boot in slot 0", "Profiles");
 #else

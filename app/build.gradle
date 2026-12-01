@@ -39,7 +39,7 @@ def buildBaseCommit = buildIdentity.getProperty('base') ?: (project.findProperty
 def buildChangeset = buildIdentity.getProperty('changeset') ?: (buildIdentityFile.isFile() ? '' : 'unknown')
 // Published builds get their SemVer from CI (tools/release_version.py: "1.2.0", or
 // "1.3.0-preview.88"); the others are named after their commit.
-def buildVersionName = project.findProperty('xendroidVersionName') ?: project.findProperty('gitHash') ?:
+def buildVersionName = project.findProperty('xenolithVersionName') ?: project.findProperty('gitHash') ?:
     (buildChangeset ? "${buildBaseCommit}+local.${buildChangeset}" : buildBaseCommit)
 
 def engineLicensesDir = layout.buildDirectory.dir('generated/engineLicenseAssets')
@@ -54,14 +54,14 @@ def syncEngineLicenses = tasks.register('syncEngineLicenses', Sync) {
         from('../emulator-core/src/main/cpp/third_party/lsfg-dxbc/LICENSE.md') { rename { 'dxbc-license.txt' } }
         from('../emulator-core/src/main/cpp/third_party/sgsr/LICENSE') { rename { 'sgsr-BSD-3-Clause.txt' } }
         from('../emulator-core/src/main/cpp/xenia/third_party/mbedtls/LICENSE') { rename { 'mbedtls-license.txt' } }
-        from('../THIRD-PARTY-NOTICES.md') { rename { 'xendroid-notices.txt' } }
-        from('../LICENSE') { rename { 'xendroid-AGPL-3.0.txt' } }
+        from('../THIRD-PARTY-NOTICES.md') { rename { 'xenolith-notices.txt' } }
+        from('../LICENSE') { rename { 'xenolith-AGPL-3.0.txt' } }
     }
 }
 tasks.named('preBuild').configure { dependsOn(syncEngineLicenses) }
 
 android {
-    namespace 'xendroid.compose'
+    namespace 'dev.dfd.xenolith'
     compileSdk 35
     // Pin like :emulator-core - without this AGP wants its default NDK for the
     // strip task; when that NDK is absent (CI) it packages libe.so UNSTRIPPED.
@@ -72,9 +72,9 @@ android {
         // 29+ matches :emulator-core (native ELF TLS in libe.so).
         minSdk 29
         targetSdk 35
-        // CI passes a monotonic number (-PxendroidVersionCode=<run number>); local builds
+        // CI passes a monotonic number (-PxenolithVersionCode=<run number>); local builds
         // stay 1, which the updater treats as "unordered, never offer an update".
-        versionCode((project.findProperty('xendroidVersionCode') ?: '1') as String as int)
+        versionCode((project.findProperty('xenolithVersionCode') ?: '1') as String as int)
         versionName buildVersionName
         buildConfigField 'String', 'BUILD_BASE_COMMIT', "\"${buildBaseCommit}\""
         // Empty for a clean checkout (CI); otherwise the digest of uncommitted changes.
@@ -86,7 +86,7 @@ android {
         ndk { abiFilters 'arm64-v8a' }
         // Release feed of the regular .fork package; "" disables the update check.
         buildConfigField 'String', 'UPDATE_REPOSITORY',
-            "\"${project.findProperty('xendroidUpdateRepo') ?: ''}\""
+            "\"${project.findProperty('xenolithUpdateRepo') ?: ''}\""
     }
 
     sourceSets {
@@ -115,7 +115,7 @@ android {
     // HWASan libc. That must only happen in the sanitizer build: packaging it
     // unconditionally leaves normal builds running on the hwasan allocator,
     // which quietly changes both stability and profiling.
-    if (System.getenv('XENDROID_HWASAN') == 'true') {
+    if (System.getenv('XENOLITH_HWASAN') == 'true') {
         sourceSets {
             main {
                 resources.srcDirs += 'src/hwasan-res'
@@ -144,7 +144,7 @@ android {
                 // `-Pscreenshots=<dir>` writes the prints of the screen tests there (docs/ui-redesign/
                 // prints/app); without it they still render every screen, as smoke tests.
                 def shots = project.findProperty('screenshots')
-                if (shots) systemProperty 'xendroid.screenshots', file(shots).absolutePath
+                if (shots) systemProperty 'xenolith.screenshots', file(shots).absolutePath
                 maxHeapSize = '3g'
             }
         }
@@ -167,7 +167,7 @@ android {
 
     buildTypes {
         // Own application id so a debug build installs alongside a release one.
-        // The java namespace stays xendroid.compose, so JNI FindClass is unaffected.
+        // The java namespace stays dev.dfd.xenolith, so JNI FindClass is unaffected.
         debug {
             applicationIdSuffix '.debug'
             versionNameSuffix '-debug'
@@ -179,7 +179,7 @@ android {
             debuggable false
             matchingFallbacks = ['debug']
         }
-        // A debug build under xendroid.compose.uitest, only for the instrumented tests: data,
+        // A debug build under dev.dfd.xenolith.uitest, only for the instrumented tests: data,
         // providers (authorities follow the application id) and permissions are its own.
         uitest {
             initWith debug
@@ -188,12 +188,13 @@ android {
             matchingFallbacks = ['debug']
         }
         release {
-            // -PxendroidReleaseIdSuffix=.fork.opt installs a test build alongside the
-            // regular one; -PxendroidReleaseDebuggable allows run-as/simpleperf on it.
-            applicationIdSuffix project.findProperty('xendroidReleaseIdSuffix') ?: ''
-            debuggable project.hasProperty('xendroidReleaseDebuggable')
-            minifyEnabled false
-            shrinkResources false
+            // -PxenolithReleaseIdSuffix=.fork.opt installs a test build alongside the
+            // regular one; -PxenolithReleaseDebuggable allows run-as/simpleperf on it.
+            applicationIdSuffix project.findProperty('xenolithReleaseIdSuffix') ?: ''
+            debuggable project.hasProperty('xenolithReleaseDebuggable')
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (signingConfigs.release.storeFile != null && signingConfigs.release.storeFile.isFile()) {
                 signingConfig signingConfigs.release
             }

@@ -30,9 +30,9 @@ import coil.compose.AsyncImage
 import dev.dfd.x360.brand.Brand
 import dev.dfd.x360.brand.drawEmblem
 import dev.dfd.x360.meta.GameMeta
-import xendroid.compose.data.Game
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.lerp
+import dev.dfd.xenolith.data.Game
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.lerp
 import java.io.File
 
 /** What a cover shows: the user's own, the box art, the game's 64 px icon, or a drawn one. */

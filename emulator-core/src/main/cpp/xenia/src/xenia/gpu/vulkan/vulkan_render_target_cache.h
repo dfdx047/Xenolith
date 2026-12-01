@@ -180,7 +180,7 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
   // height / 8. 0 if there was nothing to do.
   uint32_t last_resolve_key() const { return last_resolve_key_; }
   // What the last Resolve worked out from the registers, for dumping its
-  // destination (debug.xendroid.frame_dump).
+  // destination (debug.xenolith.frame_dump).
   const draw_util::ResolveInfo& last_resolve_info() const {
     return last_resolve_info_;
   }

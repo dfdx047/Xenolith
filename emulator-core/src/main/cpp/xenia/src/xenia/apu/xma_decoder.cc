@@ -16,7 +16,7 @@
 #include "xenia/apu/xma_context_old.h"
 
 #include "xenia/base/cvar.h"
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 #include <sys/resource.h>
 #endif
 
@@ -215,7 +215,7 @@ X_STATUS XmaDecoder::Setup(kernel::KernelState* kernel_state) {
 
 void XmaDecoder::WorkerThreadMain() {
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // Set here, not at the creation site: XThread applies its own priority
   // after Create, and its kNormal maps to nice 4, below the Android default.
   errno = 0;

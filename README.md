@@ -170,6 +170,12 @@ All head-to-head tests below were captured **side by side on the exact same devi
 3. Open Xenolith, grant storage access, and select your Xbox 360 games folder.
 4. **Upgrading to future versions (`v0.2`, `v0.3`, ...):** Simply install the newer Xenolith APK directly over your existing installation — all saves, profiles, drivers, and settings are preserved automatically.
 
+### External Frontend Launch Intent
+External frontends (such as ES-DE, Daijishō, or Beacon) can launch a game directly in `dev.dfd.xenolith` using:
+- Action: `dev.dfd.xenolith.action.LAUNCH_GAME` (legacy alias `xendroid.intent.action.xendroid` remains supported)
+- Activity: `dev.dfd.xenolith/dev.dfd.xenolith.EmulatorHostActivity`
+- Extra or Data URI: `game_uri` (string URI) or `Intent.data` pointing to the game file/document.
+
 ---
 
 ## Building from Source

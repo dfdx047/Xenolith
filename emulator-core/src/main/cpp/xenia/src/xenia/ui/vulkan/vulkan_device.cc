@@ -24,7 +24,7 @@
 #include <unordered_map>
 #include <vector>
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include <dirent.h>
 #include "third_party/libadrenotools/include/adrenotools/bcenabler.h"
 #include "third_party/libadrenotools/include/adrenotools/driver.h"
@@ -273,7 +273,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   VkPhysicalDeviceFeatures supported_features = {};
   ifn.vkGetPhysicalDeviceFeatures(physical_device, &supported_features);
   bool bcn_patched_for_device = false;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   // Older stock Qualcomm Adreno 6xx drivers (512.<514) support BCn texture
   // decompression in hardware but mask format properties in software. Patch
   // vkGetPhysicalDeviceFormatProperties once per process when running on the
@@ -534,7 +534,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
         cvars::vulkan_fragment_shading_rate) {
       XE_UI_VULKAN_STRUCT_EXTENSION(KHR_fragment_shading_rate)
     }
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
     // ZeroFG's A->B handoff shares Source images with device B as
     // AHardwareBuffers and synchronizes through sync_files. Enable these optional
     // capabilities up front so runtime Off->On does not recreate Source.
@@ -547,7 +547,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
 #endif
   }
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   if (presenter_device) {
     XE_UI_VULKAN_STRUCT_EXTENSION(
         ANDROID_external_memory_android_hardware_buffer)
@@ -1218,7 +1218,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   QueueFamily& graphics_compute_queue_family =
       device->queue_families_[device->queue_family_graphics_compute_];
   size_t graphics_compute_queue_count = 1;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   // Device B: queue 1 for Main Surface egress, so copy/present is its own
   // KGSL context and the Generation/Post backlog on B:0 cannot drag it.
   // Device A keeps XenDroid's normal queue request.
@@ -1521,7 +1521,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
     XE_UI_VULKAN_FEATURE(sparseBinding)
     XE_UI_VULKAN_FEATURE(sparseResidencyBuffer)
   }
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   if (with_gpu_emulation || presenter_device) {
     XE_UI_VULKAN_FEATURE(shaderStorageImageExtendedFormats)
   }
@@ -1613,7 +1613,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
         XE_UI_VULKAN_FEATURE_2(features_1_3, dynamicRendering);
       }
     }
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
     if (with_gpu_emulation || presenter_device) {
       XE_UI_VULKAN_FEATURE_2(features_1_3, synchronization2);
     }
@@ -2001,7 +2001,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
 
   // Create the device.
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   // ZeroFG's device asks KGSL for a higher priority than the game's (KGSL's
   // default 8): on a saturated GPU its small work then runs first instead of
   // waiting behind the game's frames and completing in clumps (a copy of 8 ms
@@ -2031,7 +2031,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
     device_create_result = ifn.vkCreateDevice(
         physical_device, &device_create_info, nullptr, &device->device_);
   }
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   if (presenter_device) {
     adrenotools_set_context_priority(0);
     XELOGI(
@@ -2436,7 +2436,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
     }
   }
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   if (device->extensions_.ext_KHR_external_semaphore_fd) {
     device->vkGetSemaphoreFdKHR_ = PFN_vkGetSemaphoreFdKHR(
         ifn.vkGetDeviceProcAddr(device->device_, "vkGetSemaphoreFdKHR"));
@@ -2475,7 +2475,7 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   }
 
   if (presenter_device) {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
     const auto& p = device->properties_;
     if (!p.synchronization2 || !device->vkCmdPipelineBarrier2_ ||
         !device->vkDeviceWaitIdle_ || !p.timelineSemaphore || !p.shaderInt16 ||
@@ -2801,7 +2801,7 @@ void VulkanDevice::LogFaultInfo() {
 }
 
 std::optional<uint32_t> VulkanDevice::QueryGpuBusyPermille() const {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   auto parse_busy_line = [](const char* line) -> std::optional<uint32_t> {
     if (!line || !*line) {
       return std::nullopt;

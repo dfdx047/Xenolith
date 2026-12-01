@@ -12,11 +12,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import xendroid.compose.ui.design.InputMode
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.XdSwitch
-import xendroid.compose.ui.design.XdText
-import xendroid.compose.ui.design.XdTheme
+import dev.dfd.xenolith.ui.design.InputMode
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.XdSwitch
+import dev.dfd.xenolith.ui.design.XdText
+import dev.dfd.xenolith.ui.design.XdTheme
 
 @Composable
 private fun AdaptiveKitPreviewContent() {

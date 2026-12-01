@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import xendroid.compose.ui.design.Xd
+import dev.dfd.xenolith.ui.design.Xd
 import kotlin.math.max
 import kotlin.math.roundToInt
 

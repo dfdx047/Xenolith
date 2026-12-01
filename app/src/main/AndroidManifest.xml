@@ -39,7 +39,7 @@
          Performance/Battery modes) and OEM game boosters key off it; game_mode_config says what
          the platform may and may not do to a session (no downscaling, no FPS override). -->
     <application
-        android:name="xendroid.compose.Application"
+        android:name="dev.dfd.xenolith.XenolithApp"
         android:localeConfig="@xml/locales_config"
         android:allowBackup="true"
         android:appCategory="game"
@@ -47,7 +47,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.xendroidCompose">
+        android:theme="@style/Theme.Xenolith">
         <meta-data android:name="android.game_mode_config" android:resource="@xml/game_mode_config" />
         <!-- configChanges (incl. orientation|screenSize): the layout editor FORCES the screen
              orientation via requestedOrientation so each touch layout previews as it appears
@@ -55,7 +55,7 @@
              in-progress edits and reverting to landscape), which is why "Portrait" appeared to
              do nothing. Compose handles the config change via recomposition. -->
         <activity
-            android:name="xendroid.compose.MainActivity"
+            android:name="dev.dfd.xenolith.MainActivity"
             android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:exported="true">
             <intent-filter>
@@ -73,16 +73,17 @@
              font size in system settings while a game is in the background would otherwise
              recreate this Activity, and onDestroy ends the single-shot process (the game). -->
         <activity
-            android:name="xendroid.compose.EmulatorHostActivity"
+            android:name="dev.dfd.xenolith.EmulatorHostActivity"
             android:process=":emu"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|colorMode|touchscreen|mcc|mnc|fontWeightAdjustment|grammaticalGender"
             android:windowSoftInputMode="adjustNothing"
-            android:theme="@style/Theme.xendroidEmu">
-            <!-- In-app launch: GameLibraryViewModel.buildLaunchIntent (xendroid + setPackage). -->
+            android:theme="@style/Theme.XenolithEmu">
+            <!-- In-app launch + external frontends (keeps legacy xendroid alias alongside new action). -->
             <intent-filter>
+                <action android:name="dev.dfd.xenolith.action.LAUNCH_GAME" />
                 <action android:name="xendroid.intent.action.xendroid" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
@@ -95,28 +96,28 @@
         <!-- Isolated Vulkan custom driver probe (vkCreateInstance + vkCreateDevice) so a
              damaged or incompatible .zip ICD crashes only :driver_probe, never UI or :emu. -->
         <activity
-            android:name="xendroid.compose.driver.DriverProbeActivity"
+            android:name="dev.dfd.xenolith.driver.DriverProbeActivity"
             android:process=":driver_probe"
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- No android:process on purpose: must land in the main process. -->
         <service
-            android:name="xendroid.compose.core.MainAliveService"
+            android:name="dev.dfd.xenolith.core.MainAliveService"
             android:exported="false" />
         <service
-            android:name="xendroid.compose.ui.compress.ZarCompressService"
+            android:name="dev.dfd.xenolith.ui.compress.ZarCompressService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
         <!-- Status of an in-app update's install session (shows the system confirmation). -->
         <receiver
-            android:name="xendroid.compose.updater.UpdateInstallReceiver"
+            android:name="dev.dfd.xenolith.updater.UpdateInstallReceiver"
             android:exported="false" />
         <!-- L07: user data in the system file manager. Same class name and authority as
              before (it lived in :emulator-core), so grants already given keep working. Only
              the system DocumentsUI (MANAGE_DOCUMENTS) calls it; apps get per-folder grants. -->
         <provider
-            android:name="xendroid.compose.DocumentsProvider"
+            android:name="dev.dfd.xenolith.DocumentsProvider"
             android:authorities="${applicationId}.DocumentsProvider"
             android:exported="true"
             android:grantUriPermissions="true"

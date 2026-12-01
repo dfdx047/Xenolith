@@ -30,7 +30,7 @@
 #include <dlfcn.h>
 #endif
 
-#if XE_PLATFORM_xendroid||XE_PLATFORM_ANDROID
+#if XE_PLATFORM_xenolith||XE_PLATFORM_ANDROID
 #include <sys/system_properties.h>
 #include <unistd.h>
 
@@ -109,7 +109,7 @@ DEFINE_int32(
     "losing focus: on a POCO F7 (Adreno 825), after opening the notification "
     "shade Forza Horizon ran at half its frame rate (GPU 48 -> 101 ms per "
     "frame) until restarted; requesting it again restores it at once. Read at "
-    "run time (debug.xendroid.turbo_reassert on Android).",
+    "run time (debug.xenolith.turbo_reassert on Android).",
     "Vulkan");
 DEFINE_string(
         turnip_debug, "sysmem",
@@ -181,7 +181,7 @@ namespace xe {
 namespace ui {
 namespace vulkan {
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 namespace {
 // Set once the custom driver path has made the first request.
 std::atomic<bool> gpu_power_control_in_use{false};
@@ -248,12 +248,12 @@ std::unique_ptr<VulkanInstance> VulkanInstance::Create(
 
   bool functions_loaded = true;
 #if XE_PLATFORM_LINUX
-#if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith
   const char* const loader_library_name = "libvulkan.so";
 #else
   const char* const loader_library_name = "libvulkan.so.1";
 #endif
-#if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith
     // Turnip reads TU_DEBUG from the environment at vkCreateInstance, so set it
     // before the driver is loaded. Default "sysmem" forces untiled rendering,
     // which avoids a class of Adreno GPU hangs (device-loss).
@@ -371,7 +371,7 @@ std::unique_ptr<VulkanInstance> VulkanInstance::Create(
       vulkan_instance->loader_ =
           dlopen(loader_library_name, RTLD_NOW | RTLD_LOCAL);
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
     }
 #endif
 
@@ -890,7 +890,7 @@ std::unique_ptr<VulkanInstance> VulkanInstance::Create(
 
 VulkanInstance::~VulkanInstance() {
   ReleaseGpuPowerControl("instance_destroy");
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   gpu_power_control_in_use.store(false, std::memory_order_relaxed);
 #endif
   if (instance_) {

@@ -1,6 +1,6 @@
 package dev.dfd.x360.ui
 
-import xendroid.compose.ui.design.focusRing
+import dev.dfd.xenolith.ui.design.focusRing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -58,8 +58,8 @@ import androidx.compose.foundation.layout.widthIn
 import dev.dfd.x360.look.panel
 import dev.dfd.x360.sound.MenuSounds
 import dev.dfd.x360.sound.Sfx
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.XdText
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.XdText
 
 /**
  * The project's corner: rounded, with one corner cut on the diagonal, like a dressed stone block.
@@ -245,7 +245,7 @@ val LocalHelpBehindButton = androidx.compose.runtime.staticCompositionLocalOf { 
 /** The small "?" that opens a row's explanation, with an accessible 48dp hit target. */
 @Composable
 fun HelpButton(open: Boolean, onToggle: () -> Unit) {
-    val c = xendroid.compose.ui.design.Xd.colors
+    val c = dev.dfd.xenolith.ui.design.Xd.colors
     val circle = androidx.compose.foundation.shape.CircleShape
     androidx.compose.foundation.layout.Box(
         Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
@@ -265,7 +265,7 @@ fun HelpButton(open: Boolean, onToggle: () -> Unit) {
         ) {
             androidx.compose.material3.Text(
                 "?",
-                style = xendroid.compose.ui.design.XdText.labelSm.copy(fontSize = 13.sp),
+                style = dev.dfd.xenolith.ui.design.XdText.labelSm.copy(fontSize = 13.sp),
                 color = if (open) c.acc else c.fg2,
             )
         }
@@ -339,9 +339,9 @@ fun XOptionRow(
 @Composable
 fun HelpText(open: Boolean, text: String?) {
     if (text.isNullOrBlank()) return
-    val c = xendroid.compose.ui.design.Xd.colors
+    val c = dev.dfd.xenolith.ui.design.Xd.colors
     androidx.compose.animation.AnimatedVisibility(open) {
-        androidx.compose.material3.Text(text, style = xendroid.compose.ui.design.XdText.note, color = c.fg3,
+        androidx.compose.material3.Text(text, style = dev.dfd.xenolith.ui.design.XdText.note, color = c.fg3,
             modifier = Modifier.padding(top = 4.dp).widthIn(max = 640.dp))
     }
 }
@@ -530,7 +530,7 @@ fun XCollapsibleSection(
                 if (!subtitle.isNullOrBlank()) Text(subtitle, style = XdText.tiny, color = c.fg3)
             }
             Icon(
-                xendroid.compose.ui.design.XdIcons.chevD,
+                dev.dfd.xenolith.ui.design.XdIcons.chevD,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = angle },
                 tint = if (expanded) c.acc else c.fg2,

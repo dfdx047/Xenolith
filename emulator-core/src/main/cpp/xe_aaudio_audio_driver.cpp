@@ -317,7 +317,7 @@ aaudio_data_callback_result_t AAudioAudioDriver::AudioCallback(
     driver->stat_unexpected_frames_.store(numFrames, std::memory_order_relaxed);
   }
 
-  // debug.xendroid.aaudio_stall: a device whose stream stops calling back,
+  // debug.xenolith.aaudio_stall: a device whose stream stops calling back,
   // as far as the guest and the stall check can tell - silence, nothing
   // consumed, nothing counted. 1 - exclusive streams only, 2 - every stream.
   const uint32_t inject = driver->inject_stall_.load(std::memory_order_relaxed);
@@ -599,12 +599,12 @@ void AAudioAudioDriver::RecoveryThreadMain() {
     if (now - inject_polled >= std::chrono::seconds(1)) {
       inject_polled = now;
       char value[PROP_VALUE_MAX] = {};
-      __system_property_get("debug.xendroid.aaudio_stall", value);
+      __system_property_get("debug.xenolith.aaudio_stall", value);
       const uint32_t inject =
           (value[0] == '1' || value[0] == '2') ? uint32_t(value[0] - '0') : 0;
       if (inject != inject_stall_.load(std::memory_order_relaxed)) {
         inject_stall_.store(inject, std::memory_order_relaxed);
-        XELOGW("debug.xendroid.aaudio_stall = {}", inject);
+        XELOGW("debug.xenolith.aaudio_stall = {}", inject);
       }
     }
 #endif

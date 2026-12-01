@@ -133,7 +133,7 @@ class VulkanGPUCompletionTimeline : public GPUCompletionTimeline {
 
   void UpdateCompletedSubmission() override;
 
-  // debug.xendroid.fence_collect experiment. A status poll of a still-pending
+  // debug.xenolith.fence_collect experiment. A status poll of a still-pending
   // fence blocks until it retires on Turnip/kgsl, so an unbounded walk over
   // the pending fences waits for the GPU to drain completely. With bounded
   // collection, awaits poll only up to the awaited submission, and reclaiming

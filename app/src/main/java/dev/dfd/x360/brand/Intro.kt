@@ -39,8 +39,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dfd.x360.look.LookStyle
-import xendroid.compose.ui.design.XdColors
-import xendroid.compose.ui.design.lerp
+import dev.dfd.xenolith.ui.design.XdColors
+import dev.dfd.xenolith.ui.design.lerp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max

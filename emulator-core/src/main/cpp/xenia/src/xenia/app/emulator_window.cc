@@ -187,7 +187,7 @@ void EmulatorWindow::SetupGraphicsSystemPresenterPainting() {
     return;
   }
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   XELOGI("SetupGraphicsSystemPresenterPainting: window={} presenter={}",
          static_cast<void*>(window_.get()), static_cast<void*>(presenter));
 #endif

@@ -22,7 +22,7 @@
 #include "xenia/base/math.h"
 #include "xenia/vfs/devices/disc_image_entry.h"
 #include "xenia/vfs/gdfx_util.h"
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include "xenia/vfs/saf_tree_device.h"
 #endif
 
@@ -69,7 +69,7 @@ DiscImageDevice::~DiscImageDevice() {
 
 bool DiscImageDevice::OpenStreamingHandle() {
   int fd = -1;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const std::string path_utf8 = xe::path_to_utf8(host_path_);
   if (saf::IsSafContentUri(path_utf8)) {
     fd = saf::OpenUriReadFd(path_utf8);

@@ -7,7 +7,7 @@
 
 #include "xenia/ui/host_message_box.h"
 
-namespace xendroid {
+namespace xenolith {
 
 namespace {
 
@@ -93,4 +93,4 @@ void CancelAllMessageBox() {
   g_cv.notify_all();
 }
 
-}  // namespace xendroid
+}  // namespace xenolith

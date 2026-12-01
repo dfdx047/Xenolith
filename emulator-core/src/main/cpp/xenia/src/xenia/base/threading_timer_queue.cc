@@ -42,7 +42,7 @@ using WaitItem = TimerQueueWaitItem;
     edit2: (30.12.2024) After uplifting version of MSVC compiler Xenia cannot be
    correctly initialized if you're using proton.
 */
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 // Android: the spin wait yields without end between timers, and every wait
 // re-read the CPU count from sysfs - ~13% of a core on a POCO F7. Block on a
 // condition variable until the next due time or a newly queued timer instead
@@ -93,7 +93,7 @@ class TimerQueue {
     while (!shutdown_.load(std::memory_order_relaxed)) {
       {
         // Consume new wait items and add them to sorted wait queue
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
         // A finite deadline for the blocking wait when idle - the loop just
         // comes back here.
         const clock::time_point idle_deadline =

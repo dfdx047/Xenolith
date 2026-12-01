@@ -16,7 +16,7 @@
 #include "xenia/vfs/devices/xcontent_devices/stfs_container_device.h"
 #include "xenia/vfs/devices/xcontent_devices/svod_container_device.h"
 #include "xenia/vfs/file.h"
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include "xenia/vfs/saf_tree_device.h"
 #endif
 
@@ -30,7 +30,7 @@ XContentContainerDevice::CreateContentDevice(
   std::unique_ptr<xe::filesystem::FileHandle> file;
   uintmax_t file_size = 0;
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const std::string path_utf8 = xe::path_to_utf8(host_path);
   if (saf::IsSafContentUri(path_utf8)) {
     file = saf::OpenUriFileHandle(path_utf8);
@@ -184,7 +184,7 @@ bool XContentContainerDevice::IsContainerFile(
 std::unique_ptr<XContentContainerHeader>
 XContentContainerDevice::ReadContainerHeader(
     const std::filesystem::path& file_path) {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const std::string path_utf8 = xe::path_to_utf8(file_path);
   if (saf::IsSafContentUri(path_utf8)) {
     auto handle = saf::OpenUriFileHandle(path_utf8);

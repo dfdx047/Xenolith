@@ -494,7 +494,7 @@ int register_Emulator$Config(JNIEnv* env){
             { "native_free_config", "(J)V", (void *) j_free_config },
             { "native_config_updates", "()[Ljava/lang/String;", (void *) j_config_updates },
     };
-    jclass clazz = env->FindClass("xendroid/emulator/Emulator$Config");
+    jclass clazz = env->FindClass("dev/dfd/xenolith/emulator/Emulator$Config");
     return env->RegisterNatives(clazz,methods, sizeof(methods)/sizeof(methods[0]));
 }
 
@@ -503,7 +503,7 @@ int register_Emulator$Config(JNIEnv* env){
 static void j_setup_game_path(JNIEnv* env,jobject self,jobject path ){
 
     jclass path_cls;
-    if(env->IsInstanceOf(path,path_cls=env->FindClass("xendroid/emulator/Emulator$Path"))){
+    if(env->IsInstanceOf(path,path_cls=env->FindClass("dev/dfd/xenolith/emulator/Emulator$Path"))){
         jfieldID f_fd  = env->GetFieldID(path_cls, "fd", "I");
         ae::boot_game_fd=env->GetIntField(path, f_fd);
         ae::boot_type=ae::BOOT_TYPE_WITH_FD;
@@ -571,7 +571,7 @@ static jstring j_boot_failure(JNIEnv* env,jobject self){
 int register_Emulator(JNIEnv* env){
     static const JNINativeMethod methods[] = {
             { "setup_game_path", "(Ljava/lang/String;)V", (void *) j_setup_game_path },
-            { "setup_game_path", "(Lxendroid/emulator/Emulator$Path;)V", (void *) j_setup_game_path },
+            { "setup_game_path", "(Ldev/dfd/xenolith/emulator/Emulator$Path;)V", (void *) j_setup_game_path },
             { "setup_surface", "(Landroid/view/Surface;)V", (void *) j_setup_surface },
             { "boot", "()V", (void *) j_boot },
             { "key_event", "(IZI)V", (void *) j_key_event },
@@ -584,5 +584,5 @@ int register_Emulator(JNIEnv* env){
             { "flush_gpu_caches", "()V", (void *) j_flush_gpu_caches },
             { "boot_failure", "()Ljava/lang/String;", (void *) j_boot_failure },
     };
-    return env->RegisterNatives(env->FindClass("xendroid/emulator/Emulator"),methods, sizeof(methods)/sizeof(methods[0]));
+    return env->RegisterNatives(env->FindClass("dev/dfd/xenolith/emulator/Emulator"),methods, sizeof(methods)/sizeof(methods[0]));
 }

@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import xendroid.compose.R
+import dev.dfd.xenolith.R
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min

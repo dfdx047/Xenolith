@@ -330,7 +330,7 @@ class Emulator {
   X_STATUS InstallContentPackage(const std::filesystem::path& path,
                                  ContentInstallEntry& installation_info);
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // Walk an already-mounted disc device's VFS and pack every file/dir straight
   // into a verified .zar at outputFile (no host temp extraction). The caller
   // (JNI layer) owns the device + its backing real-path mmap lifetime.
@@ -362,7 +362,7 @@ class Emulator {
   void RelaunchTitle(const std::string& host_path,
                      const std::string& launch_module, uint32_t launch_flags,
                      std::vector<uint8_t> launch_data
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
                      ,
                      // thread_id of the parked guest caller (the XThread that
                      // called XamLoaderLaunchTitle and now sleeps forever). The

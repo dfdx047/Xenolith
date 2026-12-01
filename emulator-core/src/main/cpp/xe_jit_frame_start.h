@@ -1,5 +1,5 @@
-#ifndef XENDROID_XE_JIT_FRAME_START_H_
-#define XENDROID_XE_JIT_FRAME_START_H_
+#ifndef XENOLITH_XE_JIT_FRAME_START_H_
+#define XENOLITH_XE_JIT_FRAME_START_H_
 
 #include <algorithm>
 #include <cstdint>
@@ -68,4 +68,4 @@ inline int64_t ComputeJitFrameStartDelayUs(int32_t mode, uint64_t swap_ns,
 }  // namespace hid
 }  // namespace xe
 
-#endif  // XENDROID_XE_JIT_FRAME_START_H_
+#endif  // XENOLITH_XE_JIT_FRAME_START_H_

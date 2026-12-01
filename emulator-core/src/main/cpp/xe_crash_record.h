@@ -1,5 +1,5 @@
-#ifndef xendroid_XE_CRASH_RECORD_H
-#define xendroid_XE_CRASH_RECORD_H
+#ifndef xenolith_XE_CRASH_RECORD_H
+#define xenolith_XE_CRASH_RECORD_H
 
 #include <cstddef>
 #include <cstdint>
@@ -28,4 +28,4 @@ size_t FormatNativeCrash(char* out, size_t capacity, int signal_number, int code
                          uintptr_t module_bias);
 }  // namespace xe
 
-#endif  // xendroid_XE_CRASH_RECORD_H
+#endif  // xenolith_XE_CRASH_RECORD_H

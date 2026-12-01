@@ -11,7 +11,7 @@
 
 #include "xenia/base/logging.h"
 #include "xenia/vfs/devices/xcontent_devices/svod_container_file.h"
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include "xenia/vfs/saf_tree_device.h"
 #endif
 
@@ -33,7 +33,7 @@ xe::filesystem::FileHandle* MultiFileHandles::Get(size_t index) {
   }
   auto& fragment = fragments_[index];
   if (!fragment.handle) {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
     if (fragment.is_saf_uri) {
       fragment.handle = saf::OpenUriFileHandle(fragment.saf_uri);
       if (!fragment.handle) {

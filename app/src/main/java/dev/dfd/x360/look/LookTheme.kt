@@ -13,10 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import xendroid.compose.ui.design.InputMode
-import xendroid.compose.ui.design.LocalInputMode
-import xendroid.compose.ui.design.XdTheme
-import xendroid.compose.ui.design.lerp
+import dev.dfd.xenolith.ui.design.InputMode
+import dev.dfd.xenolith.ui.design.LocalInputMode
+import dev.dfd.xenolith.ui.design.XdTheme
+import dev.dfd.xenolith.ui.design.lerp
 
 /** The look in effect, for screens that draw their own parts (intro, wallpaper picker, home). */
 val LocalLook = staticCompositionLocalOf { Look() }
@@ -57,7 +57,7 @@ fun LookTheme(mode: InputMode = LocalInputMode.current, backdrop: Boolean = true
 }
 
 /** The animated wallpapers' colours for a set of tokens. */
-fun paletteOf(c: xendroid.compose.ui.design.XdColors): WallpaperPalette = if (c.light) WallpaperPalette(
+fun paletteOf(c: dev.dfd.xenolith.ui.design.XdColors): WallpaperPalette = if (c.light) WallpaperPalette(
     base = c.bg, deep = lerp(c.bg, c.acc, 0.12f), accent = c.acc, accent2 = c.acc2, ink = c.fg, light = true,
 ) else WallpaperPalette(
     base = c.bg, deep = lerp(c.bg, Color.Black, 0.5f), accent = c.acc, accent2 = c.acc2, ink = c.fg, light = false,

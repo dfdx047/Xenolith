@@ -7,8 +7,8 @@
  ******************************************************************************
  */
 
-#ifndef xendroid_XE_ANDROID_HID_H
-#define xendroid_XE_ANDROID_HID_H
+#ifndef xenolith_XE_ANDROID_HID_H
+#define xenolith_XE_ANDROID_HID_H
 
 
 #include <memory>
@@ -24,4 +24,4 @@ namespace xe {
     }
 }
 
-#endif //xendroid_XE_ANDROID_HID_H
+#endif //xenolith_XE_ANDROID_HID_H

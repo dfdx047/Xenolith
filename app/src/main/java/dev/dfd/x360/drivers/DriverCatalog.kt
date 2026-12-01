@@ -2,7 +2,7 @@ package dev.dfd.x360.drivers
 
 import android.os.Build
 import androidx.annotation.StringRes
-import xendroid.compose.R
+import dev.dfd.xenolith.R
 
 /** The GPU families the app knows custom drivers for, from the Vulkan device name. */
 enum class GpuFamily(@StringRes val recommendation: Int, @StringRes val customFamily: Int?) {

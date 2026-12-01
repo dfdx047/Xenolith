@@ -3,7 +3,7 @@ package dev.dfd.x360.look
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import xendroid.compose.ui.design.InputMode
+import dev.dfd.xenolith.ui.design.InputMode
 
 class LookColorsContrastTest {
 

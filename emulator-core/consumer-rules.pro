@@ -3,8 +3,8 @@
 # (e.g. Config.n_handle, Path.fd, GameInfo.*). Renaming or removing any member
 # breaks JNI at runtime, so keep the whole surface. These are tiny data/native
 # declaration classes, so keeping them costs almost no dex.
--keep class xendroid.emulator.Emulator { *; }
--keep class xendroid.emulator.Emulator$* { *; }
--keep class xendroid.compose.Emulator { *; }
--keep class xendroid.compose.Emulator$* { *; }
--keep class xendroid.hardware.ProcessorInfo { *; }
+-keep class dev.dfd.xenolith.emulator.Emulator { *; }
+-keep class dev.dfd.xenolith.emulator.Emulator$* { *; }
+-keep class dev.dfd.xenolith.Emulator { *; }
+-keep class dev.dfd.xenolith.Emulator$* { *; }
+-keep class dev.dfd.xenolith.hardware.ProcessorInfo { *; }

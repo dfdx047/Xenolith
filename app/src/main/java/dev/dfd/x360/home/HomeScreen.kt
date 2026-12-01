@@ -82,29 +82,29 @@ import dev.dfd.x360.sound.MenuSounds
 import dev.dfd.x360.sound.Sfx
 import dev.dfd.x360.ui.FacetShape
 import dev.dfd.x360.ui.rememberLook
-import xendroid.compose.R
-import xendroid.compose.data.Game
-import xendroid.compose.ui.design.BBottomBar
-import xendroid.compose.ui.design.BRail
-import xendroid.compose.ui.design.Xd
-import xendroid.compose.ui.design.XdArea
-import xendroid.compose.ui.design.XdButton
-import xendroid.compose.ui.design.XdButtonKind
-import xendroid.compose.ui.design.XdButtonSize
-import xendroid.compose.ui.design.XdIconButton
-import xendroid.compose.ui.design.XdIcons
-import xendroid.compose.ui.design.part
-import xendroid.compose.ui.design.XdMenuItem
-import xendroid.compose.ui.design.XdSheet
-import xendroid.compose.ui.design.XdText
-import xendroid.compose.ui.design.XdTextInput
-import xendroid.compose.ui.design.XdShortcut
-import xendroid.compose.ui.design.LocalXdNavigator
-import xendroid.compose.ui.library.GameLibraryViewModel
-import xendroid.compose.ui.library.LibraryData
-import xendroid.compose.ui.library.LibraryFilter
-import xendroid.compose.ui.library.formatLabel
-import xendroid.compose.ui.profile.ProfileAvatar
+import dev.dfd.xenolith.R
+import dev.dfd.xenolith.data.Game
+import dev.dfd.xenolith.ui.design.BBottomBar
+import dev.dfd.xenolith.ui.design.BRail
+import dev.dfd.xenolith.ui.design.Xd
+import dev.dfd.xenolith.ui.design.XdArea
+import dev.dfd.xenolith.ui.design.XdButton
+import dev.dfd.xenolith.ui.design.XdButtonKind
+import dev.dfd.xenolith.ui.design.XdButtonSize
+import dev.dfd.xenolith.ui.design.XdIconButton
+import dev.dfd.xenolith.ui.design.XdIcons
+import dev.dfd.xenolith.ui.design.part
+import dev.dfd.xenolith.ui.design.XdMenuItem
+import dev.dfd.xenolith.ui.design.XdSheet
+import dev.dfd.xenolith.ui.design.XdText
+import dev.dfd.xenolith.ui.design.XdTextInput
+import dev.dfd.xenolith.ui.design.XdShortcut
+import dev.dfd.xenolith.ui.design.LocalXdNavigator
+import dev.dfd.xenolith.ui.library.GameLibraryViewModel
+import dev.dfd.xenolith.ui.library.LibraryData
+import dev.dfd.xenolith.ui.library.LibraryFilter
+import dev.dfd.xenolith.ui.library.formatLabel
+import dev.dfd.xenolith.ui.profile.ProfileAvatar
 
 /** What the library hands the home: its data, artwork, details of the chosen game and actions. */
 class HomeHooks(
@@ -413,7 +413,7 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
                 Meta(stringResource(R.string.x_meta_dlc), details?.dlcCount?.takeIf { it > 0 }?.toString() ?: stringResource(R.string.x_meta_no_dlc))
                 Meta(stringResource(R.string.x_meta_driver), details?.lastRun?.driver?.driverName?.ifBlank { null }
                     ?: stringResource(R.string.x_meta_system_driver))
-                Meta(stringResource(R.string.x_meta_time), played?.let { xendroid.compose.sessions.formatPlayTime(it.playedMs) } ?: stringResource(R.string.x_meta_never))
+                Meta(stringResource(R.string.x_meta_time), played?.let { dev.dfd.xenolith.sessions.formatPlayTime(it.playedMs) } ?: stringResource(R.string.x_meta_never))
                 played?.let {
                     Meta("", stringResource(R.string.x_meta_last, DateUtils.getRelativeTimeSpanString(it.lastPlayedAt, System.currentTimeMillis(),
                         DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString().replaceFirstChar { it.lowercase() }))
@@ -486,7 +486,7 @@ private fun ListBody(
                             Column(Modifier.weight(1f)) {
                                 Text(displayName(g), style = XdText.label, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val meta = GameMeta.of(g)
-                                val line = listOfNotNull(meta?.developer, meta?.year(), h.data.played(g)?.let { xendroid.compose.sessions.formatPlayTime(it.playedMs) })
+                                val line = listOfNotNull(meta?.developer, meta?.year(), h.data.played(g)?.let { dev.dfd.xenolith.sessions.formatPlayTime(it.playedMs) })
                                 if (line.isNotEmpty()) Text(line.joinToString(" · "), style = XdText.note, color = c.fg3, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (h.data.favorite(g)) Icon(XdIcons.starFilled, null, Modifier.size(16.dp), tint = c.acc)

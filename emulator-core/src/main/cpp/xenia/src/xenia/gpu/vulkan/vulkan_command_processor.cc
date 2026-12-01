@@ -163,7 +163,7 @@ DEFINE_bool(
     "them and copy them into guest RAM, instead of seeing the copy of the "
     "previous resolve (glyphs took another glyph's bitmap). Larger "
     "destinations keep the deferred copy. Read per resolve "
-    "(debug.xendroid.uma_exact_reads on Android).",
+    "(debug.xenolith.uma_exact_reads on Android).",
     "GPU");
 DEFINE_int32(
     readback_resolve_uma_exact_max_kb, 256,
@@ -198,7 +198,7 @@ DEFINE_bool(
     "same images and samplers, rather than only the one the previous draw "
     "had: the sets live until the frame completes, and draws alternate "
     "between a few texture combinations. Results are identical. Read per draw "
-    "(debug.xendroid.texset_reuse on Android).",
+    "(debug.xenolith.texset_reuse on Android).",
     "Vulkan");
 
 DEFINE_bool(
@@ -210,7 +210,7 @@ DEFINE_bool(
     "set then stays the same when the next shader reads a different number "
     "of them, and only its dynamic offsets change. Shaders read only their "
     "own constants, so the results are identical. Read per draw "
-    "(debug.xendroid.const_full_range on Android).",
+    "(debug.xenolith.const_full_range on Android).",
     "Vulkan");
 
 DEFINE_bool(
@@ -219,7 +219,7 @@ DEFINE_bool(
     "resolve the CPU hasn't read, still read its bytes out of the GPU's "
     "memory, into a scratch buffer rather than guest memory - the CPU memory "
     "traffic of the copy without its effect on guest memory "
-    "(debug.xendroid.uma_traffic on Android).",
+    "(debug.xenolith.uma_traffic on Android).",
     "GPU");
 
 DEFINE_bool(
@@ -227,7 +227,7 @@ DEFINE_bool(
     "With spirv_texture_sign_specialization: give each draw's pipeline the "
     "signs of the textures its pixel shader fetches (otherwise the shaders "
     "handle them at runtime, as without the option). Read per draw "
-    "(debug.xendroid.texture_sign_classes on Android).",
+    "(debug.xenolith.texture_sign_classes on Android).",
     "GPU");
 
 DEFINE_bool(
@@ -237,7 +237,7 @@ DEFINE_bool(
     "pixels by an alpha test at 0.5 instead (hard edges on foliage and "
     "fences, no partly covered pixels for the multisampled render targets "
     "to blend and store). Can be switched at runtime "
-    "(debug.xendroid.a2c_as_test).",
+    "(debug.xenolith.a2c_as_test).",
     "GPU");
 
 DEFINE_bool(
@@ -249,7 +249,7 @@ DEFINE_bool(
     "samples of a pixel row sharing one host sample, so titles reading their "
     "4x data as 1x or with another pitch still get it in place; drawing "
     "rasterizes 2 samples. Occlusion query counts are doubled back. Can be "
-    "switched at runtime (debug.xendroid.msaa_4x_as_2x).",
+    "switched at runtime (debug.xenolith.msaa_4x_as_2x).",
     "GPU");
 
 DEFINE_bool(
@@ -264,7 +264,7 @@ DEFINE_bool(
     "1x one. Depth is taken at the pixel centers of the double-resolution grid "
     "instead of at the 4x sample positions (up to 1/4 of a 1x pixel away). "
     "Not with resolution scaling. Can be switched at runtime "
-    "(debug.xendroid.depth_4x_as_1x).",
+    "(debug.xenolith.depth_4x_as_1x).",
     "GPU");
 UPDATE_from_bool(vulkan_depth_4x_as_1x, 2026, 11, 18, 21, false);
 
@@ -275,7 +275,7 @@ DEFINE_int32(
     "once per 0 - pixel, 1 - 2x1 pixels, 2 - 1x2 pixels, 3 - 2x2 pixels. "
     "Coverage, depth and stencil stay per sample: edges keep their "
     "antialiasing, textures and lighting inside triangles get coarser. Can be "
-    "switched at runtime (debug.xendroid.shading_rate).",
+    "switched at runtime (debug.xenolith.shading_rate).",
     "GPU");
 
 DEFINE_bool(
@@ -289,7 +289,7 @@ DEFINE_bool(
     "pixel shader runs per 1x pixel instead of per 4x pixel - the same "
     "result for flat colors, interpolated values taken at the 1x pixel "
     "centers otherwise. Can be switched at runtime "
-    "(debug.xendroid.samples_as_pixels_ps).",
+    "(debug.xenolith.samples_as_pixels_ps).",
     "GPU");
 UPDATE_from_bool(vulkan_samples_as_pixels_simple_ps, 2026, 11, 18, 22, false);
 
@@ -303,7 +303,7 @@ DEFINE_bool(
     "between 1x and 4x several times a frame for just a few such draws, like "
     "the half-resolution soft particles of Halo: Reach (11000 of its 24000 "
     "transferred tiles a frame). Can be switched at runtime "
-    "(debug.xendroid.samples_as_pixels_coarse).",
+    "(debug.xenolith.samples_as_pixels_coarse).",
     "GPU");
 
 DEFINE_bool(
@@ -314,7 +314,7 @@ DEFINE_bool(
     "samples of a 4x pixel are 2 pixels there, its vertical samples the 2x "
     "ones) - no transfers to the 1x surface and back. Forza Horizon clears "
     "its 256x256 2x reflection with a 4x quad (512 tiles a frame). Can be "
-    "switched at runtime (debug.xendroid.samples_as_pixels_2x).",
+    "switched at runtime (debug.xenolith.samples_as_pixels_2x).",
     "GPU");
 
 DEFINE_bool(
@@ -364,7 +364,7 @@ DEFINE_int32(
     "extra submissions. Need for Speed: Most Wanted awaits the GPU 3-4 times "
     "a frame: at the start line of its first race, 11.8-12.1 -> 19.6-19.7 fps "
     "with 100 (50: 18.4-19.2, 200: 15.3, POCO F7, Adreno 825). Read per draw "
-    "(debug.xendroid.drained_submit_draws on Android).",
+    "(debug.xenolith.drained_submit_draws on Android).",
     "GPU");
 
 DEFINE_int32(
@@ -429,7 +429,7 @@ DEFINE_bool(
     "Lara's clothes read their deltas so, and with only the vertex shader's "
     "buffers uploaded they read zeros (her clothes stretched into a plank). "
     "Off is the old behavior, for comparison. "
-    "debug.xendroid.ps_vertex_buffers switches it at run time on Android "
+    "debug.xenolith.ps_vertex_buffers switches it at run time on Android "
     "(read per draw; a buffer uploaded stays until the CPU writes it).",
     "Vulkan");
 
@@ -520,7 +520,7 @@ DEFINE_bool(
     "the GPU's caches. Consecutive exporting draws with the same vertex shader "
     "aren't ordered with each other: a Xenos draw can't rely on what the one "
     "right before it has exported. Can be switched at runtime "
-    "(debug.xendroid.memexport_barriers).",
+    "(debug.xenolith.memexport_barriers).",
     "Vulkan");
 UPDATE_from_bool(vulkan_memexport_barriers_by_range, 2026, 11, 18, 23, false);
 
@@ -530,7 +530,7 @@ DEFINE_int32(
     "guest render pass before every Nth draw (0 = never). A negative N ends it "
     "with a shared memory barrier between the guest shader stages, like the "
     "breaks that pending barriers cause. Read per draw "
-    "(debug.xendroid.extra_pass_breaks on Android).",
+    "(debug.xenolith.extra_pass_breaks on Android).",
     "Vulkan");
 
 DEFINE_int32(
@@ -539,7 +539,7 @@ DEFINE_int32(
     "the GPU, with the per-pass timestamps: 1 - rasterize nothing (a 1x1 "
     "scissor), keeping the vertex work, the state and the passes; 2 - also "
     "only the first primitive of each draw; 3 - no draw commands at all, "
-    "keeping everything around them. Read per draw (debug.xendroid.draw_ceiling "
+    "keeping everything around them. Read per draw (debug.xenolith.draw_ceiling "
     "on Android).",
     "Vulkan");
 
@@ -641,7 +641,7 @@ void ApplyLiveOptions() {
 
 // On-device A/B switches that need no title restart (the per-game config is
 // only applied at launch), e.g. `adb shell setprop
-// debug.xendroid.resolve_clear_in_guest_pass 0|1`. An empty value stops the
+// debug.xenolith.resolve_clear_in_guest_pass 0|1`. An empty value stops the
 // override, but the last forced value stays until the title is relaunched,
 // and a property left set (they last until reboot) overrides every later
 // launch 30 frames in - tools/fh_auto.sh clears them before launching.
@@ -656,150 +656,150 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
     return;
   }
   frames_since_poll = 0;
-  PollDebugPropertyOverride("debug.xendroid.resolve_clear_in_guest_pass",
+  PollDebugPropertyOverride("debug.xenolith.resolve_clear_in_guest_pass",
                             "vulkan_resolve_clear_in_guest_pass",
                             cvars::vulkan_resolve_clear_in_guest_pass);
   // Read per frame (merge_tiling_bands) and per draw (the other two).
-  PollDebugPropertyOverride("debug.xendroid.merge_bands", "merge_tiling_bands",
+  PollDebugPropertyOverride("debug.xenolith.merge_bands", "merge_tiling_bands",
                             cvars::merge_tiling_bands);
-  PollDebugPropertyOverride("debug.xendroid.band_call_sites",
+  PollDebugPropertyOverride("debug.xenolith.band_call_sites",
                             "merge_tiling_bands_call_sites",
                             cvars::merge_tiling_bands_call_sites);
-  PollDebugPropertyOverride("debug.xendroid.band_log", "merge_tiling_bands_log",
+  PollDebugPropertyOverride("debug.xenolith.band_log", "merge_tiling_bands_log",
                             cvars::merge_tiling_bands_log);
   // Selects the pixel shader variant per draw, so switching it creates the
   // other variant's pipelines on the fly (async, like a new area would).
-  PollDebugPropertyOverride("debug.xendroid.spirv_specialize_no_alpha",
+  PollDebugPropertyOverride("debug.xenolith.spirv_specialize_no_alpha",
                             "spirv_specialize_no_alpha",
                             cvars::spirv_specialize_no_alpha);
   // Read per texture load; both pipelines are created at startup.
-  PollDebugPropertyOverride("debug.xendroid.texload_coalesced",
+  PollDebugPropertyOverride("debug.xenolith.texload_coalesced",
                             "vulkan_texture_load_coalesced",
                             cvars::vulkan_texture_load_coalesced);
   // Read per texture load; only textures created while it was set at startup
   // have the storage alias it needs.
-  PollDebugPropertyOverride("debug.xendroid.texload_to_image",
+  PollDebugPropertyOverride("debug.xenolith.texload_to_image",
                             "vulkan_texture_load_to_image",
                             cvars::vulkan_texture_load_to_image);
-  PollDebugPropertyOverride("debug.xendroid.uma_read_watch",
+  PollDebugPropertyOverride("debug.xenolith.uma_read_watch",
                             "readback_resolve_uma_read_watch",
                             cvars::readback_resolve_uma_read_watch);
-  PollDebugPropertyOverride("debug.xendroid.uma_exact_reads",
+  PollDebugPropertyOverride("debug.xenolith.uma_exact_reads",
                             "readback_resolve_uma_exact_reads",
                             cvars::readback_resolve_uma_exact_reads);
-  PollDebugPropertyOverride("debug.xendroid.partial_reload",
+  PollDebugPropertyOverride("debug.xenolith.partial_reload",
                             "texture_partial_reload",
                             cvars::texture_partial_reload);
-  PollDebugPropertyOverride("debug.xendroid.lookup_memo", "texture_lookup_memo",
+  PollDebugPropertyOverride("debug.xenolith.lookup_memo", "texture_lookup_memo",
                             cvars::texture_lookup_memo);
-  PollDebugPropertyOverride("debug.xendroid.texset_reuse",
+  PollDebugPropertyOverride("debug.xenolith.texset_reuse",
                             "vulkan_texture_descriptor_set_frame_reuse",
                             cvars::vulkan_texture_descriptor_set_frame_reuse);
-  PollDebugPropertyOverride("debug.xendroid.const_full_range",
+  PollDebugPropertyOverride("debug.xenolith.const_full_range",
                             "vulkan_float_constants_full_range",
                             cvars::vulkan_float_constants_full_range);
-  PollDebugPropertyOverride("debug.xendroid.uma_traffic",
+  PollDebugPropertyOverride("debug.xenolith.uma_traffic",
                             "readback_resolve_uma_unread_traffic",
                             cvars::readback_resolve_uma_unread_traffic);
-  PollDebugPropertyOverride("debug.xendroid.texload_levels",
+  PollDebugPropertyOverride("debug.xenolith.texload_levels",
                             "vulkan_texture_load_levels_to_image",
                             cvars::vulkan_texture_load_levels_to_image);
   // Read per resolve (0: dump the render targets to the EDRAM buffer and copy
   // from there).
-  PollDebugPropertyOverride("debug.xendroid.direct_host_resolve",
+  PollDebugPropertyOverride("debug.xenolith.direct_host_resolve",
                             "vulkan_direct_host_resolve",
                             cvars::vulkan_direct_host_resolve);
   // Read per resolve; the pipelines of both are created on first use.
-  PollDebugPropertyOverride("debug.xendroid.resolve_4px",
+  PollDebugPropertyOverride("debug.xenolith.resolve_4px",
                             "vulkan_direct_host_resolve_4px",
                             cvars::vulkan_direct_host_resolve_4px);
   // Read per resolve; textures are promoted (created with the storage alias)
   // only from destinations recorded while it is on.
-  PollDebugPropertyOverride("debug.xendroid.resolve_to_texture",
+  PollDebugPropertyOverride("debug.xenolith.resolve_to_texture",
                             "vulkan_direct_host_resolve_to_texture",
                             cvars::vulkan_direct_host_resolve_to_texture);
-  PollDebugPropertyOverride("debug.xendroid.resolve_storage_format",
+  PollDebugPropertyOverride("debug.xenolith.resolve_storage_format",
                             "vulkan_direct_host_resolve_storage_format",
                             cvars::vulkan_direct_host_resolve_storage_format);
-  PollDebugPropertyOverride("debug.xendroid.resolve_7e3_variant",
+  PollDebugPropertyOverride("debug.xenolith.resolve_7e3_variant",
                             "vulkan_direct_host_resolve_7e3_variant",
                             cvars::vulkan_direct_host_resolve_7e3_variant);
-  PollDebugPropertyOverride("debug.xendroid.in_pass_resolve_7e3",
+  PollDebugPropertyOverride("debug.xenolith.in_pass_resolve_7e3",
                             "vulkan_in_pass_resolve_7e3",
                             cvars::vulkan_in_pass_resolve_7e3);
-  PollDebugPropertyOverride("debug.xendroid.resolve_depth_to_8888",
+  PollDebugPropertyOverride("debug.xenolith.resolve_depth_to_8888",
                             "vulkan_direct_host_resolve_depth_to_8888",
                             cvars::vulkan_direct_host_resolve_depth_to_8888);
-  PollDebugPropertyOverride("debug.xendroid.resolve_format_variants",
+  PollDebugPropertyOverride("debug.xenolith.resolve_format_variants",
                             "vulkan_direct_host_resolve_format_variants",
                             cvars::vulkan_direct_host_resolve_format_variants);
-  PollDebugPropertyOverride("debug.xendroid.resolve_dest_diag",
+  PollDebugPropertyOverride("debug.xenolith.resolve_dest_diag",
                             "vulkan_resolve_dest_diag",
                             cvars::vulkan_resolve_dest_diag);
-  PollDebugPropertyOverride("debug.xendroid.replay_stats",
+  PollDebugPropertyOverride("debug.xenolith.replay_stats",
                             "vulkan_replay_stats", cvars::vulkan_replay_stats);
   // Read per draw and resolve; the render target cache moves the contents
   // between the 4x and the 2x render targets like for any other key change.
-  PollDebugPropertyOverride("debug.xendroid.msaa_4x_as_2x", "msaa_4x_as_2x",
+  PollDebugPropertyOverride("debug.xenolith.msaa_4x_as_2x", "msaa_4x_as_2x",
                             cvars::msaa_4x_as_2x);
   // Read per draw: the pipelines lose or regain the host's alpha to coverage.
-  PollDebugPropertyOverride("debug.xendroid.a2c_as_test",
+  PollDebugPropertyOverride("debug.xenolith.a2c_as_test",
                             "alpha_to_coverage_as_alpha_test",
                             cvars::alpha_to_coverage_as_alpha_test);
   // Read per draw (pipeline descriptions): new pipelines on the fly.
-  PollDebugPropertyOverride("debug.xendroid.depth_clamp_no_depth",
+  PollDebugPropertyOverride("debug.xenolith.depth_clamp_no_depth",
                             "vulkan_depth_clamp_without_depth",
                             cvars::vulkan_depth_clamp_without_depth);
   // Read per draw.
-  PollDebugPropertyOverride("debug.xendroid.ps_vertex_buffers",
+  PollDebugPropertyOverride("debug.xenolith.ps_vertex_buffers",
                             "vulkan_pixel_shader_vertex_buffers",
                             cvars::vulkan_pixel_shader_vertex_buffers);
   // Read per audio pump.
-  PollDebugPropertyOverride("debug.xendroid.apu_adaptive_queue",
+  PollDebugPropertyOverride("debug.xenolith.apu_adaptive_queue",
                             "apu_adaptive_queue", cvars::apu_adaptive_queue);
   // Read per draw, like msaa_4x_as_2x.
-  PollDebugPropertyOverride("debug.xendroid.depth_4x_as_1x",
+  PollDebugPropertyOverride("debug.xenolith.depth_4x_as_1x",
                             "vulkan_depth_4x_as_1x",
                             cvars::vulkan_depth_4x_as_1x);
   // Read per draw; the surfaces classified as multisampled scenes are
   // forgotten when it changes.
-  PollDebugPropertyOverride("debug.xendroid.samples_as_pixels_ps",
+  PollDebugPropertyOverride("debug.xenolith.samples_as_pixels_ps",
                             "vulkan_samples_as_pixels_simple_ps",
                             cvars::vulkan_samples_as_pixels_simple_ps);
-  PollDebugPropertyOverride("debug.xendroid.samples_as_pixels_coarse",
+  PollDebugPropertyOverride("debug.xenolith.samples_as_pixels_coarse",
                             "vulkan_samples_as_pixels_coarse",
                             cvars::vulkan_samples_as_pixels_coarse);
-  PollDebugPropertyOverride("debug.xendroid.samples_as_pixels_2x",
+  PollDebugPropertyOverride("debug.xenolith.samples_as_pixels_2x",
                             "vulkan_samples_as_pixels_2x",
                             cvars::vulkan_samples_as_pixels_2x);
   // Read per resolve.
-  PollDebugPropertyOverride("debug.xendroid.resolve_draw_barriers",
+  PollDebugPropertyOverride("debug.xenolith.resolve_draw_barriers",
                             "vulkan_resolve_draw_barriers_at_resolve",
                             cvars::vulkan_resolve_draw_barriers_at_resolve);
   // Read per draw.
-  PollDebugPropertyOverride("debug.xendroid.skip_overwritten_transfers",
+  PollDebugPropertyOverride("debug.xenolith.skip_overwritten_transfers",
                             "skip_overwritten_transfers",
                             cvars::skip_overwritten_transfers);
-  PollDebugPropertyOverride("debug.xendroid.transfer_cutout",
+  PollDebugPropertyOverride("debug.xenolith.transfer_cutout",
                             "skip_overwritten_transfers_cutout",
                             cvars::skip_overwritten_transfers_cutout);
-  PollDebugPropertyOverride("debug.xendroid.cleared_transfers",
+  PollDebugPropertyOverride("debug.xenolith.cleared_transfers",
                             "transfer_cleared_sources_as_clears",
                             cvars::transfer_cleared_sources_as_clears);
-  PollDebugPropertyOverride("debug.xendroid.texture_sign_classes",
+  PollDebugPropertyOverride("debug.xenolith.texture_sign_classes",
                             "vulkan_texture_sign_classes",
                             cvars::vulkan_texture_sign_classes);
   // Read per texture binding; the shaders have the rescale only if it was on
   // when they were translated (launch with it on to compare both ways).
-  PollDebugPropertyOverride("debug.xendroid.texture_integer_num_format",
+  PollDebugPropertyOverride("debug.xenolith.texture_integer_num_format",
                             "texture_integer_num_format",
                             cvars::texture_integer_num_format);
-  PollDebugPropertyOverride("debug.xendroid.memexport_barriers",
+  PollDebugPropertyOverride("debug.xenolith.memexport_barriers",
                             "vulkan_memexport_barriers_by_range",
                             cvars::vulkan_memexport_barriers_by_range);
   // Read per exporting draw; one read back right away first reads back those
   // still pending.
-  PollDebugPropertyOverride("debug.xendroid.memexport_deferred",
+  PollDebugPropertyOverride("debug.xenolith.memexport_deferred",
                             "memexport_readback_deferred",
                             cvars::memexport_readback_deferred);
   // Both texture load switches at once, for A/Bs of the load paths: 0 - the
@@ -807,7 +807,7 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
   // untiling, 2 - coalesced straight into the image (which only has the
   // storage aliases it needs if it was on at startup).
   char texload_mode_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.texload_mode",
+  if (__system_property_get("debug.xenolith.texload_mode",
                             texload_mode_value) > 0 &&
       texload_mode_value[0] >= '0' && texload_mode_value[0] <= '2' &&
       !texload_mode_value[1]) {
@@ -816,12 +816,12 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
         cvars::vulkan_texture_load_to_image != (mode >= 2)) {
       cvars::vulkan_texture_load_coalesced = mode >= 1;
       cvars::vulkan_texture_load_to_image = mode >= 2;
-      XELOGI("debug.xendroid.texload_mode: texload_mode = {}", mode);
+      XELOGI("debug.xenolith.texload_mode: texload_mode = {}", mode);
     }
   }
   // Diagnostics: skip the loads of cube maps (1) or GPU-written textures (2).
   char skip_texload_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.skip_texload",
+  if (__system_property_get("debug.xenolith.skip_texload",
                             skip_texload_value) > 0 &&
       skip_texload_value[0] >= '0' && skip_texload_value[0] <= '2' &&
       !skip_texload_value[1]) {
@@ -829,68 +829,68 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
     if (cvars::vulkan_skip_gpu_written_texture_loads != mode) {
       cvars::vulkan_skip_gpu_written_texture_loads = mode;
       XELOGI(
-          "debug.xendroid.skip_texload: "
+          "debug.xenolith.skip_texload: "
           "vulkan_skip_gpu_written_texture_loads = {}",
           mode);
     }
   }
   // Resolves below this size copied whether read or not, read per resolve.
   char uma_watch_min_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.uma_watch_min_kb",
+  if (__system_property_get("debug.xenolith.uma_watch_min_kb",
                             uma_watch_min_value) > 0 &&
       uma_watch_min_value[0] >= '0' && uma_watch_min_value[0] <= '9') {
     const int32_t min_kb = std::atoi(uma_watch_min_value);
     if (cvars::readback_resolve_uma_read_watch_min_kb != min_kb) {
       cvars::readback_resolve_uma_read_watch_min_kb = min_kb;
       XELOGI(
-          "debug.xendroid.uma_watch_min_kb: "
+          "debug.xenolith.uma_watch_min_kb: "
           "readback_resolve_uma_read_watch_min_kb = {}",
           min_kb);
     }
   }
   // The shading rate of the multisampled scene draws, read per draw.
   char shading_rate_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.shading_rate",
+  if (__system_property_get("debug.xenolith.shading_rate",
                             shading_rate_value) > 0 &&
       shading_rate_value[0] >= '0' && shading_rate_value[0] <= '3' &&
       !shading_rate_value[1]) {
     const int32_t rate = shading_rate_value[0] - '0';
     if (cvars::vulkan_shading_rate != rate) {
       cvars::vulkan_shading_rate = rate;
-      XELOGI("debug.xendroid.shading_rate: vulkan_shading_rate = {}", rate);
+      XELOGI("debug.xenolith.shading_rate: vulkan_shading_rate = {}", rate);
     }
   }
   // Draws per mid-frame submission (0 = one submission per frame), read per
   // draw.
   char submit_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.submit_draws", submit_value) > 0 &&
+  if (__system_property_get("debug.xenolith.submit_draws", submit_value) > 0 &&
       submit_value[0] >= '0' && submit_value[0] <= '9') {
     const int32_t draws = std::atoi(submit_value);
     if (cvars::vulkan_mid_frame_submission_draws != draws) {
       cvars::vulkan_mid_frame_submission_draws = draws;
       XELOGI(
-          "debug.xendroid.submit_draws: vulkan_mid_frame_submission_draws = {}",
+          "debug.xenolith.submit_draws: vulkan_mid_frame_submission_draws = {}",
           draws);
     }
   }
   // Draws per submission right after the GPU was drained (0 = off), read per
   // draw.
   char drained_submit_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.drained_submit_draws",
+  if (__system_property_get("debug.xenolith.drained_submit_draws",
                             drained_submit_value) > 0 &&
       drained_submit_value[0] >= '0' && drained_submit_value[0] <= '9') {
     const int32_t draws = std::atoi(drained_submit_value);
     if (cvars::vulkan_drained_submission_draws != draws) {
       cvars::vulkan_drained_submission_draws = draws;
       XELOGI(
-          "debug.xendroid.drained_submit_draws: vulkan_drained_submission_draws "
+          "debug.xenolith.drained_submit_draws: vulkan_drained_submission_draws "
           "= {}",
           draws);
     }
   }
   // none | uma | fast | all, read per resolve.
   char readback_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.readback_resolve",
+  if (__system_property_get("debug.xenolith.readback_resolve",
                             readback_value) > 0) {
     static const std::pair<const char*, ReadbackResolveMode> kModes[] = {
         {"none", ReadbackResolveMode::kDisabled},
@@ -903,7 +903,7 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
         if (command_processor.GetReadbackResolveMode() != mode.second) {
           // A session override - never written to the per-game config.
           command_processor.SetReadbackResolveMode(mode.second, false);
-          XELOGI("debug.xendroid.readback_resolve: readback_resolve = {}",
+          XELOGI("debug.xenolith.readback_resolve: readback_resolve = {}",
                  mode.first);
         }
         break;
@@ -913,14 +913,14 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
   // Seconds between KGSL power control requests (0: only at startup), read
   // per swap.
   char reassert_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.turbo_reassert", reassert_value) >
+  if (__system_property_get("debug.xenolith.turbo_reassert", reassert_value) >
           0 &&
       reassert_value[0] >= '0' && reassert_value[0] <= '9') {
     const int32_t seconds = std::atoi(reassert_value);
     if (cvars::adrenotools_turbo_reassert_seconds != seconds) {
       cvars::adrenotools_turbo_reassert_seconds = seconds;
       XELOGI(
-          "debug.xendroid.turbo_reassert: adrenotools_turbo_reassert_seconds "
+          "debug.xenolith.turbo_reassert: adrenotools_turbo_reassert_seconds "
           "= {}",
           seconds);
     }
@@ -928,7 +928,7 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
   // Extra render pass breaks every N draws (negative: with a barrier), read
   // per draw.
   char breaks_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.extra_pass_breaks",
+  if (__system_property_get("debug.xenolith.extra_pass_breaks",
                             breaks_value) > 0 &&
       (breaks_value[0] == '-' ||
        (breaks_value[0] >= '0' && breaks_value[0] <= '9'))) {
@@ -936,52 +936,52 @@ void PollDebugPropertyOverrides(CommandProcessor& command_processor) {
     if (cvars::vulkan_debug_extra_pass_breaks != every) {
       cvars::vulkan_debug_extra_pass_breaks = every;
       XELOGI(
-          "debug.xendroid.extra_pass_breaks: vulkan_debug_extra_pass_breaks = "
+          "debug.xenolith.extra_pass_breaks: vulkan_debug_extra_pass_breaks = "
           "{}",
           every);
     }
   }
   // What the parts of the draws cost, read per draw.
   char ceiling_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.draw_ceiling", ceiling_value) > 0 &&
+  if (__system_property_get("debug.xenolith.draw_ceiling", ceiling_value) > 0 &&
       ceiling_value[0] >= '0' && ceiling_value[0] <= '3') {
     const int32_t mode = ceiling_value[0] - '0';
     if (cvars::vulkan_debug_draw_ceiling != mode) {
       cvars::vulkan_debug_draw_ceiling = mode;
-      XELOGI("debug.xendroid.draw_ceiling: vulkan_debug_draw_ceiling = {}",
+      XELOGI("debug.xenolith.draw_ceiling: vulkan_debug_draw_ceiling = {}",
              mode);
     }
   }
   // EDRAM usage trace of the next N frames, a new value starting a new trace.
   char edram_trace_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.edram_trace", edram_trace_value) >
+  if (__system_property_get("debug.xenolith.edram_trace", edram_trace_value) >
           0 &&
       edram_trace_value[0] >= '0' && edram_trace_value[0] <= '9') {
     const int32_t frames = std::atoi(edram_trace_value);
     if (cvars::edram_trace_frames != frames) {
       cvars::edram_trace_frames = frames;
-      XELOGI("debug.xendroid.edram_trace: edram_trace_frames = {}", frames);
+      XELOGI("debug.xenolith.edram_trace: edram_trace_frames = {}", frames);
     }
   }
   // The GPU work skipped to measure what it costs, read per resolve / draw.
   char probe_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.gpu_probe", probe_value) > 0 &&
+  if (__system_property_get("debug.xenolith.gpu_probe", probe_value) > 0 &&
       probe_value[0] >= '0' && probe_value[0] <= '9') {
     const int32_t probe = std::atoi(probe_value);
     if (cvars::vulkan_debug_gpu_probe != probe) {
       cvars::vulkan_debug_gpu_probe = probe;
-      XELOGI("debug.xendroid.gpu_probe: vulkan_debug_gpu_probe = {}", probe);
+      XELOGI("debug.xenolith.gpu_probe: vulkan_debug_gpu_probe = {}", probe);
     }
   }
   // Bounded fence collection (all Vulkan completion timelines), read per poll.
   char fence_value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.fence_collect", fence_value) > 0 &&
+  if (__system_property_get("debug.xenolith.fence_collect", fence_value) > 0 &&
       (fence_value[0] == '0' || fence_value[0] == '1')) {
     const bool bounded = fence_value[0] == '1';
     if (ui::vulkan::VulkanGPUCompletionTimeline::bounded_collection() !=
         bounded) {
       ui::vulkan::VulkanGPUCompletionTimeline::SetBoundedCollection(bounded);
-      XELOGI("debug.xendroid.fence_collect: bounded fence collection = {}",
+      XELOGI("debug.xenolith.fence_collect: bounded fence collection = {}",
              bounded);
     }
   }
@@ -3605,10 +3605,10 @@ void VulkanCommandProcessor::PollFrameDump() {
     return;
   }
   frames_since_poll = 0;
-  // debug.xendroid.gpu_reload: a new value of 1 recreates the textures, 2
+  // debug.xenolith.gpu_reload: a new value of 1 recreates the textures, 2
   // uploads all guest memory to the GPU again, 3 does both.
   char reload_value[PROP_VALUE_MAX] = {};
-  __system_property_get("debug.xendroid.gpu_reload", reload_value);
+  __system_property_get("debug.xenolith.gpu_reload", reload_value);
   if (gpu_reload_value_ != reload_value) {
     gpu_reload_value_ = reload_value;
     const int reload = std::atoi(reload_value);
@@ -3619,12 +3619,12 @@ void VulkanCommandProcessor::PollFrameDump() {
       ClearCaches();
     }
     if (reload & 3) {
-      XELOGI("debug.xendroid.gpu_reload: {}{}", (reload & 1) ? "textures " : "",
+      XELOGI("debug.xenolith.gpu_reload: {}{}", (reload & 1) ? "textures " : "",
              (reload & 2) ? "guest memory" : "");
     }
   }
   char skip_value[PROP_VALUE_MAX] = {};
-  __system_property_get("debug.xendroid.skip_draws", skip_value);
+  __system_property_get("debug.xenolith.skip_draws", skip_value);
   if (skip_draws_value_ != skip_value) {
     skip_draws_value_ = skip_value;
     // <first>[-<last>], each range of the form.
@@ -3649,28 +3649,28 @@ void VulkanCommandProcessor::PollFrameDump() {
     if (*rest == '!') {
       parse_range(rest + 1, skip_draws_keep_first_, skip_draws_keep_last_);
     }
-    XELOGI("debug.xendroid.skip_draws: {}", skip_draws_value_);
+    XELOGI("debug.xenolith.skip_draws: {}", skip_draws_value_);
   }
   char memexport_log_value[PROP_VALUE_MAX] = {};
-  __system_property_get("debug.xendroid.memexport_log", memexport_log_value);
+  __system_property_get("debug.xenolith.memexport_log", memexport_log_value);
   if (memexport_log_value_ != memexport_log_value) {
     memexport_log_value_ = memexport_log_value;
     memexport_log_left_ = uint32_t(std::max(std::atoi(memexport_log_value), 0));
-    XELOGI("debug.xendroid.memexport_log: the next {} exports and awaits",
+    XELOGI("debug.xenolith.memexport_log: the next {} exports and awaits",
            memexport_log_left_);
   }
   char memexport_trace_value[PROP_VALUE_MAX] = {};
-  __system_property_get("debug.xendroid.memexport_trace",
+  __system_property_get("debug.xenolith.memexport_trace",
                         memexport_trace_value);
   if (memexport_trace_value_ != memexport_trace_value) {
     memexport_trace_value_ = memexport_trace_value;
     memexport_trace_left_ =
         uint32_t(std::max(std::atoi(memexport_trace_value), 0));
-    XELOGI("debug.xendroid.memexport_trace: the next {} exporting draws",
+    XELOGI("debug.xenolith.memexport_trace: the next {} exporting draws",
            memexport_trace_left_);
   }
   char value[PROP_VALUE_MAX] = {};
-  __system_property_get("debug.xendroid.frame_dump", value);
+  __system_property_get("debug.xenolith.frame_dump", value);
   if (frame_dump_value_ == value) {
     return;
   }
@@ -9882,7 +9882,7 @@ bool VulkanCommandProcessor::IssueCopy() {
             last_write < GetCurrentSubmission() &&
             frame_current_ - uma_readback_last_read_frame_[resolve_key] >=
                 kMaxFramesInFlight) {
-          // With bounded fence collection (debug.xendroid.fence_collect), the
+          // With bounded fence collection (debug.xenolith.fence_collect), the
           // completed submission only reaches the frame throttle target, which
           // a destination resolved every frame is always newer than - without
           // this, guest RAM would keep its first readback for good. Wait for

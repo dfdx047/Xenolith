@@ -135,7 +135,7 @@ std::unique_ptr<MappedMemory> MappedMemory::OpenForAndroidContentUri(
                                                length);
 }
 #endif  // XE_PLATFORM_ANDROID
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
     std::unique_ptr<MappedMemory> MappedMemory::OpenForUnixFd(int fd){
         return PosixMappedMemory::WrapFileDescriptor(fd, Mode::kRead,0,0);
     }

@@ -6,8 +6,8 @@
  * Released under the BSD license - see LICENSE in the root for more details. *
  ******************************************************************************
  */
-#ifndef XENDROID_XE_AAUDIO_AUDIO_DRIVER_H
-#define XENDROID_XE_AAUDIO_AUDIO_DRIVER_H
+#ifndef XENOLITH_XE_AAUDIO_AUDIO_DRIVER_H
+#define XENOLITH_XE_AAUDIO_AUDIO_DRIVER_H
 
 #include <atomic>
 #include <condition_variable>
@@ -100,7 +100,7 @@ class AAudioAudioDriver : public AudioDriver {
   std::atomic<AAudioStream*> active_stream_{nullptr};
   bool stream_initialized_ = false;
   // The open stream is exclusive (MMAP; read by the callback for
-  // debug.xendroid.aaudio_stall); after one of those stalled, streams are
+  // debug.xenolith.aaudio_stall); after one of those stalled, streams are
   // opened shared first (stream_mutex_).
   std::atomic<bool> stream_exclusive_{false};
   bool prefer_shared_ = false;
@@ -108,7 +108,7 @@ class AAudioAudioDriver : public AudioDriver {
   std::atomic<bool> paused_{false};
   // Data callbacks so far, for recovery_thread_'s stall check.
   std::atomic<uint64_t> callback_seq_{0};
-  // debug.xendroid.aaudio_stall (fault injection, Android): 1 - exclusive
+  // debug.xenolith.aaudio_stall (fault injection, Android): 1 - exclusive
   // streams stop calling back, 2 - every stream does.
   std::atomic<uint32_t> inject_stall_{0};
   // Serializes stream lifecycle. The data callback uses its `stream` argument,
@@ -200,4 +200,4 @@ class AAudioAudioDriver : public AudioDriver {
 }  // namespace apu
 }  // namespace xe
 
-#endif  // XENDROID_XE_AAUDIO_AUDIO_DRIVER_H
+#endif  // XENOLITH_XE_AAUDIO_AUDIO_DRIVER_H

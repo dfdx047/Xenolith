@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import xendroid.compose.gamepad.Kc
+import dev.dfd.xenolith.gamepad.Kc
 
 /** One step: these console buttons held for [ms] (no buttons: a pause). */
 @Serializable

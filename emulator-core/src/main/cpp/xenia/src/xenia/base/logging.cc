@@ -307,7 +307,7 @@ class Logger {
       // many blocks needed for at least one log line.
       auto next_range = dp::sequence_range(next_sequence, desired_count);
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
       // The spin wait strategy never blocks: while the log is idle it yields
       // to the scheduler without end (~6% of a core on a POCO F7). Nothing
       // needs the lines sooner than a couple of milliseconds (FatalError still
@@ -555,7 +555,7 @@ void FatalError(const std::string_view str) {
 
   ShutdownLogging();
 
-#if XE_PLATFORM_ANDROID||XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID||XE_PLATFORM_xenolith
   // Throw an error that can be reported to the developers via the store.
   std::abort();
 #else

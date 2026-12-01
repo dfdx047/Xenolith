@@ -100,7 +100,7 @@ DEFINE_bool(
     "the conversion of the direct path (the sample packed to the EDRAM format "
     "and back, the exponent bias, the destination format) - Forza Horizon's "
     "chains of tiny resolves. Read per resolve "
-    "(debug.xendroid.in_pass_resolve_7e3 on Android).",
+    "(debug.xenolith.in_pass_resolve_7e3 on Android).",
     "Vulkan");
 DEFINE_int32(
     vulkan_in_pass_resolve_debug_reject, 0,
@@ -143,7 +143,7 @@ DEFINE_bool(
     "of its destination inside the draw's pass instead - the same EDRAM bits "
     "in the destination's format, without sampling the source. Titles "
     "reusing cleared EDRAM in other formats (Forza Horizon: ~900 tiles a "
-    "frame). Read per draw (debug.xendroid.cleared_transfers on Android).",
+    "frame). Read per draw (debug.xenolith.cleared_transfers on Android).",
     "GPU");
 
 DEFINE_bool(
@@ -156,7 +156,7 @@ DEFINE_bool(
     "just reopened (Forza Horizon on an Adreno 825: render pass begins 205 -> "
     "133 per frame, replay time -5%, GPU time -0.8% with the phone warm and "
     "unchanged at the game's 30 fps cap). Can be switched at runtime "
-    "(debug.xendroid.resolve_draw_barriers).",
+    "(debug.xenolith.resolve_draw_barriers).",
     "Vulkan");
 
 DEFINE_bool(
@@ -231,7 +231,7 @@ DEFINE_bool(
     "formats known when compiled: the same results without the format "
     "switches between the sample fetches (Forza Horizon's scene and cube map "
     "resolves: GPU time -0.8 ms on an Adreno 825). Read per resolve "
-    "(debug.xendroid.resolve_7e3_variant on Android).",
+    "(debug.xenolith.resolve_7e3_variant on Android).",
     "Vulkan");
 
 DEFINE_bool(
@@ -241,7 +241,7 @@ DEFINE_bool(
     "and 2_10_10_10, depth of D24S8 and D24FS8, and 7e3 to 2_10_10_10 from "
     "single-sampled sources - the same results without the format switches "
     "between the sample fetches (GPU time -0.4 ms in Forza Horizon on an "
-    "Adreno 825). Read per resolve (debug.xendroid.resolve_format_variants on "
+    "Adreno 825). Read per resolve (debug.xenolith.resolve_format_variants on "
     "Android).",
     "Vulkan");
 
@@ -250,7 +250,7 @@ DEFINE_bool(
     "Direct host depth resolves also store into a promoted k_8_8_8_8 texture "
     "reading their memory (the packed depth and stencil words, what its upload "
     "would read back), so its upload can be served from the resolves. Read "
-    "per resolve (debug.xendroid.resolve_depth_to_8888 on Android).",
+    "per resolve (debug.xenolith.resolve_depth_to_8888 on Android).",
     "Vulkan");
 
 DEFINE_bool(
@@ -260,7 +260,7 @@ DEFINE_bool(
     "k_2_10_10_10_FLOAT_AS_16_16_16_16 (stored like k_2_10_10_10 and "
     "k_2_10_10_10_FLOAT) take the direct path and can store into textures "
     "instead of dumping the render target to the EDRAM buffer. Read per "
-    "resolve (debug.xendroid.resolve_storage_format on Android).",
+    "resolve (debug.xenolith.resolve_storage_format on Android).",
     "Vulkan");
 
 DEFINE_int32(
@@ -272,7 +272,7 @@ DEFINE_int32(
     "and a 1x surface at the same EDRAM base; 16 - the averaging of MSAA "
     "samples in direct host resolves (only the first sample is read); 32 - "
     "the stencil fetch of direct host depth resolves (stored as 0). Read per "
-    "resolve / draw (debug.xendroid.gpu_probe on Android).",
+    "resolve / draw (debug.xenolith.gpu_probe on Android).",
     "Vulkan");
 
 DEFINE_bool(

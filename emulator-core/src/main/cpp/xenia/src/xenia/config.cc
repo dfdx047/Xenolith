@@ -555,7 +555,7 @@ void SaveConfig() {
   if (config_path.empty()) {
     return;
   }
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // The Android frontend owns the global config: it edits single keys under a
   // cross-process lock and replaces the file atomically. A full cvar dump from
   // this process (profile sign-in calls this on every boot of a title without

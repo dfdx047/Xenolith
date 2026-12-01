@@ -7,8 +7,8 @@
  ******************************************************************************
  */
 
-#ifndef xendroid_XE_ANDROID_INPUT_DRIVER_H
-#define xendroid_XE_ANDROID_INPUT_DRIVER_H
+#ifndef xenolith_XE_ANDROID_INPUT_DRIVER_H
+#define xenolith_XE_ANDROID_INPUT_DRIVER_H
 
 #include <array>
 #include <atomic>
@@ -102,4 +102,4 @@ class AndroidInputDriver final : public InputDriver {
 }  // namespace hid
 }  // namespace xe
 
-#endif  // xendroid_XE_ANDROID_INPUT_DRIVER_H
+#endif  // xenolith_XE_ANDROID_INPUT_DRIVER_H

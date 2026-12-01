@@ -1,5 +1,5 @@
 // Original XenDroid compute pass. Included in namespace xe::ui::vulkan.
-#include "xendroid_color_filter.inc"
+#include "xenolith_color_filter.inc"
 struct VulkanPresenter::ColorFilterContext {
   const VulkanDevice* device;
   VkDescriptorSetLayout layout{};
@@ -56,7 +56,7 @@ bool VulkanPresenter::ApplyColorFilterForDevice(
     VkPushConstantRange constants{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(int32_t)};
     VkPipelineLayoutCreateInfo pi{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO}; pi.setLayoutCount = 1; pi.pSetLayouts = &context->layout; pi.pushConstantRangeCount = 1; pi.pPushConstantRanges = &constants;
     if (f.vkCreatePipelineLayout(device, &pi, nullptr, &context->pipeline_layout) != VK_SUCCESS) return false;
-    VkShaderModuleCreateInfo si{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO}; si.codeSize = sizeof(xendroid_color_filter_spv); si.pCode = xendroid_color_filter_spv;
+    VkShaderModuleCreateInfo si{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO}; si.codeSize = sizeof(xenolith_color_filter_spv); si.pCode = xenolith_color_filter_spv;
     VkShaderModule shader;
     if (f.vkCreateShaderModule(device, &si, nullptr, &shader) != VK_SUCCESS) return false;
     VkComputePipelineCreateInfo ci{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO}; ci.layout = context->pipeline_layout;

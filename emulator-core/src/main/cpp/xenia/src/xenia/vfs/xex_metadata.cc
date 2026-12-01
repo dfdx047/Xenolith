@@ -19,7 +19,7 @@
 #include "xenia/base/string.h"
 #include "xenia/kernel/util/xex2_info.h"
 #include "xenia/kernel/util/xex2_util.h"
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include "xenia/vfs/saf_tree_device.h"
 #endif
 
@@ -198,7 +198,7 @@ std::optional<XexMetadata> ExtractXexMetadata(const uint8_t* data,
 
 std::optional<XexMetadata> ExtractXexMetadata(
     const std::filesystem::path& path) {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const std::string path_utf8 = xe::path_to_utf8(path);
   if (saf::IsSafContentUri(path_utf8)) {
     auto handle = saf::OpenUriFileHandle(path_utf8);

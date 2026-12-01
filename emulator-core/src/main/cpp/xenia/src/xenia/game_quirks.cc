@@ -12,7 +12,7 @@
 #include "xenia/base/logging.h"
 #include "xenia/base/platform.h"
 
-#if XE_PLATFORM_xendroid || XE_PLATFORM_ANDROID
+#if XE_PLATFORM_xenolith || XE_PLATFORM_ANDROID
 #include <unistd.h>
 DECLARE_string(vulkan_lib_path);
 #endif
@@ -25,7 +25,7 @@ namespace {
 // The Adreno model number from kgsl ("Adreno650v3" -> 650), 0 when there is
 // no Adreno.
 int AdrenoModel() {
-#if XE_PLATFORM_xendroid || XE_PLATFORM_ANDROID
+#if XE_PLATFORM_xenolith || XE_PLATFORM_ANDROID
   if (access("/dev/kgsl-3d0", F_OK) != 0) {
     return 0;
   }
@@ -62,7 +62,7 @@ bool IsAdrenoBelow700() {
 
 // Arm Mali GPU (Dimensity / Exynos / Tensor).
 bool IsMali() {
-#if XE_PLATFORM_xendroid || XE_PLATFORM_ANDROID
+#if XE_PLATFORM_xenolith || XE_PLATFORM_ANDROID
   return access("/dev/mali0", F_OK) == 0;
 #else
   return false;

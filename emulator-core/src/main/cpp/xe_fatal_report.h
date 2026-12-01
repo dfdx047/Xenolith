@@ -1,5 +1,5 @@
-#ifndef xendroid_XE_FATAL_REPORT_H
-#define xendroid_XE_FATAL_REPORT_H
+#ifndef xenolith_XE_FATAL_REPORT_H
+#define xenolith_XE_FATAL_REPORT_H
 
 #include <string>
 
@@ -10,4 +10,4 @@ namespace xe {
 void SetFatalReportPath(std::string path);
 }  // namespace xe
 
-#endif  // xendroid_XE_FATAL_REPORT_H
+#endif  // xenolith_XE_FATAL_REPORT_H

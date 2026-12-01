@@ -246,7 +246,7 @@ class VulkanCommandProcessor final : public CommandProcessor {
   // Called by the render target cache between the copy and the clear of a
   // resolve, splitting its VkResolveTime into the two.
   void MarkResolveCopyEnd();
-  // debug.xendroid.pm4_bin_trace sequence note from the render target cache.
+  // debug.xenolith.pm4_bin_trace sequence note from the render target cache.
   void BinTraceNoteIfActive(const char* tag, uint32_t a, uint32_t b) {
     if (bin_trace_.frames_left) {
       BinTraceNote(tag, a, b);
@@ -921,7 +921,7 @@ class VulkanCommandProcessor final : public CommandProcessor {
   VkFrameSyncStats& vk_frame_sync_stats() { return vk_frame_sync_stats_; }
 
  private:
-  // debug.xendroid.frame_dump: a new value dumps the next frame to
+  // debug.xenolith.frame_dump: a new value dumps the next frame to
   // <storage root>/frame_dump/<value>/ - frame.txt with a line per draw (its
   // shaders, render target registers and texture fetch constants) and per
   // resolve (where it copied from and to), and r<index>.bin with the bytes each
@@ -951,7 +951,7 @@ class VulkanCommandProcessor final : public CommandProcessor {
     bool is_3d;
   };
   std::map<uint32_t, FrameDumpTexture> frame_dump_textures_;
-  // debug.xendroid.gpu_reload, the last value acted upon.
+  // debug.xenolith.gpu_reload, the last value acted upon.
   std::string gpu_reload_value_;
   // The vertex and index buffers drawn with in the dumped frame (guest address
   // and length), compared like the textures.
@@ -1006,7 +1006,7 @@ class VulkanCommandProcessor final : public CommandProcessor {
   uint32_t frame_dump_vertex_files_ = 0;
   void WriteFrameDumpVertexScans();
   // Draws so far in the frame, counted where the frame dump numbers them, and
-  // debug.xendroid.skip_draws=<first>[-<last>][!<first>[-<last>]]: the draws of
+  // debug.xenolith.skip_draws=<first>[-<last>][!<first>[-<last>]]: the draws of
   // every frame not issued, except those after the "!", to find the ones
   // drawing something broken by elimination.
   uint32_t frame_draw_index_ = 0;
@@ -1015,12 +1015,12 @@ class VulkanCommandProcessor final : public CommandProcessor {
   uint32_t skip_draws_last_ = 0;
   uint32_t skip_draws_keep_first_ = UINT32_MAX;
   uint32_t skip_draws_keep_last_ = 0;
-  // debug.xendroid.memexport_log=N: the next N deferred exports and awaits of
+  // debug.xenolith.memexport_log=N: the next N deferred exports and awaits of
   // their output, with where in the frame and how long (needs
   // log_gpu_frame_time_breakdown for the awaits).
   std::string memexport_log_value_;
   uint32_t memexport_log_left_ = 0;
-  // debug.xendroid.memexport_trace: logs the next exporting draws.
+  // debug.xenolith.memexport_trace: logs the next exporting draws.
   std::string memexport_trace_value_;
   uint32_t memexport_trace_left_ = 0;
   // vulkan_memexport_barriers_by_range: this draw's ranges, kept to reuse their

@@ -19,7 +19,7 @@
 #include "xenia/base/filesystem.h"
 #include "xenia/base/mapped_memory.h"
 #include "xenia/vfs/gdfx_util.h"
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include "xenia/vfs/saf_tree_device.h"
 #endif
 
@@ -79,7 +79,7 @@ std::optional<XexMetadata> ExtractIsoMetadata(
   // Probe GDFX headers and read only default.xex via 64-bit pread64 instead of
   // memory-mapping the full 7.3-8.5 GB ISO during library scans.
   int fd = -1;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const std::string path_utf8 = xe::path_to_utf8(path);
   if (saf::IsSafContentUri(path_utf8)) {
     fd = saf::OpenUriReadFd(path_utf8);

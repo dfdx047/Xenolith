@@ -64,7 +64,7 @@ DEFINE_bool(
     shared_memory_page_history, false,
     "Diagnostics: remember, per page of the GPU's memory copy, the frame of its "
     "last upload, CPU invalidation, GPU write and copy of the GPU's data to "
-    "guest memory, for the frame dump (debug.xendroid.frame_dump) to report "
+    "guest memory, for the frame dump (debug.xenolith.frame_dump) to report "
     "where broken data came from. 2.5 MB.",
     "GPU");
 

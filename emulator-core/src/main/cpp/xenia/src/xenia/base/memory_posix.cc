@@ -30,7 +30,7 @@
 #include "xenia/base/platform.h"
 #include "xenia/base/string.h"
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 #include <android/sharedmem.h>
 #endif
 // Both ANDROID and xendroid are defined on the fork; the allocation path below is
@@ -131,7 +131,7 @@ std::vector<std::string> g_shm_file_names;
 std::mutex g_shm_file_names_mutex;
 static bool g_cleanup_handlers_installed = false;
 
-#if !XE_PLATFORM_ANDROID&& !XE_PLATFORM_xendroid
+#if !XE_PLATFORM_ANDROID&& !XE_PLATFORM_xenolith
 static void CleanupAtExit() {
   for (const auto& name : g_shm_file_names) {
     shm_unlink(name.c_str());
@@ -385,7 +385,7 @@ bool QueryProtect(void* base_address, size_t& length, PageAccess& access_out) {
 FileMappingHandle CreateFileMappingHandle(const std::filesystem::path& path,
                                           size_t length, PageAccess access,
                                           bool commit) {
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
     //XELOGI("CreateFileMappingHandle: {} 0x{:X}", path.string(), length);
     int sharedmem_fd = ASharedMemory_create(path.c_str(), length);
     return sharedmem_fd >= 0 ? sharedmem_fd : kFileMappingHandleInvalid;
@@ -458,7 +458,7 @@ FileMappingHandle CreateFileMappingHandle(const std::filesystem::path& path,
 void CloseFileMappingHandle(FileMappingHandle handle,
                             const std::filesystem::path& path) {
   close(handle);
-#if !XE_PLATFORM_ANDROID && !XE_PLATFORM_xendroid
+#if !XE_PLATFORM_ANDROID && !XE_PLATFORM_xenolith
   auto full_path = "/" / path;
   shm_unlink(full_path.c_str());
   // Remove from tracking

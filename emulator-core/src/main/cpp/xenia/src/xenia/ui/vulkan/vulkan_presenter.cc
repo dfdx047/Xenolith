@@ -31,7 +31,7 @@
 #include "third_party/lsfg/lsfg_vkd.h"
 #include <chrono>
 #include <cstdlib>
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include <unistd.h>
 #include <sys/syscall.h>
 #include <sys/system_properties.h>
@@ -47,7 +47,7 @@
 #include "xenia/ui/vulkan/zerofg_device_handoff.h"
 #include "version.h"
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 #include <dlfcn.h>
 #include <errno.h>
 #include <poll.h>
@@ -75,7 +75,7 @@ DECLARE_int32(vulkan_mid_frame_submission_draws);
 // when exposed by the driver, burning power and heat without showing extra
 // unique frames. Keep vsynced presentation by default on Android while leaving
 // the toggle available for low-latency benchmarks.
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 static constexpr bool kVulkanAllowPresentModeImmediateDefault = false;
 #else
 static constexpr bool kVulkanAllowPresentModeImmediateDefault = true;
@@ -88,7 +88,7 @@ DEFINE_bool(
     "cases, and, depending on the configuration, variable refresh rate. Off "
     "by default on Android (#123) to avoid uncapped power draw and heat.",
     "Vulkan");
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 UPDATE_from_bool(vulkan_allow_present_mode_immediate, 2026, 11, 18, 1, true);
 #endif
 // On Android (HyperOS on a POCO F7), after minutes of play SurfaceFlinger took
@@ -96,7 +96,7 @@ UPDATE_from_bool(vulkan_allow_present_mode_immediate, 2026, 11, 18, 1, true);
 // then none for 112 s while the emulator kept presenting ~31 a second - the
 // image froze until the swapchain was recreated. With FIFO: no such stall in
 // ~33 minutes of Crysis 3 and the same frame times (2026-10-07).
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 static constexpr bool kVulkanAllowPresentModeMailboxDefault = false;
 #else
 static constexpr bool kVulkanAllowPresentModeMailboxDefault = true;
@@ -108,7 +108,7 @@ DEFINE_bool(
     "on Android since 2026-10-07: there the image froze after minutes of play "
     "with it (Crysis 3 had it off as a quirk).",
     "Vulkan");
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 UPDATE_from_bool(vulkan_allow_present_mode_mailbox, 2026, 10, 7, 12, true);
 #endif
 DEFINE_bool(
@@ -192,7 +192,7 @@ constexpr uint64_t kNativePresentTelemetryIntervalNs = 2500000000ull;
 constexpr uint64_t kZeroFGSyntheticCostSeedNs = 8000000ull;
 constexpr uint32_t kZeroFGTimestampCount = 2;
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 constexpr bool kZeroFGSyncFdSupported = true;
 #else
 constexpr bool kZeroFGSyncFdSupported = false;
@@ -340,7 +340,7 @@ bool VulkanPresenter::PaintContext::Submission::ReinitializeAcquireSemaphore() {
   return true;
 }
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 namespace {
 class AndroidPresenterAdpf {
  public:
@@ -462,7 +462,7 @@ class AndroidPresenterAdpf {
 
 VulkanPresenter::~VulkanPresenter() {
   StopFrameGenerationThread();
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   AndroidPresenterAdpf::Instance().Reset(RuntimePresentation());
 #endif
   ResetColorFilter();
@@ -548,7 +548,7 @@ Surface::TypeFlags VulkanPresenter::GetSurfaceTypesSupportedByInstance(
     return 0;
   }
   Surface::TypeFlags type_flags = 0;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   if (instance_extensions.ext_KHR_android_surface) {
     type_flags |= Surface::kTypeFlag_AndroidNativeWindow;
   }
@@ -929,7 +929,7 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
     }
     VkResult vulkan_surface_create_result = VK_ERROR_UNKNOWN;
     switch (surface_type) {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
       case Surface::kTypeIndex_AndroidNativeWindow: {
         auto& android_native_window_surface =
             static_cast<const AndroidNativeWindowSurface&>(new_surface);
@@ -1169,7 +1169,7 @@ VulkanPresenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
     zerofg_independent_presenter_->NoteMainSurfaceProducedByA();
   }
   RequestGpuPowerControl("surface_connect");
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   if (zerofg_independent_presenter_ &&
       zerofg_bound_selection_.load(std::memory_order_acquire) != ZeroFGSelection::kOff &&
       new_surface.GetType() == Surface::kTypeIndex_AndroidNativeWindow) {
@@ -1249,7 +1249,7 @@ bool VulkanPresenter::RefreshGuestOutputImpl(
       frontbuffer_height > max_framebuffer_extent.height) {
     // Writing the guest output isn't supposed to rescale, and a guest texture
     // exceeding the maximum size won't be loadable anyway.
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
     XELOGE(
         "VulkanPresenter: guest output {}x{} exceeds the maximum framebuffer "
         "extent {}x{} - dropping the guest frame",
@@ -1493,7 +1493,7 @@ VkSwapchainKHR VulkanPresenter::PaintContext::CreateSwapchainForVulkanSurface(
     // specification violation).
     surface_formats.clear();
   }
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   // Android uses R8G8B8A8.
   static constexpr VkFormat kFormat8888Primary = VK_FORMAT_R8G8B8A8_UNORM;
   static constexpr VkFormat kFormat8888Secondary = VK_FORMAT_B8G8R8A8_UNORM;
@@ -2019,7 +2019,7 @@ void VulkanPresenter::RetireSwapchainForMainSurfaceAuthority() {
 }
 
 void VulkanPresenter::PollNativeLatency() {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   const PFN_vkGetPastPresentationTimingGOOGLE get_past_timing =
       vulkan_device_->vkGetPastPresentationTimingGOOGLE();
   if (!get_past_timing || !native_latency_present_id_ ||
@@ -2151,7 +2151,7 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
     std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
     int32_t tid = 0;
     WorkSample() {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
       tid = int32_t(syscall(SYS_gettid));
       auto& runtime = RuntimePresentation();
       runtime.presenter_tid = tid;
@@ -2164,7 +2164,7 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
           std::chrono::steady_clock::now() - begin).count();
       runtime.presenter_work_ns = work_ns;
       runtime.presenter_work_sequence.fetch_add(1, std::memory_order_release);
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
       AndroidPresenterAdpf::Instance().OnFrame(runtime, tid, work_ns);
 #endif
     }
@@ -2975,7 +2975,7 @@ Presenter::PaintResult VulkanPresenter::PaintAndPresentImpl(
   present_info.pSwapchains = &paint_context_.swapchain;
   present_info.pImageIndices = &swapchain_image_index;
   present_info.pResults = nullptr;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   // End-to-end latency meter: the first present of each new guest frame asks
   // the panel for its timing (PollNativeLatency reads it back).
   VkPresentTimeGOOGLE native_present_time = {};
@@ -3636,7 +3636,7 @@ void VulkanPresenter::BeginZeroFGSurfaceDisconnect() {
   }
 }
 
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
 namespace {
 // An eventfd write never blocks here; retrying EINTR means no wake is lost,
 // above all the one that lets the observer exit before its join.

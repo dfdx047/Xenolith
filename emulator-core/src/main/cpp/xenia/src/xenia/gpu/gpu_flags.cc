@@ -65,7 +65,7 @@ DEFINE_int32(
     "With wait_reg_mem_backoff: the longest sleep between the re-checks, in "
     "microseconds (0: up to the guest-requested interval). A short one sees "
     "the guest CPU's write sooner. Read per wait "
-    "(debug.xendroid.wrm_max_us on Android).",
+    "(debug.xenolith.wrm_max_us on Android).",
     "GPU");
 UPDATE_from_int32(wait_reg_mem_backoff_max_us, 2026, 11, 18, 22, 0);
 

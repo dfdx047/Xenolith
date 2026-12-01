@@ -19,7 +19,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import xendroid.compose.data.Game
+import dev.dfd.xenolith.data.Game
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -189,7 +189,7 @@ object GameMeta {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 20_000
-        c.setRequestProperty("User-Agent", "x360-frontend")
+        c.setRequestProperty("User-Agent", "Xenolith/${dev.dfd.xenolith.BuildConfig.VERSION_NAME}")
         try {
             if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             return c.inputStream.use { it.readBytes() }

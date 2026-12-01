@@ -16,7 +16,7 @@
 #include "xenia/apu/xma_decoder.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/byte_stream.h"
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 #include <dirent.h>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -80,7 +80,7 @@ DEFINE_bool(
     "guest - Forza Horizon's while driving into things, in runs of seconds - "
     "which emptied the usual 4-5 blocks (21-27 ms) into gaps; the added "
     "latency comes only after such stalls. "
-    "debug.xendroid.apu_adaptive_queue switches it at run time on Android.",
+    "debug.xenolith.apu_adaptive_queue switches it at run time on Android.",
     "APU");
 DEFINE_bool(
     apu_performance_hint, true,
@@ -95,7 +95,7 @@ DEFINE_int32(
     "apu_max_queued_frames, at least 4. Each block is latency, and covers "
     "that much of a stall of the Audio Worker or the guest's callback; with "
     "4 here, more apu_max_queued_frames only leaves apu_adaptive_queue more "
-    "room. debug.xendroid.apu_queue_target switches it at run time on "
+    "room. debug.xenolith.apu_queue_target switches it at run time on "
     "Android.",
     "APU");
 UPDATE_from_uint32(apu_max_queued_frames, 2024, 8, 31, 20, 64);
@@ -153,7 +153,7 @@ X_STATUS AudioSystem::Setup(kernel::KernelState* kernel_state) {
   return X_STATUS_SUCCESS;
 }
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
 // Reporting pump duration against the block deadline is the unprivileged way
 // to stop a power profile parking cores below what the mixer needs.
 // dlsym'd: ADPF is API 33+, minSdk is 29.
@@ -325,14 +325,14 @@ void AudioSystem::WorkerThreadMain() {
   // Initialize driver and ringbuffer.
   Initialize();
 
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // Set here, not at the creation site: XThread applies its own priority
   // after Create, and its kNormal maps to nice 4, below the Android default.
   // Re-applied in the loop below, because a later set_priority would undo it.
   ApplyAudioThreadPriority("Audio Worker");
   auto priority_last = std::chrono::steady_clock::now();
 #endif
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   AudioPerformanceHint audio_perf_hint;
 #endif
 
@@ -359,7 +359,7 @@ void AudioSystem::WorkerThreadMain() {
     uint64_t callback_run_wait_us_max = 0;
   } pump_stats;
   auto pump_stats_last = std::chrono::steady_clock::now();
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
   // apu_aaudio_log_stats: the worker's whole wait for a core, per second
   // (late wake-ups for the pacing included).
   const RunQueueWait run_queue_wait;
@@ -399,7 +399,7 @@ void AudioSystem::WorkerThreadMain() {
   // a host output slot is free, otherwise it is dropped (the host queue
   // is full, so it is already well buffered).
   while (worker_running_) {
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
     {
       const auto priority_now = std::chrono::steady_clock::now();
       if (priority_now - priority_last >= std::chrono::seconds(1)) {
@@ -432,7 +432,7 @@ void AudioSystem::WorkerThreadMain() {
                 : 0,
             pump_stats.callback_us_max, pump_stats.late_us_max, frames_silent,
             silences_after_sound);
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
         const uint32_t* on_cpu = pump_stats.pumps_on_cpu;
         XELOGI(
             "AudioWorker: guest callback CPU time {} us avg, {} us in the "
@@ -585,7 +585,7 @@ void AudioSystem::WorkerThreadMain() {
       // time - less than the wall time when the callback waits or the thread
       // is preempted -, its wait for a core and the core it ran on.
       auto run_callback = [&]() {
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
         const bool timed = cvars::apu_aaudio_log_stats;
         timespec cpu_begin = {};
         int cpu = -1;
@@ -605,7 +605,7 @@ void AudioSystem::WorkerThreadMain() {
                 .count());
         ++pump_stats.pumps;
         pump_stats.callback_us_sum += us;
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
         if (timed) {
           timespec cpu_end;
           clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu_end);
@@ -630,7 +630,7 @@ void AudioSystem::WorkerThreadMain() {
         return us;
       };
       const uint64_t exec_us = run_callback();
-#if XE_PLATFORM_xendroid
+#if XE_PLATFORM_xenolith
       audio_perf_hint.ReportPump(exec_us);
 #endif
       bool submitted =

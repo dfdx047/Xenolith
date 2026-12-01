@@ -8,7 +8,7 @@
 
 #include "xenia/ui/host_disc_swap.h"
 
-namespace xendroid {
+namespace xenolith {
 
 namespace {
 
@@ -117,4 +117,4 @@ void CancelAllDiscSwap() {
   g_cv.notify_all();
 }
 
-}  // namespace xendroid
+}  // namespace xenolith

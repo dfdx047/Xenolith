@@ -38,13 +38,13 @@ class VulkanDevice {
   // kZeroFGMainSurfacePresenter is device B: ZeroFG's own device, with WSI,
   // the SurfaceView's single producer under Main Surface Authority.
   enum class CreationProfile {
-    kXenDroid,
+    kXenolith,
     kZeroFGMainSurfacePresenter,
   };
   static std::unique_ptr<VulkanDevice> CreateIfSupported(
       const VulkanInstance* vulkan_instance, VkPhysicalDevice physical_device,
       bool with_gpu_emulation, bool with_swapchain,
-      CreationProfile profile = CreationProfile::kXenDroid,
+      CreationProfile profile = CreationProfile::kXenolith,
       ZeroFGBackendFeatureRequests backend_requests = {});
 
   const zerofg::Capabilities& zerofg_backend_capabilities() const {
@@ -412,7 +412,7 @@ class VulkanDevice {
     // VK_KHR_pipeline_library (#291) & VK_EXT_graphics_pipeline_library (#321)
     bool ext_KHR_pipeline_library = false;
     bool ext_EXT_graphics_pipeline_library = false;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
     // ZeroFG independent Android presenter support. These are enabled only
     // when a ZeroFG session requests them and remain optional capability gates.
     bool ext_ANDROID_external_memory_android_hardware_buffer = false;
@@ -457,7 +457,7 @@ class VulkanDevice {
     return vkCmdPipelineBarrier2_;
   }
   PFN_vkDeviceWaitIdle vkDeviceWaitIdle() const { return vkDeviceWaitIdle_; }
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   PFN_vkGetSemaphoreFdKHR vkGetSemaphoreFdKHR() const {
     return vkGetSemaphoreFdKHR_;
   }
@@ -682,7 +682,7 @@ class VulkanDevice {
 
   const VulkanInstance* vulkan_instance_ = nullptr;
   VkPhysicalDevice physical_device_ = nullptr;
-  CreationProfile creation_profile_ = CreationProfile::kXenDroid;
+  CreationProfile creation_profile_ = CreationProfile::kXenolith;
   std::atomic<bool> zerofg_teardown_idle_{false};
   std::atomic<bool> teardown_submit_rejected_{false};
 
@@ -729,7 +729,7 @@ class VulkanDevice {
   PFN_vkWaitSemaphores vkWaitSemaphores_ = nullptr;
   PFN_vkCmdPipelineBarrier2 vkCmdPipelineBarrier2_ = nullptr;
   PFN_vkDeviceWaitIdle vkDeviceWaitIdle_ = nullptr;
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   PFN_vkGetSemaphoreFdKHR vkGetSemaphoreFdKHR_ = nullptr;
   PFN_vkImportSemaphoreFdKHR vkImportSemaphoreFdKHR_ = nullptr;
   PFN_vkGetAndroidHardwareBufferPropertiesANDROID

@@ -42,7 +42,7 @@ struct VulkanPresenter::FrameGenContext {
   // This cycle's first synthetic output generated from the newest input (LSFG's later
   // outputs are generations of it).
   bool cycle_generated = false;
-  // debug.xendroid.winfg_stage when frame generation was switched on.
+  // debug.xenolith.winfg_stage when frame generation was switched on.
   uint32_t stage = 0;
   std::vector<std::shared_ptr<GuestOutputImage>> source_references;
 
@@ -111,7 +111,7 @@ void VulkanPresenter::ResetFrameGeneration() {
   fg_context_.reset();
 }
 
-// debug.xendroid.winfg_stage: on-device bisection of frame generation, read when it is
+// debug.xenolith.winfg_stage: on-device bisection of frame generation, read when it is
 // switched on. Bits: 1 = Win-FG without its global-motion pre-warp (C1), 2 = without its
 // flow regularization (C2), 4 = no generation (the synthetic outputs show the newest real
 // frame: only the thread, the copies and the FIFO swapchain run), 8 = no GPU timestamps.
@@ -120,9 +120,9 @@ constexpr uint32_t kFrameGenerationStageNoFlowRegularization = 2;
 constexpr uint32_t kFrameGenerationStageNoGeneration = 4;
 constexpr uint32_t kFrameGenerationStageNoTimestamps = 8;
 static uint32_t FrameGenerationStage() {
-#if XE_PLATFORM_ANDROID || XE_PLATFORM_xendroid
+#if XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith
   char value[PROP_VALUE_MAX] = {};
-  if (__system_property_get("debug.xendroid.winfg_stage", value) > 0) {
+  if (__system_property_get("debug.xenolith.winfg_stage", value) > 0) {
     return uint32_t(std::strtoul(value, nullptr, 0));
   }
 #endif

@@ -95,14 +95,14 @@ DEFINE_bool(
     "mips or layers (cube faces too) straight into the image, level by level "
     "and layer by layer, leaving only a packed mip tail to a buffer copied to "
     "the image afterwards. Results are identical. Read per texture load "
-    "(debug.xendroid.texload_levels on Android).",
+    "(debug.xenolith.texload_levels on Android).",
     "Vulkan");
 DEFINE_int32(
     vulkan_skip_gpu_written_texture_loads, 0,
     "Diagnostics - measures what serving texture loads from resolves could "
     "save: 1 - skip every load of a cube map, 2 - skip the loads of textures "
     "whose loaded memory the GPU wrote. The images keep stale or undefined "
-    "texels. Read per load (debug.xendroid.skip_texload on Android).",
+    "texels. Read per load (debug.xenolith.skip_texload on Android).",
     "Vulkan");
 
 DEFINE_bool(

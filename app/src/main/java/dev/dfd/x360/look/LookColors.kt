@@ -8,9 +8,9 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import xendroid.compose.ui.design.InputMode
-import xendroid.compose.ui.design.XdColors
-import xendroid.compose.ui.design.lerp
+import dev.dfd.xenolith.ui.design.InputMode
+import dev.dfd.xenolith.ui.design.XdColors
+import dev.dfd.xenolith.ui.design.lerp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
