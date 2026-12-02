@@ -260,6 +260,7 @@ class MainActivity : ComponentActivity() {
                 runCatching { EmulatorRuntime.ensureLoaded() }
                 // Needs the native config, so it follows ensureLoaded on this same thread.
                 runCatching { seedTouchOverlayDefault(appContext, ConfigStore(appContext)) }
+                runCatching { XenolithDataMigration.resetHeavyDebugConfigs(appContext) }
             }
         }
 

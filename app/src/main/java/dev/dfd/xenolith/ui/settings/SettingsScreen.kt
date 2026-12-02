@@ -26,12 +26,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.dfd.xenolith.BuildConfig
 import dev.dfd.xenolith.R
+import dev.dfd.xenolith.core.SessionLogs
+import dev.dfd.xenolith.core.diagnosticsShareIntent
 import dev.dfd.xenolith.settings.GameOverridesIndex
 import dev.dfd.xenolith.settings.GlobalSettingsPage
 import dev.dfd.xenolith.settings.Setting
 import dev.dfd.xenolith.settings.SettingCatalog
+import dev.dfd.xenolith.settings.SettingsSchema
 import dev.dfd.xenolith.settings.SettingsViewModel
+import dev.dfd.xenolith.toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.dfd.xenolith.ui.design.GameCover
 import dev.dfd.xenolith.ui.design.LocalXdToast
 import dev.dfd.xenolith.ui.design.NoteTone
@@ -153,6 +161,12 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
             AppLanguageOption()
             androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 14.dp))
             simplePage(SettingCatalog.globalPages.getValue(GlobalSettingsPage.SYSTEM))
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 14.dp))
+            SystemLogsSection(
+                editing = editing,
+                onOpenDrivers = links.onDrivers,
+                onShowOverriding = { overridingOf = it },
+            )
         })
         add(XdSection(Ids.DATA, stringResource(R.string.xd_set_data), XdIcons.folder, lead = stringResource(R.string.x_set_data_note)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -290,6 +304,99 @@ private fun UpdatesBody() {
 }
 
 @Composable
+private fun SystemLogsSection(
+    editing: GlobalSettingsEditing,
+    onOpenDrivers: (() -> Unit)?,
+    onShowOverriding: (Setting) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val controller = Xd.colors.controller
+    val showDescription = !dev.dfd.x360.ui.LocalHelpBehindButton.current
+    var exporting by remember { mutableStateOf(false) }
+    val overlaySetting = remember { SettingsSchema.byKey["Display|show_debug_overlay"] }
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        dev.dfd.x360.ui.XTitle(stringResource(R.string.x_set_logs_head))
+        XdCard(tight = true) {
+            XdListRow(
+                title = stringResource(R.string.x_set_export_logs_one_tap),
+                icon = XdIcons.download,
+                subtitle = stringResource(R.string.x_set_export_logs_note),
+                divider = false,
+            ) {
+                XdButton(
+                    text = stringResource(if (exporting) R.string.x_set_export_logs_busy else R.string.x_set_export_logs_one_tap),
+                    onClick = {
+                        exporting = true
+                        scope.launch {
+                            val zip = withContext(Dispatchers.IO) {
+                                runCatching { SessionLogs.exportRedactedForSharing(context, null) }.getOrNull()
+                            }
+                            if (zip != null) {
+                                val opened = runCatching {
+                                    context.startActivity(diagnosticsShareIntent(context, zip))
+                                }.isSuccess
+                                if (!opened) context.toast(context.getString(R.string.set_logs_exported, zip.name), long = true)
+                            } else {
+                                context.toast(context.getString(R.string.set_logs_none), long = true)
+                            }
+                            exporting = false
+                        }
+                    },
+                    size = XdButtonSize.SM,
+                    icon = XdIcons.download,
+                    enabled = !exporting,
+                )
+            }
+        }
+        if (overlaySetting != null) {
+            if (controller) {
+                XdControllerSettingRow(overlaySetting, editing, onOpenDrivers = onOpenDrivers)
+            } else {
+                XdSettingRow(
+                    s = overlaySetting,
+                    editing = editing,
+                    showDescription = showDescription,
+                    onOpenDrivers = onOpenDrivers,
+                    onShowOverriding = onShowOverriding,
+                )
+            }
+        }
+
+        if (BuildConfig.DEBUG) {
+            val devSettings = remember { SettingCatalog.debugDeveloperSettings() }
+            if (devSettings.isNotEmpty()) {
+                var devOpen by rememberSaveable { mutableStateOf(false) }
+                dev.dfd.x360.ui.XCollapsibleSection(
+                    title = stringResource(R.string.x_set_developer),
+                    expanded = devOpen,
+                    onToggle = { devOpen = !devOpen },
+                    badge = devSettings.size.toString(),
+                    subtitle = stringResource(R.string.x_set_developer_note),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (s in devSettings) {
+                            if (controller) {
+                                XdControllerSettingRow(s, editing, onOpenDrivers = onOpenDrivers)
+                            } else {
+                                XdSettingRow(
+                                    s = s,
+                                    editing = editing,
+                                    showDescription = showDescription,
+                                    onOpenDrivers = onOpenDrivers,
+                                    onShowOverriding = onShowOverriding,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DiagnosticsBody(links: SettingsLinks, onToml: () -> Unit) {
     XdCard {
         XdListRow(stringResource(R.string.xd_guide_diagnostics), icon = XdIcons.bug, subtitle = stringResource(R.string.xd_set_diag_sub)) {
@@ -297,9 +404,6 @@ private fun DiagnosticsBody(links: SettingsLinks, onToml: () -> Unit) {
         }
         XdListRow(stringResource(R.string.xd_set_pad_test), icon = XdIcons.gamepad, subtitle = stringResource(R.string.xd_set_pad_test_sub)) {
             XdButton(stringResource(R.string.xd_data_open), links.onControllerTest, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
-        }
-        XdListRow(stringResource(R.string.set_export_logs), icon = XdIcons.download, subtitle = stringResource(R.string.set_logs_note)) {
-            ExportLogsButton()
         }
         XdListRow(stringResource(R.string.xd_toml_global_title), icon = XdIcons.code, subtitle = stringResource(R.string.xd_toml_global_sub), divider = false) {
             XdButton(stringResource(R.string.xd_set_toml_global), onToml, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)

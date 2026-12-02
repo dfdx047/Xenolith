@@ -291,17 +291,42 @@ object SettingCatalog {
         GlobalSettingsPage.CONTROLS to listOf(SettingGroup.INPUT),
         GlobalSettingsPage.COMPATIBILITY to listOf(SettingGroup.COMPAT),
         GlobalSettingsPage.DRIVERS to listOf(SettingGroup.DRIVER),
-        GlobalSettingsPage.SYSTEM to listOf(SettingGroup.SYSTEM, SettingGroup.DEBUG),
+        GlobalSettingsPage.SYSTEM to listOf(SettingGroup.SYSTEM),
     )
+
+    /** Keys replaced by Xenolith's automatic logging + 1-tap shareable export (not shown in settings). */
+    val hiddenManagedKeys: Set<String> = setOf("Logging|dump_session_logs", "Logging|log_sessions_keep")
+
+    /** Keys from [SettingGroup.DEBUG] still shown directly in Settings -> System for everyday use. */
+    private val systemExtraKeys: Set<String> = setOf("Display|show_debug_overlay")
+
+    /** Core developer/troubleshooting flags: hidden in release builds, debug-only under Developer. */
+    val debugOnlyKeys: Set<String> =
+        order.getValue(SettingGroup.DEBUG).map { it.key }.toSet() - hiddenManagedKeys - systemExtraKeys
 
     fun globalPlacement(key: String): GlobalPlacement? {
         val meta = metas[key] ?: return null
-        val page = globalPages.entries.firstOrNull { (_, gs) -> meta.group in gs }?.key ?: return null
-        return GlobalPlacement.Page(page)
+        return when {
+            key in hiddenManagedKeys -> GlobalPlacement.HiddenManaged
+            key in debugOnlyKeys -> GlobalPlacement.DebugOnly
+            key in systemExtraKeys -> GlobalPlacement.Page(GlobalSettingsPage.SYSTEM)
+            else -> globalPages.entries.firstOrNull { (_, gs) -> meta.group in gs }?.key?.let(GlobalPlacement::Page)
+        }
     }
 
-    fun settings(page: GlobalSettingsPage, level: SettingLevel = SettingLevel.ALL): List<Setting> =
-        globalPages.getValue(page).flatMap { settings(it, level) }
+    fun settings(page: GlobalSettingsPage, level: SettingLevel = SettingLevel.ALL): List<Setting> {
+        val base = globalPages.getValue(page).flatMap { settings(it, level) }
+        if (page != GlobalSettingsPage.SYSTEM) return base
+        val extra = systemExtraKeys.mapNotNull { key ->
+            val meta = metas[key] ?: return@mapNotNull null
+            if (meta.level <= level) SettingsSchema.byKey[key] else null
+        }
+        return base + extra
+    }
+
+    /** Core developer flags shown only inside the collapsible Developer block in debug builds. */
+    fun debugDeveloperSettings(): List<Setting> =
+        order.getValue(SettingGroup.DEBUG).filter { it.key in debugOnlyKeys }.mapNotNull { SettingsSchema.byKey[it.key] }
 
     fun meta(key: String): SettingMeta = metas[key] ?: SettingMeta(SettingGroup.DEBUG, SettingLevel.ALL)
 

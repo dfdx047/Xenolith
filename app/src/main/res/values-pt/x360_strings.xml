@@ -243,6 +243,12 @@
     <string name="x_set_advanced_options">Opções avançadas</string>
     <string name="x_set_engine_internals">Internos do motor</string>
     <string name="x_set_engine_internals_note">Flags de baixo nível do Xenia para depuração e ajustes finos</string>
+    <string name="x_set_logs_head">Logs</string>
+    <string name="x_set_export_logs_one_tap">Exportar logs</string>
+    <string name="x_set_export_logs_note">Compartilha um ZIP sanitizado com logs das sessões, dados do aparelho, driver Vulkan e configs TOML</string>
+    <string name="x_set_export_logs_busy">Preparando…</string>
+    <string name="x_set_developer">Desenvolvedor</string>
+    <string name="x_set_developer_note">Flags de depuração do core (apenas em builds debug)</string>
     <string name="x_badge_global">Global</string>
     <string name="x_badge_custom">Personalizada</string>
 </resources>

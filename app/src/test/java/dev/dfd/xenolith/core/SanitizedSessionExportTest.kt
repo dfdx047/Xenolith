@@ -54,6 +54,32 @@ class SanitizedSessionExportTest {
         assertTrue(history.isFile && live.readText().contains("secret1234"))
     }
 
+    @Test fun extraEntriesExportDeviceInfoAndRedactedConfigsEvenWithoutLogs() {
+        val extras = listOf(
+            "device-info.txt" to "App: Xenolith 0.2\nGPU: Adreno 750\n",
+            "config/global.toml" to "[Logging]\nlog_level = 2\n[Vulkan]\nvulkan_lib_path = \"/storage/emulated/0/drivers/turnip.so\"\n",
+            "config/games/4D5307E6.config.toml" to "[GPU]\nframerate_limit = 60\n",
+            "../escape.txt" to "ignored",
+        )
+        val result = SanitizedSessionExport.create(
+            File(folder.root, "one-tap.zip"),
+            histories = emptyList(),
+            current = emptyList(),
+            extraEntries = extras,
+        )!!
+        val entries = mutableMapOf<String, String>()
+        ZipInputStream(result.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                entries[entry.name] = zip.readBytes().toString(Charsets.UTF_8)
+            }
+        }
+        assertEquals(setOf("device-info.txt", "config/global.toml", "config/games/4D5307E6.config.toml"), entries.keys)
+        val globalToml = entries.getValue("config/global.toml")
+        assertFalse(globalToml.contains("/storage/emulated/0"))
+        assertTrue(globalToml.contains("[storage-path]"))
+    }
+
     @Test fun xeniaProfileLogFormatsDoNotLeakXuidOrGamertag() {
         val lines = listOf(
             "i> F8000004 Loaded Alice Spark (GUID: E000000012345678) to slot 0",

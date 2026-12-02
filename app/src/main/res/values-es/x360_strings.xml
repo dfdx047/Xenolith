@@ -243,6 +243,12 @@
     <string name="x_set_advanced_options">Opciones avanzadas</string>
     <string name="x_set_engine_internals">Internos del motor</string>
     <string name="x_set_engine_internals_note">Opciones internas de bajo nivel de Xenia para depuración</string>
+    <string name="x_set_logs_head">Registros</string>
+    <string name="x_set_export_logs_one_tap">Exportar logs</string>
+    <string name="x_set_export_logs_note">Comparte un ZIP sanitizado con registros de sesión, datos del equipo, controlador Vulkan y configs TOML</string>
+    <string name="x_set_export_logs_busy">Preparando…</string>
+    <string name="x_set_developer">Desarrollador</string>
+    <string name="x_set_developer_note">Opciones internas de depuración del núcleo (solo en compilaciones debug)</string>
     <string name="x_badge_global">Global</string>
     <string name="x_badge_custom">Personalizada</string>
 </resources>

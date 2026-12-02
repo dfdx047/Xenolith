@@ -59,8 +59,9 @@ object SanitizedSessionExport {
         destination: File,
         histories: List<File>,
         current: List<Pair<File, String>>,
+        extraEntries: List<Pair<String, String>> = emptyList(),
     ): File? {
-        if (histories.isEmpty() && current.isEmpty()) return null
+        if (histories.isEmpty() && current.isEmpty() && extraEntries.isEmpty()) return null
         destination.parentFile?.mkdirs()
         val temporary = File(destination.parentFile, ".${destination.name}.tmp")
         var written = 0
@@ -116,6 +117,14 @@ object SanitizedSessionExport {
                         }
                         remaining -= writeRedacted(source, zip, limit)
                     }
+                    zip.closeEntry()
+                    written++
+                }
+                extraEntries.forEach { (name, content) ->
+                    val safeName = name.trimStart('/')
+                    if (safeName.isEmpty() || safeName.contains("..") || remaining <= 0) return@forEach
+                    zip.putNextEntry(ZipEntry(safeName))
+                    remaining -= writeRedacted(content.byteInputStream(Charsets.UTF_8), zip, minOf(remaining, MAX_ENTRY_CHARS))
                     zip.closeEntry()
                     written++
                 }

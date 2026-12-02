@@ -96,9 +96,14 @@ object SessionLogs {
         startCapture(File(logsDir, CAPTURE_NAME))
     }
 
-    private fun readKeep(context: Context): Int = runCatching {
-        dev.dfd.xenolith.settings.ConfigStore(context).readLive { it.getInt("Logging", "log_sessions_keep", 4) }
-    }.getOrDefault(4)
+    private const val DEFAULT_KEEP = 5
+
+    private fun readKeep(context: Context): Int {
+        if (!dev.dfd.xenolith.BuildConfig.DEBUG) return DEFAULT_KEEP
+        return runCatching {
+            dev.dfd.xenolith.settings.ConfigStore(context).readLive { it.getInt("Logging", "log_sessions_keep", DEFAULT_KEEP) }
+        }.getOrDefault(DEFAULT_KEEP)
+    }
 
     private fun findOwnLogcatPids(): List<Int> {
         val myUid = android.os.Process.myUid()
@@ -298,8 +303,46 @@ object SessionLogs {
             ?.forEach { it.delete() }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US).format(Date())
         return SanitizedSessionExport.create(
-            File(sharedDir, "xenolith-diagnostics-$stamp.zip"), histories, current,
+            File(sharedDir, "xenolith-diagnostics-$stamp.zip"),
+            histories,
+            current,
+            extraEntries = buildShareExtras(context),
         )
+    }
+
+    private fun buildShareExtras(context: Context): List<Pair<String, String>> = buildList {
+        val store = dev.dfd.xenolith.settings.ConfigStore(context)
+        val activeDriverPath = runCatching { store.readLive { it.getString("Vulkan", "vulkan_lib_path") } }
+            .getOrNull()?.takeIf { it.isNotBlank() }
+        val activeDriver = activeDriverPath?.let { path ->
+            val file = File(path)
+            val driverRoot = File(File(context.applicationInfo.dataDir, "compose"), "driver")
+            val label = dev.dfd.xenolith.driver.InstalledDrivers.nameOf(path, driverRoot) ?: file.name
+            if (file.name.isNotBlank() && !label.contains(file.name)) "$label (${file.name})" else label
+        }
+        val deviceInfoText = buildString {
+            appendLine("App: ${context.getString(dev.dfd.xenolith.R.string.app_name)} ${dev.dfd.xenolith.BuildConfig.VERSION_NAME} (v${dev.dfd.xenolith.BuildConfig.VERSION_CODE})")
+            appendLine("Build: ${dev.dfd.xenolith.BuildConfig.BUILD_TYPE} · ${dev.dfd.xenolith.BuildConfig.BUILD_BASE_COMMIT}")
+            appendLine("Driver: ${activeDriver ?: "System Vulkan"}")
+            for ((labelRes, value) in dev.dfd.xenolith.ui.about.DeviceInfo.rows(context)) {
+                appendLine("${context.getString(labelRes)}: $value")
+            }
+        }
+        add("device-info.txt" to deviceInfoText)
+
+        runCatching {
+            val globalFile = store.globalConfigFile()
+            if (globalFile.isFile && globalFile.length() in 1..(128 * 1024)) {
+                add("config/global.toml" to globalFile.readText())
+            }
+        }
+        runCatching {
+            store.perGameConfigDir()
+                .listFiles { f -> f.isFile && f.name.endsWith(".toml") && f.length() in 1..(64 * 1024) }
+                ?.sortedBy { it.name }
+                ?.take(64)
+                ?.forEach { file -> add("config/games/${file.name}" to file.readText()) }
+        }
     }
 
     /** Unprivileged logcat sees exactly this uid's entries (both processes);

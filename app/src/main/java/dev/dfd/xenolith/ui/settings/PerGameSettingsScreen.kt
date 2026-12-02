@@ -147,7 +147,11 @@ fun PerGameSettingsScreen(
 
     val sectionList = buildList {
         for (g in SettingGroup.entries) {
-            val groupKeys = SettingCatalog.settings(g).map { it.key }.toHashSet()
+            if (g == SettingGroup.DEBUG && !dev.dfd.xenolith.BuildConfig.DEBUG) continue
+            val groupKeys = SettingCatalog.settings(g)
+                .filter { it.key !in SettingCatalog.hiddenManagedKeys && (dev.dfd.xenolith.BuildConfig.DEBUG || it.key !in SettingCatalog.debugOnlyKeys) }
+                .map { it.key }
+                .toHashSet()
             val ownCount = overrides.keys.count { it in groupKeys }
             add(
                 XdSection(

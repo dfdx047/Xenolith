@@ -243,6 +243,12 @@
     <string name="x_set_advanced_options">Advanced options</string>
     <string name="x_set_engine_internals">Engine internals</string>
     <string name="x_set_engine_internals_note">Low-level Xenia configuration flags for troubleshooting</string>
+    <string name="x_set_logs_head">Logs</string>
+    <string name="x_set_export_logs_one_tap">Export logs</string>
+    <string name="x_set_export_logs_note">Share a sanitized ZIP with session logs, device info, Vulkan driver and TOML configs</string>
+    <string name="x_set_export_logs_busy">Preparing…</string>
+    <string name="x_set_developer">Developer</string>
+    <string name="x_set_developer_note">Core debug and tracing flags (debug builds only)</string>
     <string name="x_badge_global">Global</string>
     <string name="x_badge_custom">Custom</string>
 </resources>

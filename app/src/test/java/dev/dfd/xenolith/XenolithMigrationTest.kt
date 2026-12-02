@@ -124,6 +124,27 @@ class XenolithMigrationTest {
         assertNotNull(BackupSync)
     }
 
+    @Test fun heavyDebugMigrationResetsVerboseLoggingAndDevFlagsWithoutTouchingSafeValues() {
+        val sample = mapOf(
+            "Vulkan|vulkan_validation" to "true",
+            "GPU|trace_gpu_stream" to "true",
+            "Logging|log_level" to "4",
+            "Logging|log_sessions_keep" to "16",
+            "Display|show_debug_overlay" to "true",
+            "CPU|validate_hir" to "false",
+        )
+        val resets = XenolithDataMigration.heavyDebugResets(sample).mapKeys { it.key.key }
+        assertEquals(
+            mapOf(
+                "Vulkan|vulkan_validation" to "false",
+                "GPU|trace_gpu_stream" to "false",
+                "Logging|log_level" to "2",
+                "Logging|log_sessions_keep" to "5",
+            ),
+            resets,
+        )
+    }
+
     private class MemoryPrefs(private val map: MutableMap<String, Any?>) : SharedPreferences {
         override fun getAll(): MutableMap<String, *> = map
         override fun getString(key: String?, defValue: String?): String? = map[key] as? String ?: defValue

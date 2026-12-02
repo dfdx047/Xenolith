@@ -500,3 +500,34 @@ Durante o inventário da Fase 2.1, verificamos as ações em `InGameMenuState.kt
 - **`InGameAction.MARK_SCENE`**: marca evento de timeline para A/B testing interno (herdada de diagnósticos de desenvolvimento).
 - **`InGameAction.CAPTURE_FRAME`**: captura trace `.xtr` só na build diagnóstica (ferramenta de dev do core).
 
+---
+
+## 13. Segunda Rodada — Logs Úteis Automáticos, Exportação em 1 Toque e Ocultação de Flags de Desenvolvedor (Item 3)
+
+### 13.1 O que ficou visível em Ajustes → Sistema
+
+- **Logs sempre ativos por padrão (`Logging|log_level = "2"`, info):** o log contínuo da sessão (`xe.log` + `logcat.txt`) e a rotação de sessões permanecem ligados automaticamente sem exigir que o usuário escolha nível de log nem quantidade de retenção. Em builds release (`!BuildConfig.DEBUG`), `SessionLogs` mantém retenção fixa de **5 sessões** (`DEFAULT_KEEP = 5`).
+- **Card "Logs" em Ajustes → Sistema (`SystemLogsSection`):**
+  - **Botão 1-toque "Exportar logs":** gera um arquivo `.zip` sanitizado via `SessionLogs.exportRedactedForSharing(context, null)` + `SanitizedSessionExport` e abre imediatamente a folha de compartilhamento do Android (`diagnosticsShareIntent`), contendo:
+    - logs das sessões anteriores e sessão atual (sanitizados pelo `LogRedactor`, removendo IPs, tokens, XUIDs/Gamertags e caminhos de usuário);
+    - `device-info.txt` (versão/build do app, commit base, driver Vulkan ativo e hardware via `DeviceInfo.rows`);
+    - `config/global.toml` (configuração global sanitizada);
+    - `config/games/<TitleID>.config.toml` (configs por jogo sanitizadas, até 64 arquivos).
+  - **`Display|show_debug_overlay`:** mantido diretamente acessível dentro de **Ajustes → Sistema** (`Logs`), preservado pela utilidade prática (FPS/telemetria rápida na tela).
+
+### 13.2 O que foi ocultado em builds Release / movido para "Desenvolvedor" (`BuildConfig.DEBUG`)
+
+As **24 flags de baixo nível do core** pertencentes a `SettingGroup.DEBUG` (`debugOnlyKeys` em `SettingCatalog.kt`) não aparecem mais em builds release — nem nos Ajustes Globais, nem nas Configurações por Jogo (`PerGameSettingsScreen`). Em builds `BuildConfig.DEBUG`, ficam reunidas em uma seção colapsável **"Desenvolvedor"** ao final de **Ajustes → Sistema**:
+
+- **Logging / Tracing:** `Logging|log_level`, `Logging|log_mask`, `Logging|flush_log`, `Logging|log_string_format_kernel_calls`, `Logging|log_high_frequency_kernel_calls`
+- **Vulkan / GPU Debug:** `Vulkan|vulkan_log_debug_messages`, `Vulkan|vulkan_validation`, `Vulkan|vulkan_renderdoc_capture`, `GPU|log_ringbuffer_kickoff_initiator_bts`, `GPU|log_guest_driven_gpu_register_written_values`, `GPU|trace_gpu_stream`
+- **Kernel Debug:** `Kernel|guest_scheduler_stats`, `Kernel|kernel_pix`, `Kernel|kernel_cert_monitor`, `Kernel|kernel_debug_monitor`
+- **CPU / JIT / Breakpoints & APU:** `CPU|validate_hir`, `CPU|trace_function_references`, `CPU|trace_function_coverage`, `CPU|break_condition_truncate`, `CPU|break_on_unimplemented_instructions`, `CPU|break_on_start`, `CPU|log_delay_collapse_rejects`, `CPU|log_safepoint_pc`, `APU|ffmpeg_verbose`
+
+Além delas, **`Logging|dump_session_logs`** e **`Logging|log_sessions_keep`** (`SettingCatalog.hiddenManagedKeys`) foram removidas dos painéis de configurações porque agora são gerenciadas automaticamente pelo app (exportação 1-toque em Sistema + Diagnósticos, e retenção fixa de 5 sessões).
+
+### 13.3 Migração única (`reset_heavy_debug_v1`)
+
+Em `XenolithDataMigration.resetHeavyDebugConfigs(context)` (executada uma vez no thread de inicialização de `MainActivity` após `EmulatorRuntime.ensureLoaded()`), qualquer valor pesado ou diferente do padrão encontrado em `global.toml` ou em `<TitleID>.config.toml` para as chaves de `debugOnlyKeys + Logging|log_sessions_keep` é redefinido para o padrão seguro (`Logging|log_level = 2`, `Logging|log_sessions_keep = 5`, flags booleanas/trace em `false`, ou remoção do override por jogo). Assim, usuários atualizando de versões anteriores não carregam overhead silencioso de validação Vulkan ou logging excessivo.
+
+

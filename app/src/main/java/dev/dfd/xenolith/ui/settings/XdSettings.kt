@@ -894,7 +894,15 @@ fun XdTieredSettings(
         else XdSettingRow(s, editing, showDescription = showDescription, onOpenDrivers = onOpenDrivers, onShowOverriding = onShowOverriding)
     }
     val allInGroups = remember(groups) {
-        groups.flatMap { g -> SettingCatalog.settings(g).filter(filter).map { g to it } }
+        groups.flatMap { g ->
+            SettingCatalog.settings(g)
+                .filter {
+                    it.key !in SettingCatalog.hiddenManagedKeys &&
+                        (dev.dfd.xenolith.BuildConfig.DEBUG || it.key !in SettingCatalog.debugOnlyKeys) &&
+                        filter(it)
+                }
+                .map { g to it }
+        }
     }
     val essential = remember(allInGroups) { allInGroups.filter { SettingCatalog.meta(it.second).level == SettingLevel.ESSENTIAL } }
     val advanced = remember(allInGroups) { allInGroups.filter { SettingCatalog.meta(it.second).level == SettingLevel.ADVANCED } }

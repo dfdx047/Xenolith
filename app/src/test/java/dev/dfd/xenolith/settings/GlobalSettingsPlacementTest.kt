@@ -18,28 +18,25 @@ class GlobalSettingsPlacementTest {
         for (key in schemaKeys) {
             assertNotNull("Schema key $key has no GlobalPlacement in SettingCatalog", SettingCatalog.globalPlacement(key))
         }
-        val renderedPages = SettingCatalog.globalPages.entries.flatMap { (page, groups) ->
-            groups.flatMap { group ->
-                SettingCatalog.settings(group).map { s -> s.key to page }
-            }
+        val renderedPages = SettingCatalog.globalPages.keys.flatMap { page ->
+            SettingCatalog.settings(page).map { s -> s.key to page }
         }
         val byKey = renderedPages.groupBy({ it.first }, { it.second })
         val duplicated = byKey.filterValues { pages -> pages.size > 1 }
         assertTrue("Settings rendered on multiple global pages: $duplicated", duplicated.isEmpty())
 
-        // Hidden/Debug placements will be checked separately once introduced; for now every schema
-        // key must resolve to a valid placement without duplicates.
         assertEquals(schemaKeys.size, SettingCatalog.placedKeys.size)
         for (key in schemaKeys) {
-            val placement = SettingCatalog.globalPlacement(key)!!
-            if (placement is GlobalPlacement.Page) {
-                assertEquals(
-                    "Placement mismatch for $key",
-                    listOf(placement.page),
-                    byKey[key],
-                )
+            when (val placement = SettingCatalog.globalPlacement(key)!!) {
+                is GlobalPlacement.Page -> assertEquals("Placement mismatch for $key", listOf(placement.page), byKey[key])
+                GlobalPlacement.HiddenManaged -> assertTrue("$key should not appear on a public page", byKey[key] == null)
+                GlobalPlacement.DebugOnly -> assertTrue("$key should not appear on a public page", byKey[key] == null)
             }
         }
+        assertEquals(GlobalPlacement.Page(GlobalSettingsPage.SYSTEM), SettingCatalog.globalPlacement("Display|show_debug_overlay"))
+        assertEquals(GlobalPlacement.HiddenManaged, SettingCatalog.globalPlacement("Logging|dump_session_logs"))
+        assertEquals(GlobalPlacement.HiddenManaged, SettingCatalog.globalPlacement("Logging|log_sessions_keep"))
+        assertEquals(GlobalPlacement.DebugOnly, SettingCatalog.globalPlacement("Logging|log_level"))
     }
 
     @Test
@@ -50,6 +47,9 @@ class GlobalSettingsPlacementTest {
             allGroups.size,
             allGroups.toSet().size,
         )
-        assertEquals(SettingGroup.entries.toSet(), allGroups.toSet())
+        assertEquals(
+            SettingGroup.entries.filter { it != SettingGroup.DEBUG }.toSet(),
+            allGroups.toSet(),
+        )
     }
 }
