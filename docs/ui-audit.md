@@ -530,4 +530,29 @@ Além delas, **`Logging|dump_session_logs`** e **`Logging|log_sessions_keep`** (
 
 Em `XenolithDataMigration.resetHeavyDebugConfigs(context)` (executada uma vez no thread de inicialização de `MainActivity` após `EmulatorRuntime.ensureLoaded()`), qualquer valor pesado ou diferente do padrão encontrado em `global.toml` ou em `<TitleID>.config.toml` para as chaves de `debugOnlyKeys + Logging|log_sessions_keep` é redefinido para o padrão seguro (`Logging|log_level = 2`, `Logging|log_sessions_keep = 5`, flags booleanas/trace em `false`, ou remoção do override por jogo). Assim, usuários atualizando de versões anteriores não carregam overhead silencioso de validação Vulkan ou logging excessivo.
 
+---
+
+## 14. Segunda Rodada — Fluxo Guiado de Acesso a Arquivos e Verificação Nativa (`MANAGE_EXTERNAL_STORAGE`) (Item 5)
+
+### 14.1 Confirmação Técnica no Core Nativo
+
+A verificação direta do código C++ do core (`emulator-core/src/main/cpp/xenia/`) confirma que `MANAGE_EXTERNAL_STORAGE` continua tecnicamente necessário para o modo atual do Xenolith:
+
+- **`ZArchiveReader::OpenFromFile(path)`** (`disc_zarchive_device.cc:30` e `zar_metadata.cc:88`) abre pacotes `.zar` diretamente via `std::filesystem::path` / descritores POSIX.
+- Jogos extraídos em pasta (`default.xex` + assets irmãos em subdiretórios) e pacotes **GOD** multi-arquivo exigem navegação e leitura direta por caminho real de diretório.
+
+### 14.2 Trade-off Arquitetural de Alternativa 100% SAF (Não Implementada)
+
+Substituir `MANAGE_EXTERNAL_STORAGE` por SAF (`Intent.ACTION_OPEN_DOCUMENT_TREE` + `DocumentFile` / `content://`) exigiria uma das duas abordagens abaixo — ambas fora do escopo seguro desta etapa:
+
+1. **Ponte VFS customizada em C++ / JNI (ou FUSE/FD virtual):** mapear leituras aleatórias multi-arquivo (`zar`, GOD `Data0000..`, XEX sibling assets) sobre URIs SAF (`ParcelFileDescriptor` + cache/tabela de descritores), com impacto alto de complexidade e latência de I/O em pastas grandes.
+2. **Cópia/importação para o armazenamento privado do app:** inviável para bibliotecas de Xbox 360 com vários títulos de 4–8 GB cada.
+
+### 14.3 Novo Fluxo Guiado Implementado (`AllFilesPermissionScreen.kt`)
+
+- Antes de abrir a tela do Android para **Acesso a todos os arquivos**, o Xenolith agora exibe `AllFilesPermissionScreen` (sem barra de navegação inferior/lateral, `showNav = false`) explicando de forma clara o motivo da permissão e que o app só acessa as pastas escolhidas pelo usuário.
+- Caso o usuário volte das Configurações sem ativar a permissão, a mesma tela exibe um aviso claro de permissão negada com botão **"Tentar novamente"** e retorno limpo.
+- Ao voltar das Configurações com a permissão concedida (`ON_START` via `StorageGateController` em `GameLibraryScreen` e `ManagedGameFoldersScreen`), o Xenolith fecha a tela de permissão e **abre automaticamente o `FolderBrowserScreen`** (ou conclui a criação da pasta padrão) sem obrigar o usuário a tocar no botão pela segunda vez.
+
+
 

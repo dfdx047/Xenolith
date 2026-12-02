@@ -249,6 +249,16 @@
     <string name="x_set_export_logs_busy">Preparando…</string>
     <string name="x_set_developer">Desenvolvedor</string>
     <string name="x_set_developer_note">Flags de depuração do core (apenas em builds debug)</string>
+    <string name="x_perm_all_files_title">Acesso ao armazenamento</string>
+    <string name="x_perm_all_files_sub">Necessário para abrir e rodar jogos de Xbox 360 direto das suas pastas</string>
+    <string name="x_perm_rationale_title">Por que o Xenolith precisa de Acesso a todos os arquivos</string>
+    <string name="x_perm_rationale_body">O núcleo nativo lê pacotes .zar, jogos em pasta extraída (default.xex) e arquivos GOD diretamente por caminhos reais do sistema, sem copiar gigabytes de jogos para a memória interna do app. O Xenolith só lê e grava nas pastas que você escolher.</string>
+    <string name="x_perm_settings_hint">O Android abrirá a tela do sistema a seguir. Ative a permissão e volte — o seletor de pastas abrirá automaticamente.</string>
+    <string name="x_perm_denied_card_title">Permissão ainda não concedida</string>
+    <string name="x_perm_denied_note">O acesso a todos os arquivos não foi ativado, então o Xenolith ainda não pode listar suas pastas.</string>
+    <string name="x_perm_open_settings">Abrir configurações</string>
+    <string name="x_perm_retry_btn">Tentar novamente</string>
+    <string name="x_perm_not_now">Agora não</string>
     <string name="x_badge_global">Global</string>
     <string name="x_badge_custom">Personalizada</string>
 </resources>

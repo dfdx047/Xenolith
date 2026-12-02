@@ -249,6 +249,16 @@
     <string name="x_set_export_logs_busy">Preparing…</string>
     <string name="x_set_developer">Developer</string>
     <string name="x_set_developer_note">Core debug and tracing flags (debug builds only)</string>
+    <string name="x_perm_all_files_title">Storage access</string>
+    <string name="x_perm_all_files_sub">Needed to browse and boot Xbox 360 games directly from your folders</string>
+    <string name="x_perm_rationale_title">Why Xenolith needs All files access</string>
+    <string name="x_perm_rationale_body">Xbox 360 containers (.zar archives, extracted folders with default.xex, and GOD packages) are read directly from real filesystem paths by the native core without duplicating multi-gigabyte games into app storage. Xenolith only reads and writes inside the folders you choose.</string>
+    <string name="x_perm_settings_hint">Android will open its system permission screen next. Enable All files access and return — the folder picker will open automatically.</string>
+    <string name="x_perm_denied_card_title">Permission not enabled yet</string>
+    <string name="x_perm_denied_note">All files access was not granted, so Xenolith cannot open folders on storage yet.</string>
+    <string name="x_perm_open_settings">Open settings</string>
+    <string name="x_perm_retry_btn">Try again</string>
+    <string name="x_perm_not_now">Not now</string>
     <string name="x_badge_global">Global</string>
     <string name="x_badge_custom">Custom</string>
 </resources>

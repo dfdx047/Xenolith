@@ -197,6 +197,26 @@ fun ManagedGameFoldersScreen(viewModel: GameLibraryViewModel, onBack: () -> Unit
 
     LaunchedEffect(Unit) { viewModel.loadFolders() }
 
+    val runCreateStandard: () -> Unit = {
+        val gamesName = context.getString(R.string.xd_fd_std_games)
+        val made = StandardFolders.create(Environment.getExternalStorageDirectory(), gamesName)
+        if (made == null) toast.show(context.getString(R.string.xd_fd_std_failed))
+        else {
+            viewModel.onRealPathFolderPicked(made.games.absolutePath)
+            ContentFolders.add(context, made.updates.absolutePath)
+            ContentFolders.add(context, made.dlc.absolutePath)
+            toast.show(context.getString(R.string.xd_fd_std_done, gamesName))
+        }
+    }
+
+    val storageGate = rememberStoragePermissionGate { action, path ->
+        when (action) {
+            PendingStorageAction.BROWSE_ADD -> adding = true
+            PendingStorageAction.CHANGE_FOLDER -> changing = path
+            PendingStorageAction.CREATE_STANDARD -> runCreateStandard()
+        }
+    }
+
     if (adding) {
         FolderBrowserScreen(
             onFolderChosen = { path -> adding = false; viewModel.onRealPathFolderPicked(path) },
@@ -229,33 +249,25 @@ fun ManagedGameFoldersScreen(viewModel: GameLibraryViewModel, onBack: () -> Unit
     }
 
     val createStandard: (() -> Unit)? = if (!AllFilesAccess.isSupported) null else ({
-        if (!AllFilesAccess.isGranted()) AllFilesAccess.requestAccess(context)
-        else {
-            val gamesName = context.getString(R.string.xd_fd_std_games)
-            val made = StandardFolders.create(Environment.getExternalStorageDirectory(), gamesName)
-            if (made == null) toast.show(context.getString(R.string.xd_fd_std_failed))
-            else {
-                viewModel.onRealPathFolderPicked(made.games.absolutePath)
-                ContentFolders.add(context, made.updates.absolutePath)
-                ContentFolders.add(context, made.dlc.absolutePath)
-                toast.show(context.getString(R.string.xd_fd_std_done, gamesName))
-            }
-        }
+        storageGate.request(PendingStorageAction.CREATE_STANDARD)
     })
+
+    if (storageGate.isVisible) {
+        AllFilesPermissionScreen(
+            denied = storageGate.isDenied,
+            onOpenSettings = { storageGate.openSettings(context) },
+            onCancel = { storageGate.cancel() },
+        )
+        return
+    }
 
     GameFoldersScreen(
         folders = folders,
         unavailable = (state as? LibraryUiState.Loaded)?.unavailableRoots.orEmpty(),
         games = (state as? LibraryUiState.Loaded)?.games.orEmpty(),
         scanning = scanProgress != null || isRefreshing,
-        onAdd = {
-            if (AllFilesAccess.isGranted()) adding = true
-            else AllFilesAccess.requestAccess(context)
-        },
-        onChange = { folder ->
-            if (AllFilesAccess.isGranted()) changing = folder
-            else AllFilesAccess.requestAccess(context)
-        },
+        onAdd = { storageGate.request(PendingStorageAction.BROWSE_ADD) },
+        onChange = { folder -> storageGate.request(PendingStorageAction.CHANGE_FOLDER, folder) },
         onCreateStandard = createStandard,
         standardGames = remember {
             StandardFolders.under(Environment.getExternalStorageDirectory(), context.getString(R.string.xd_fd_std_games)).games.absolutePath

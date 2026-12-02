@@ -144,12 +144,34 @@ fun GameLibraryScreen(
     // Lote 6: a missing game's file chosen in the browser: its folder joins the game folders.
     var findingFile by remember { mutableStateOf<dev.dfd.xenolith.data.MissingTitle?>(null) }
     var allFilesGranted by remember { mutableStateOf(AllFilesAccess.isGranted()) }
-    // Not-yet-granted sends the user to Settings; the grant returns no result, so it is
-    // observed on the next ON_START.
-    val startRealPathMode: () -> Unit = {
-        if (AllFilesAccess.isGranted()) showBrowser = true
-        else AllFilesAccess.requestAccess(context)
+    // Folders in toasts are named as the phone's Files app names them.
+    val storageRoots = rememberStorageRoots()
+
+    val runCreateStandard: () -> Unit = {
+        val gamesName = context.getString(R.string.xd_fd_std_games)
+        val made = dev.dfd.xenolith.data.StandardFolders.create(android.os.Environment.getExternalStorageDirectory(), gamesName)
+        if (made == null) toast.show(context.getString(R.string.xd_fd_std_failed))
+        else {
+            viewModel.onRealPathFolderPicked(made.games.absolutePath)
+            dev.dfd.xenolith.ui.content.ContentFolders.add(context, made.updates.absolutePath)
+            dev.dfd.xenolith.ui.content.ContentFolders.add(context, made.dlc.absolutePath)
+            toast.show(context.getString(R.string.xd_fd_std_done, gamesName))
+        }
     }
+
+    // Guided All Files Access flow: shows Xenolith rationale before Android Settings and
+    // opens the deferred picker automatically upon returning with permission granted.
+    val storageGate = rememberStoragePermissionGate { action, path ->
+        when (action) {
+            PendingStorageAction.BROWSE_ADD -> showBrowser = true
+            PendingStorageAction.CHANGE_FOLDER -> changingFolder = path
+            PendingStorageAction.CREATE_STANDARD -> runCreateStandard()
+        }
+    }
+    val startRealPathMode: () -> Unit = { storageGate.request(PendingStorageAction.BROWSE_ADD) }
+    val createStandard: (() -> Unit)? = if (!AllFilesAccess.isSupported) null else ({
+        storageGate.request(PendingStorageAction.CREATE_STANDARD)
+    })
 
     // Re-scan on return to foreground to pick up games added while backgrounded. The
     // ViewModel's init does the first cold-start load, so the first ON_START is skipped.
@@ -165,30 +187,19 @@ fun GameLibraryScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-
-    // Folders in toasts are named as the phone's Files app names them.
-    val storageRoots = rememberStorageRoots()
-    // Round 2: XenDroid/<Games>, /TU and /DLC made and added in one go (the folders screen and
-    // the first-run assistant offer it).
-    val createStandard: (() -> Unit)? = if (!AllFilesAccess.isSupported) null else ({
-        if (!AllFilesAccess.isGranted()) AllFilesAccess.requestAccess(context)
-        else {
-            val gamesName = context.getString(R.string.xd_fd_std_games)
-            val made = dev.dfd.xenolith.data.StandardFolders.create(android.os.Environment.getExternalStorageDirectory(), gamesName)
-            if (made == null) toast.show(context.getString(R.string.xd_fd_std_failed))
-            else {
-                viewModel.onRealPathFolderPicked(made.games.absolutePath)
-                dev.dfd.xenolith.ui.content.ContentFolders.add(context, made.updates.absolutePath)
-                dev.dfd.xenolith.ui.content.ContentFolders.add(context, made.dlc.absolutePath)
-                toast.show(context.getString(R.string.xd_fd_std_done, gamesName))
-            }
-        }
-    })
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     if (showBrowser) {
         FolderBrowserScreen(
             onFolderChosen = { path -> showBrowser = false; viewModel.onRealPathFolderPicked(path) },
             onCancel = { showBrowser = false },
+        )
+        return
+    }
+    if (storageGate.isVisible) {
+        AllFilesPermissionScreen(
+            denied = storageGate.isDenied,
+            onOpenSettings = { storageGate.openSettings(context) },
+            onCancel = { storageGate.cancel() },
         )
         return
     }
@@ -275,8 +286,7 @@ fun GameLibraryScreen(
                 onChooseFolder = startRealPathMode,
                 onCreateStandard = createStandard,
                 onChangeFolder = { folder ->
-                    if (AllFilesAccess.isGranted()) changingFolder = folder
-                    else AllFilesAccess.requestAccess(context)
+                    storageGate.request(PendingStorageAction.CHANGE_FOLDER, folder)
                 },
                 onRemoveFolder = { folder ->
                     val before = folders
