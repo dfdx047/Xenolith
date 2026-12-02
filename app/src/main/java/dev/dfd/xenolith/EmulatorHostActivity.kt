@@ -1142,6 +1142,15 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // A TV or monitor that supports it switches to its low-latency game mode (ALLM).
         if (Build.VERSION.SDK_INT >= 30) window.setPreferMinimalPostProcessing(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                } else {
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
+        }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
@@ -1751,6 +1760,19 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                             val discRequest by
                                 discRequestState
 
+                            LaunchedEffect(
+                                menuState.value.open,
+                                keyboardRequest != null,
+                                messageBoxRequest != null,
+                                discRequest != null,
+                            ) {
+                                if (!menuState.value.open && keyboardRequest == null &&
+                                    messageBoxRequest == null && discRequest == null
+                                ) {
+                                    enterImmersiveMode()
+                                }
+                            }
+
                             // #123: single guest UI prompt poll (replaces 3 separate 150 ms coroutines) and suspends at 0 Hz in background.
                             LaunchedEffect(booted) {
                                 if (!booted) return@LaunchedEffect
@@ -1963,6 +1985,11 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         pauseForLifecycle()
 
         session.detachSurface()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        enterImmersiveMode()
     }
 
     override fun onPause() {

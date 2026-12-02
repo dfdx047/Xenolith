@@ -13,8 +13,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import dev.dfd.xenolith.ui.design.InputModePref
 import dev.dfd.xenolith.ui.design.InputModeStore
 import dev.dfd.xenolith.ui.design.LocalInputMode
@@ -281,6 +284,16 @@ class MainActivity : ComponentActivity() {
             val mode = inputPref.resolve(rememberControllerConnected())
             CompositionLocalProvider(LocalInputMode provides mode, LocalXdToast provides toast) {
             XenolithTheme(scale = uiScale, mode = mode, backdrop = true) {
+                val barView = LocalView.current
+                val isLightTheme = dev.dfd.xenolith.ui.design.Xd.colors.light
+                SideEffect {
+                    if (!barView.isInEditMode) {
+                        WindowCompat.getInsetsController(window, barView).apply {
+                            isAppearanceLightStatusBars = isLightTheme
+                            isAppearanceLightNavigationBars = isLightTheme
+                        }
+                    }
+                }
 
                 // dfd.x360: the look's opening animation over the app as it loads, once per start.
                 var introOn by androidx.compose.runtime.saveable.rememberSaveable {

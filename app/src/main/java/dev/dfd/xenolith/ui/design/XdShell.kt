@@ -582,7 +582,7 @@ fun XdSingleScreen(
     BoxWithConstraints(modifier.fillMaxSize().background(c.screen)) {
         val useRail = maxWidth >= 600.dp
         val body: @Composable (Modifier) -> Unit = { m ->
-            Column(m.windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, start = !useRail && showNav, end = true, bottom = useRail && showNav))) {
+            Column(m.windowInsetsPadding(WindowInsets.safeDrawing.part(top = true, start = !useRail || !showNav, end = true, bottom = useRail || !showNav))) {
                 BTopBar(title, subtitle = subtitle, onBack = onBack, portrait = !useRail, actions = actions)
                 val inner = Modifier.weight(1f).fillMaxWidth()
                 if (scroll) Column(inner.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp), content = content)
@@ -590,7 +590,7 @@ fun XdSingleScreen(
             }
         }
         when {
-            !showNav -> body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.part(bottom = true, start = true)))
+            !showNav -> body(Modifier.fillMaxSize())
             !useRail -> Column(Modifier.fillMaxSize()) { body(Modifier.weight(1f)); BBottomBar(area) }
             else -> Row(Modifier.fillMaxSize()) { BRail(area); body(Modifier.weight(1f)) }
         }

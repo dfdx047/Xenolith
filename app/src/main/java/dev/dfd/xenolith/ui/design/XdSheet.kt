@@ -19,14 +19,19 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -95,7 +100,8 @@ fun XdSheet(
             if (!inside.get()) focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next)
         }
         BoxWithConstraints(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.58f)).tapOnly { if (dismissible) onDismiss() },
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.58f)).tapOnly { if (dismissible) onDismiss() }
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         ) {
             val landscape = maxWidth > maxHeight
             val maxW = if (wide) 660.dp else 560.dp
@@ -103,7 +109,10 @@ fun XdSheet(
             Column(
                 modifier
                     .align(if (landscape) Alignment.Center else Alignment.BottomCenter)
-                    .then(if (landscape) Modifier.padding(horizontal = 24.dp) else Modifier)
+                    .then(
+                        if (landscape) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(horizontal = 24.dp)
+                        else Modifier.navigationBarsPadding(),
+                    )
                     .widthIn(max = maxW)
                     .fillMaxWidth()
                     .heightIn(max = maxHeight * if (landscape) 0.92f else 0.9f)
@@ -115,7 +124,6 @@ fun XdSheet(
                     // By touch nothing takes the focus as the sheet opens (the screen is in touch
                     // mode, where Android gives no first focus), so no text field raises the
                     // keyboard; a controller, out of touch mode, can always move in.
-                    .then(if (landscape) Modifier else Modifier.navigationBarsPadding())
                     .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
@@ -152,7 +160,9 @@ fun XdSheet(
  */
 @Composable
 fun XdDialogEdgeToEdge() {
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return
+    val isLight = Xd.colors.light
     SideEffect {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             val attrs = window.attributes
@@ -162,6 +172,10 @@ fun XdDialogEdgeToEdge() {
                 attrs.layoutInDisplayCutoutMode = cutout
                 window.attributes = attrs
             }
+        }
+        androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = isLight
+            isAppearanceLightNavigationBars = isLight
         }
     }
 }
