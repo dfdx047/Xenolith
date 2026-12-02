@@ -26,12 +26,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -187,7 +189,7 @@ fun HomeScreen(h: HomeHooks) {
         val bg = remember(selected?.stableId, artRev) { selected?.let { GameMeta.background(it) } }
         AnimatedContent(bg, Modifier.fillMaxSize(), label = "hero", transitionSpec = { fadeIn(tween(600)) togetherWith fadeOut(tween(600)) }) { file ->
             if (file != null) Box(Modifier.fillMaxSize()) {
-                val bgReq = remember(file) { coil.request.ImageRequest.Builder(context).data(file).size(720, 480).crossfade(false).build() }
+                val bgReq = remember(file) { coil.request.ImageRequest.Builder(context).data(file).size(1600, 1080).crossfade(false).build() }
                 AsyncImage(bgReq, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = if (c.light) 0.22f else 0.30f)
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(c.screen, c.screen.copy(alpha = 0.2f), c.screen))))
             }
@@ -330,33 +332,98 @@ private fun ShowcaseBody(
     portrait: Boolean, focus: FocusRequester, padKeys: (Key) -> Boolean, modifier: Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val sideBySide = maxWidth > maxHeight || (maxWidth >= 700.dp && maxWidth >= maxHeight * 0.9f)
-        if (!sideBySide) {
-            val isTabletWidth = maxWidth >= 700.dp
-            Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val maxByH = (this@BoxWithConstraints.maxHeight * if (isTabletWidth) 0.38f else 0.36f)
-                    .coerceIn(130.dp, if (isTabletWidth) 380.dp else 320.dp)
-                val maxByW = ((this@BoxWithConstraints.maxWidth - 28.dp) * 0.58f) / 0.75f
-                val frontH = minOf(maxByH, maxByW).coerceAtLeast(130.dp)
-                Showcase(games, index, onIndex, cover, frontH, frontH * 0.62f, frontH + 6.dp,
-                    Modifier.fillMaxWidth().height(frontH + 14.dp).padding(top = 6.dp), focus, h.onPlay, h.onOpen, padKeys)
-                selected?.let { GameInfo(it, h, portrait = portrait, Modifier.weight(1f).fillMaxWidth()) }
+        val availW = maxWidth
+        val availH = maxHeight
+        val isTablet = availW >= 640.dp && availH >= 520.dp
+        val sideBySide = availW > availH
+        when {
+            isTablet && sideBySide -> {
+                val stageH = minOf(availH - 24.dp, 540.dp)
+                val frontH = (stageH * 0.88f).coerceIn(280.dp, 460.dp)
+                val frontW = frontH * 0.75f
+                val backH = (frontH * 0.46f).coerceIn(135.dp, 210.dp)
+                Box(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(stageH)) {
+                        Showcase(
+                            games, index, onIndex, cover, frontH, backH, backH + 10.dp,
+                            Modifier.fillMaxSize(), focus, h.onPlay, h.onOpen, padKeys,
+                        )
+                        selected?.let {
+                            GameInfo(
+                                it, h, portrait = false,
+                                Modifier.align(Alignment.TopStart)
+                                    .padding(start = frontW + 24.dp, top = backH + 22.dp, end = 8.dp)
+                                    .widthIn(max = 680.dp)
+                                    .fillMaxWidth()
+                                    .wrapContentHeight()
+                                    .heightIn(max = (stageH - backH - 26.dp).coerceAtLeast(180.dp)),
+                            )
+                        }
+                    }
+                }
             }
-        } else {
-            // Front cover's height: what the info strip under the covers behind leaves free.
-            val full = this@BoxWithConstraints.maxHeight
-            val minFront = if (maxWidth >= 700.dp) 180.dp else 160.dp
-            val frontH = (full - 18.dp).coerceIn(minFront, 420.dp)
-            val frontW = frontH * 0.75f
-            // The info panel takes the lower half on the right; the covers behind stand above it.
-            val infoTop = full * 0.44f
-            Box(Modifier.fillMaxSize().padding(start = 18.dp, top = 6.dp)) {
-                Showcase(games, index, onIndex, cover, frontH, (infoTop - 20.dp).coerceAtMost(frontH * 0.60f), infoTop - 10.dp,
-                    Modifier.fillMaxSize(), focus, h.onPlay, h.onOpen, padKeys)
-                selected?.let {
-                    GameInfo(it, h, portrait = false,
-                        Modifier.align(Alignment.BottomEnd).padding(start = frontW + 16.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth()
-                            .height((full - infoTop - 12.dp).coerceAtLeast(156.dp)))
+            isTablet -> {
+                val maxByH = (availH * 0.42f).coerceIn(300.dp, 460.dp)
+                val maxByW = ((availW - 48.dp) * 0.48f) / 0.75f
+                val frontH = minOf(maxByH, maxByW).coerceAtLeast(240.dp)
+                Box(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Showcase(
+                            games, index, onIndex, cover, frontH, frontH * 0.60f, frontH + 6.dp,
+                            Modifier.fillMaxWidth().height(frontH + 20.dp), focus, h.onPlay, h.onOpen, padKeys,
+                        )
+                        selected?.let {
+                            GameInfo(
+                                it, h, portrait = false,
+                                Modifier.widthIn(max = 760.dp)
+                                    .fillMaxWidth()
+                                    .wrapContentHeight()
+                                    .heightIn(max = (availH - frontH - 64.dp).coerceAtLeast(180.dp)),
+                            )
+                        }
+                    }
+                }
+            }
+            !sideBySide -> {
+                Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val maxByH = (availH * 0.36f).coerceIn(130.dp, 320.dp)
+                    val maxByW = ((availW - 28.dp) * 0.58f) / 0.75f
+                    val frontH = minOf(maxByH, maxByW).coerceAtLeast(130.dp)
+                    Showcase(
+                        games, index, onIndex, cover, frontH, frontH * 0.62f, frontH + 6.dp,
+                        Modifier.fillMaxWidth().height(frontH + 14.dp).padding(top = 6.dp), focus, h.onPlay, h.onOpen, padKeys,
+                    )
+                    selected?.let {
+                        GameInfo(
+                            it, h, portrait = portrait,
+                            Modifier.fillMaxWidth().wrapContentHeight().heightIn(max = (availH - frontH - 36.dp).coerceAtLeast(172.dp)),
+                        )
+                    }
+                }
+            }
+            else -> {
+                val frontH = (availH - 18.dp).coerceIn(160.dp, 420.dp)
+                val frontW = frontH * 0.75f
+                val infoTop = availH * 0.40f
+                Box(Modifier.fillMaxSize().padding(start = 18.dp, top = 6.dp)) {
+                    Showcase(
+                        games, index, onIndex, cover, frontH, (infoTop - 16.dp).coerceAtMost(frontH * 0.60f), infoTop - 8.dp,
+                        Modifier.fillMaxSize(), focus, h.onPlay, h.onOpen, padKeys,
+                    )
+                    selected?.let {
+                        GameInfo(
+                            it, h, portrait = false,
+                            Modifier.align(Alignment.BottomEnd)
+                                .padding(start = frontW + 16.dp, end = 12.dp, bottom = 10.dp)
+                                .fillMaxWidth()
+                                .wrapContentHeight()
+                                .heightIn(max = (availH - infoTop - 8.dp).coerceAtLeast(172.dp)),
+                        )
+                    }
                 }
             }
         }
@@ -393,7 +460,7 @@ fun GameInfo(game: Game, h: HomeHooks, portrait: Boolean, modifier: Modifier) {
           XdButton(stringResource(R.string.x_home_play), { MenuSounds.play(Sfx.LAUNCH); h.onPlay(game) }, kind = XdButtonKind.PRIMARY,
               size = XdButtonSize.MD, icon = XdIcons.play, enabled = !h.preparing)
       }
-      Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+      Box(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
       AnimatedContent(game.identityKey, label = "info", transitionSpec = {
           (fadeIn(tween(200, delayMillis = 40)) + androidx.compose.animation.slideInVertically(tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { it / 6 }) togetherWith
               fadeOut(tween(90))

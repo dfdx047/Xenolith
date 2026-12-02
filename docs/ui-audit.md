@@ -554,5 +554,30 @@ Substituir `MANAGE_EXTERNAL_STORAGE` por SAF (`Intent.ACTION_OPEN_DOCUMENT_TREE`
 - Caso o usuário volte das Configurações sem ativar a permissão, a mesma tela exibe um aviso claro de permissão negada com botão **"Tentar novamente"** e retorno limpo.
 - Ao voltar das Configurações com a permissão concedida (`ON_START` via `StorageGateController` em `GameLibraryScreen` e `ManagedGameFoldersScreen`), o Xenolith fecha a tela de permissão e **abre automaticamente o `FolderBrowserScreen`** (ou conclui a criação da pasta padrão) sem obrigar o usuário a tocar no botão pela segunda vez.
 
+---
+
+## 15. Segunda Rodada — Vitrine Xbox Live em Tablets, Polimento Visual e Índice de Evidências (Item 6)
+
+### 15.1 Diagnóstico e Correções na Vitrine (`HomeScreen.kt`)
+
+- **Resolução da arte de fundo (hero backdrop):** decodificação elevada de `720×480` para **`1600×1080`**, eliminando suavização excessiva em tablets de alta resolução (ex.: OnePlus Pad 2 `3000×2120`).
+- **Eliminação de espaços vazios mortos em `GameInfo`:** substituído `Modifier.weight(1f)` por `Modifier.weight(1f, fill = false)` no contêiner rolável de metadados + `wrapContentHeight()` no cartão. Com isso, o cartão envolve o conteúdo naturalmente sem criar grandes áreas vazias, mantendo **`Jogar`**, **`Detalhes`** e **`Favoritar`** sempre visíveis sem rolagem.
+- **Palco específico para tablets em `ShowcaseBody` (`availW >= 640.dp && availH >= 520.dp`):**
+  - **Tablet Paisagem (`availW > availH`):** palco centralizado (`stageH = minOf(availH - 24.dp, 540.dp)`) com capa principal à esquerda (`280–460 dp`), fila em perspectiva ao alto à direita e `GameInfo` ancorado com `Alignment.TopStart` imediatamente abaixo da tira de capas (`padding(start = frontW + 24.dp, top = backH + 22.dp)`), alinhado à capa sem vácuo vazio.
+  - **Tablet Retrato (`availW <= availH`):** palco centralizado verticalmente com capa ampla (`300–460 dp`), tira horizontal de capas e `GameInfo` limitado a `760 dp` de largura logo abaixo.
+  - **Celular e portáteis (`!isTablet`, ex.: POCO X6 Pro / Odin 3):** proporções mantidas com ajuste de folga na paisagem (`infoTop = availH * 0.40f` e `wrapContentHeight()`), corrigindo o corte residual da última linha de metadata ("Jogado há ...").
+
+### 15.2 Índice Completo de Screenshots de Evidência (`shots/`)
+
+Todos os arquivos abaixo foram capturados em dispositivos reais (POCO X6 Pro, OnePlus Pad 2 7:5 e AYN Odin 3) e inspecionados visualmente:
+
+- **Item 1 (Eliminação de "Todas as opções" e duplicatas):** `before-settings-*.png`, `item1-settings-*.png`, `item1-drivers-*.png`
+- **Item 2 (Sobre: autoria, links e fonte 1.3x):** `before-item2-about-*.png`, `item2-about-phone-portrait-100.png`, `item2-about-phone-portrait-130.png`, `item2-about-pad2-portrait.png`, `item2-about-pad2-landscape.png`
+- **Item 3 (Logs em Sistema, exportação 1-toque e flags dev debug-only):** `before-item3-system-*.png`, `item3-system-phone-portrait.png`, `item3-system-logs-phone-portrait.png`, `item3-system-pad2-landscape.png`, `item3-system-logs-pad2-landscape.png`
+- **Item 4 (Insets de barra de status/recorte e fullscreen em jogo):** `before-item4-*.png`, `insets-phone-portrait.png`, `insets-phone-landscape.png`, `insets-pad2-portrait.png`, `insets-pad2-landscape.png`, `insets-odin3-game.png`, `insets-odin3-after-menu.png`
+- **Item 5 (Permissão de armazenamento guiada e abertura automática):** `before-item5-permission.png`, `permission-rationale.png`, `permission-denied.png`, `permission-auto-picker.png`
+- **Item 6 (Vitrine Xbox Live em tablet, celular e portátil):** `before-item6-odin3.png`, `showcase-pad2-portrait.png`, `showcase-pad2-landscape.png`, `showcase-phone-portrait.png`, `showcase-phone-landscape.png`, `showcase-odin3.png`
+
+
 
 
