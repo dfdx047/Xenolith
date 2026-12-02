@@ -5,16 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,13 +26,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import dev.dfd.xenolith.R
 import dev.dfd.xenolith.settings.GameOverridesIndex
+import dev.dfd.xenolith.settings.GlobalSettingsPage
 import dev.dfd.xenolith.settings.Setting
 import dev.dfd.xenolith.settings.SettingCatalog
-import dev.dfd.xenolith.settings.SettingsSchema
 import dev.dfd.xenolith.settings.SettingsViewModel
 import dev.dfd.xenolith.ui.design.GameCover
 import dev.dfd.xenolith.ui.design.LocalXdToast
@@ -51,14 +46,12 @@ import dev.dfd.xenolith.ui.design.XdIcons
 import dev.dfd.xenolith.ui.design.XdKv
 import dev.dfd.xenolith.ui.design.XdListRow
 import dev.dfd.xenolith.ui.design.XdNote
-import dev.dfd.xenolith.ui.design.XdSearchField
 import dev.dfd.xenolith.ui.design.XdSection
 import dev.dfd.xenolith.ui.design.XdSectionedScreen
 import dev.dfd.xenolith.ui.design.XdSheet
 import dev.dfd.xenolith.ui.design.XdSingleScreen
 import dev.dfd.xenolith.ui.design.XdText
 import dev.dfd.xenolith.ui.design.XdToml
-import dev.dfd.xenolith.ui.design.XdTwoColumns
 
 /** Where Settings leads: the Drivers area, a game's settings, diagnostics and tests, About. */
 class SettingsLinks(
@@ -134,19 +127,10 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
 
     val overriding = remember(gameValues) { GameOverridesIndex.byKey(gameValues) }
     val editing = remember(vm, values, overriding) { GlobalSettingsEditing(vm, values, overriding) }
-    val panel = remember { SettingsPanelState(dev.dfd.xenolith.settings.SettingLevel.ALL) }
-    var section by rememberSaveable { mutableStateOf(initialSection?.takeIf { it != "resumo" } ?: Ids.SUMMARY) }
+    var section by rememberSaveable { mutableStateOf(resolveInitialSection(initialSection)) }
     var overridingOf by remember { mutableStateOf<Setting?>(null) }
     var tomlOpen by remember { mutableStateOf(false) }
 
-    val jump: (dev.dfd.xenolith.settings.SettingGroup) -> Unit = { section = "set:${it.name}" }
-    val panelFor: @Composable (dev.dfd.xenolith.settings.SettingGroup?) -> Unit = { group ->
-        XdSettingsPanel(editing, panel, group = group, onToml = { tomlOpen = true },
-            onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it }, onJump = jump)
-    }
-    // dfd.x360: few sections with plain names (the core's hundreds of options under Advanced).
-    var allGroup by rememberSaveable { mutableStateOf<String?>(initialSection?.takeIf { it.startsWith("set:") }?.removePrefix("set:")) }
-    LaunchedEffect(section) { if (section.startsWith("set:")) { allGroup = section.removePrefix("set:"); section = "x360:all" } }
     val simplePage: @Composable (List<dev.dfd.xenolith.settings.SettingGroup>) -> Unit = { groups ->
         XdTieredSettings(editing, groups, onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it })
     }
@@ -154,15 +138,21 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
     val groupGo = stringResource(R.string.x_set_group_go)
     val groupAdv = stringResource(R.string.x_set_group_adv)
     val sections = buildList {
-        add(XdSection("x360:look", stringResource(R.string.x_set_look), XdIcons.spark, group = groupMain, lead = stringResource(R.string.x_set_look_note)) { dev.dfd.x360.ui.LookSettings() })
-        add(XdSection("x360:graphics", stringResource(R.string.x_set_graphics), XdIcons.monitor, lead = stringResource(R.string.x_set_graphics_note)) {
-            simplePage(listOf(dev.dfd.xenolith.settings.SettingGroup.IMAGE, dev.dfd.xenolith.settings.SettingGroup.PERFORMANCE))
+        add(XdSection("x360:graphics", stringResource(R.string.x_set_graphics), XdIcons.monitor, group = groupMain, lead = stringResource(R.string.x_set_graphics_note)) {
+            simplePage(SettingCatalog.globalPages.getValue(GlobalSettingsPage.GRAPHICS))
+        })
+        add(XdSection("x360:look", stringResource(R.string.x_set_look), XdIcons.spark, lead = stringResource(R.string.x_set_look_note)) { dev.dfd.x360.ui.LookSettings() })
+        add(XdSection("x360:audio", stringResource(R.string.x_set_audio), XdIcons.speaker, lead = stringResource(R.string.x_set_audio_note)) {
+            simplePage(SettingCatalog.globalPages.getValue(GlobalSettingsPage.AUDIO))
+        })
+        add(XdSection("x360:compat", stringResource(R.string.x_set_compat), XdIcons.shield, lead = stringResource(R.string.x_set_compat_note)) {
+            simplePage(SettingCatalog.globalPages.getValue(GlobalSettingsPage.COMPATIBILITY))
         })
         add(XdSection("x360:system", stringResource(R.string.x_set_system), XdIcons.globe, lead = stringResource(R.string.x_set_system_note)) {
             dev.dfd.x360.ui.XTitle(stringResource(R.string.x_set_app_language))
             AppLanguageOption()
             androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 14.dp))
-            simplePage(listOf(dev.dfd.xenolith.settings.SettingGroup.SYSTEM, dev.dfd.xenolith.settings.SettingGroup.AUDIO))
+            simplePage(SettingCatalog.globalPages.getValue(GlobalSettingsPage.SYSTEM))
         })
         add(XdSection(Ids.DATA, stringResource(R.string.xd_set_data), XdIcons.folder, lead = stringResource(R.string.x_set_data_note)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -179,28 +169,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
         if (links.onControls != null) add(XdSection("go:controls", stringResource(R.string.xd_area_controls), XdIcons.gamepad, group = groupGo, lead = stringResource(R.string.x_set_controls_note), goTo = links.onControls))
         if (links.onDrivers != null) add(XdSection("go:drivers", stringResource(R.string.xd_area_drivers), XdIcons.chip, lead = stringResource(R.string.x_set_drivers_note), goTo = links.onDrivers))
         if (links.onSetup != null) add(XdSection("go:setup", stringResource(R.string.x_set_setup), XdIcons.wand, lead = stringResource(R.string.x_set_setup_note), goTo = links.onSetup))
-        add(XdSection("x360:all", stringResource(R.string.x_set_all), XdIcons.sliders, group = groupAdv, lead = stringResource(R.string.x_set_all_note)) {
-            // Every group as a chip, then that group's full panel (search, levels, filters).
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(bottom = 10.dp)) {
-                dev.dfd.xenolith.ui.design.XdChip(stringResource(R.string.xd_set_filter_all), allGroup == null, { allGroup = null })
-                for (g in SettingCatalog.groups) {
-                    val changed = SettingCatalog.settings(g).count { editing.changed(it) }
-                    dev.dfd.xenolith.ui.design.XdChip(groupTitle(g), allGroup == g.name, { allGroup = g.name }, count = changed.takeIf { it > 0 })
-                }
-            }
-            val g = SettingCatalog.groups.firstOrNull { it.name == allGroup }
-            androidx.compose.runtime.CompositionLocalProvider(dev.dfd.x360.ui.LocalHelpBehindButton provides false) {
-            if (g == null) {
-                XdSearchField(panel.query, { panel.query = it }, stringResource(R.string.xd_set_search_everywhere),
-                    Modifier.fillMaxWidth().widthIn(max = 560.dp).padding(bottom = 4.dp))
-                if (panel.query.isBlank()) Summary(vm, editing, gameValues, links, onToml = { tomlOpen = true }, onSection = { section = it })
-                else XdSettingsPanel(editing, panel, onOpenDrivers = links.onDrivers, onShowOverriding = { overridingOf = it },
-                    onJump = jump, header = false)
-            } else panelFor(g)
-            }
-        })
-        add(XdSection(Ids.UI, stringResource(R.string.xd_set_interface), XdIcons.monitor, lead = stringResource(R.string.xd_set_interface_lead)) {
+        add(XdSection(Ids.UI, stringResource(R.string.xd_set_interface), XdIcons.monitor, group = groupAdv, lead = stringResource(R.string.xd_set_interface_lead)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InputModeOption()
                 MenuButtonsOption()
@@ -211,7 +180,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
             UpdatesBody()
         })
         add(XdSection(Ids.DIAGNOSTICS, stringResource(R.string.xd_set_diagnostics), XdIcons.bug, lead = stringResource(R.string.x_set_diag_note)) {
-            DiagnosticsBody(links, onLogLevel = { allGroup = dev.dfd.xenolith.settings.SettingGroup.DEBUG.name; section = "x360:all" })
+            DiagnosticsBody(links, onToml = { tomlOpen = true })
         })
         add(XdSection(Ids.ABOUT, stringResource(R.string.xd_guide_about), XdIcons.info, lead = stringResource(R.string.x_set_about_note)) {
             XdCard {
@@ -223,9 +192,9 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
         })
     }
     // dfd.x360: the basics first, one under the other; the rest under Advanced.
-    val order = listOf("x360:graphics", "x360:look", "x360:system", "go:controls", "go:drivers", Ids.DATA,
-        "go:setup", "x360:all", Ids.UI, Ids.UPDATES, Ids.DIAGNOSTICS, Ids.ABOUT)
-    val basics = setOf("x360:graphics", "x360:look", "x360:system", "go:controls", "go:drivers", Ids.DATA)
+    val order = listOf("x360:graphics", "x360:look", "x360:audio", "x360:system", "x360:compat", "go:controls", "go:drivers", Ids.DATA,
+        "go:setup", Ids.UI, Ids.UPDATES, Ids.DIAGNOSTICS, Ids.ABOUT)
+    val basics = setOf("x360:graphics", "x360:look", "x360:audio", "x360:system", "x360:compat", "go:controls", "go:drivers", Ids.DATA)
     val cards = sections.sortedBy { order.indexOf(it.id).let { i -> if (i < 0) 99 else i } }.map { sec ->
         XdSection(sec.id, sec.title, sec.icon, group = if (sec.id in basics) groupMain else groupAdv, badge = sec.badge, heading = sec.heading,
             lead = sec.lead, goTo = sec.goTo, play = sec.play, scroll = sec.scroll, content = sec.content)
@@ -247,72 +216,13 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
     if (tomlOpen) GlobalTomlSheet(editing) { tomlOpen = false }
 }
 
-/** "Resumo": what is away from the defaults, the games with their own values, interface and driver. */
-@Composable
-private fun Summary(
-    vm: SettingsViewModel,
-    editing: SettingsEditing,
-    gameValues: Map<String, Map<String, String>>,
-    links: SettingsLinks,
-    onToml: () -> Unit,
-    onSection: (String) -> Unit,
-) {
-    val c = Xd.colors
-    val context = LocalContext.current
-    val changed = SettingsSchema.allSettings.filter { it !is Setting.Action || it.name == "vulkan_lib_path" }.filter { editing.changed(it) }
-    var lastDriver by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        lastDriver = withContext(Dispatchers.IO) {
-            runCatching { dev.dfd.xenolith.sessions.SessionRuns.store().runs().firstOrNull { it.driver != null }?.driver?.label }.getOrNull()
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wide = maxWidth > 620.dp
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            XdCard(title = stringResource(R.string.xd_set_summary_changed), icon = XdIcons.sliders, trailing = changed.size.toString()) {
-                if (changed.isEmpty()) Text(stringResource(R.string.xd_set_summary_all_default), style = XdText.note, color = c.fg3)
-                changed.forEachIndexed { i, s ->
-                    XdListRow(settingTitle(s), icon = XdIcons.globe, divider = i < changed.lastIndex,
-                        subtitle = stringResource(R.string.xd_set_summary_value, valueLabel(s, editing.raw(s)), valueLabel(s, editing.defaultRaw(s)))) {
-                        XdButton(stringResource(R.string.xd_set_summary_default), { editing.reset(s) }, size = XdButtonSize.SM,
-                            kind = XdButtonKind.GHOST, icon = XdIcons.reset)
-                    }
-                }
-                XdButton(stringResource(R.string.xd_set_toml_global), onToml, size = XdButtonSize.SM, icon = XdIcons.code)
-            }
-            XdCard(title = stringResource(R.string.xd_set_summary_games), icon = XdIcons.gamepad, trailing = gameValues.size.toString()) {
-                if (gameValues.isEmpty()) Text(stringResource(R.string.xd_set_summary_no_games), style = XdText.note, color = c.fg3)
-                gameValues.entries.forEachIndexed { i, (title, own) ->
-                    val names = own.keys.mapNotNull { SettingsSchema.byKey[it] }.map { settingTitle(it) }
-                    XdListRow(links.gameName(title) ?: title, divider = i < gameValues.size - 1,
-                        lead = { GameThumb(links.gameArt(title), links.gameName(title) ?: title) },
-                        subtitle = names.take(4).joinToString(" · ") + if (names.size > 4) " · +${names.size - 4}" else "") {
-                        if (links.onGameSettings != null && links.gameName(title) != null) {
-                            XdButton(stringResource(R.string.xd_data_open), { links.onGameSettings.invoke(title) }, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
-                        }
-                    }
-                }
-            }
-            XdTwoColumns(wide,
-                left = {
-                    XdCard(title = stringResource(R.string.xd_set_interface), icon = XdIcons.monitor) {
-                        InputModeOption()
-                        MenuButtonsOption()
-                    }
-                },
-                right = {
-                    XdCard(title = stringResource(R.string.xd_set_driver), icon = XdIcons.chip) {
-                        val s = SettingsSchema.byKey["Vulkan|vulkan_lib_path"]
-                        XdKv(listOfNotNull(
-                            s?.let { stringResource(R.string.xd_set_driver_all) to driverName(context, editing.raw(it)) },
-                            stringResource(R.string.xd_set_driver_last) to (lastDriver ?: "—"),
-                        ))
-                        if (links.onDrivers != null) XdButton(stringResource(R.string.xd_drv_manage), links.onDrivers, size = XdButtonSize.SM, icon = XdIcons.chip)
-                    }
-                },
-            )
-        }
-    }
+private fun resolveInitialSection(raw: String?): String = when {
+    raw.isNullOrBlank() || raw == "resumo" || raw == "x360:all" -> Ids.SUMMARY
+    raw == "set:IMAGE" || raw == "set:PERFORMANCE" -> "x360:graphics"
+    raw == "set:AUDIO" -> "x360:audio"
+    raw == "set:COMPAT" -> "x360:compat"
+    raw == "set:SYSTEM" || raw == "set:DEBUG" -> "x360:system"
+    else -> raw
 }
 
 @Composable
@@ -380,7 +290,7 @@ private fun UpdatesBody() {
 }
 
 @Composable
-private fun DiagnosticsBody(links: SettingsLinks, onLogLevel: () -> Unit) {
+private fun DiagnosticsBody(links: SettingsLinks, onToml: () -> Unit) {
     XdCard {
         XdListRow(stringResource(R.string.xd_guide_diagnostics), icon = XdIcons.bug, subtitle = stringResource(R.string.xd_set_diag_sub)) {
             XdButton(stringResource(R.string.xd_data_open), links.onDiagnostics, size = XdButtonSize.SM)
@@ -391,8 +301,8 @@ private fun DiagnosticsBody(links: SettingsLinks, onLogLevel: () -> Unit) {
         XdListRow(stringResource(R.string.set_export_logs), icon = XdIcons.download, subtitle = stringResource(R.string.set_logs_note)) {
             ExportLogsButton()
         }
-        XdListRow(stringResource(R.string.xd_set_log_level), icon = XdIcons.sliders, subtitle = stringResource(R.string.xd_set_log_level_sub), divider = false) {
-            XdButton(stringResource(R.string.xd_data_open), onLogLevel, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
+        XdListRow(stringResource(R.string.xd_toml_global_title), icon = XdIcons.code, subtitle = stringResource(R.string.xd_toml_global_sub), divider = false) {
+            XdButton(stringResource(R.string.xd_set_toml_global), onToml, size = XdButtonSize.SM, kind = XdButtonKind.GHOST)
         }
     }
 }

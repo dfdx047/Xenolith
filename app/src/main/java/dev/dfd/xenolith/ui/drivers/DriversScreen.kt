@@ -268,9 +268,18 @@ fun DriversScreen(
     // again on return, so the badges and the removal warning name it.
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner, global) {
-        val observer = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) global.reloadGameValues() }
+        val observer = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_PAUSE -> global.flush()
+                Lifecycle.Event.ON_RESUME -> global.onResume()
+                else -> {}
+            }
+        }
         owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer) }
+        onDispose { owner.lifecycle.removeObserver(observer); global.flush() }
+    }
+    val editing = remember(global, values, gameValues) {
+        dev.dfd.xenolith.ui.settings.GlobalSettingsEditing(global, values, dev.dfd.xenolith.settings.GameOverridesIndex.byKey(gameValues))
     }
     val state = remember(global) { DriversState(context, global, scope, toast) }
     LaunchedEffect(state) { state.refresh() }
@@ -315,6 +324,12 @@ fun DriversScreen(
                     dev.dfd.x360.ui.XTitle(stringResource(R.string.xd_drv_turnip))
                     TurnipBody(global, values[TURNIP]?.raw ?: "sysmem")
                 }
+                dev.dfd.x360.ui.XTitle(stringResource(R.string.x_drv_vulkan_options))
+                dev.dfd.xenolith.ui.settings.XdTieredSettings(
+                    editing = editing,
+                    groups = dev.dfd.xenolith.settings.SettingCatalog.globalPages.getValue(dev.dfd.xenolith.settings.GlobalSettingsPage.DRIVERS),
+                    filter = { it.key != KEY && it.key != TURNIP },
+                )
             }
         }
     }

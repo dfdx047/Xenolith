@@ -11,6 +11,16 @@ import androidx.core.content.edit
  */
 enum class SettingGroup { IMAGE, PERFORMANCE, AUDIO, INPUT, COMPAT, DRIVER, SYSTEM, DEBUG }
 
+/** Single destination page for each global setting (Round 2: no duplicate pages, no "All options"). */
+enum class GlobalSettingsPage { GRAPHICS, AUDIO, CONTROLS, COMPATIBILITY, DRIVERS, SYSTEM }
+
+/** Where a schema setting lives in global settings (never duplicated across pages). */
+sealed class GlobalPlacement {
+    data class Page(val page: GlobalSettingsPage) : GlobalPlacement()
+    data object HiddenManaged : GlobalPlacement()
+    data object DebugOnly : GlobalPlacement()
+}
+
 /** How many settings a screen lists: what players change, more, or every engine internal. */
 enum class SettingLevel { ESSENTIAL, ADVANCED, ALL }
 
@@ -269,6 +279,29 @@ object SettingCatalog {
     val placedKeys: List<String> = order.values.flatten().map { it.key }
 
     val groups: List<SettingGroup> = SettingGroup.entries
+
+    /**
+     * Authoritative mapping from each global settings destination screen to the [SettingGroup]s
+     * rendered there. Consumed directly by `SettingsScreen`, `ControlsScreen`, and `DriversScreen`
+     * so no global setting can be duplicated across screens.
+     */
+    val globalPages: Map<GlobalSettingsPage, List<SettingGroup>> = mapOf(
+        GlobalSettingsPage.GRAPHICS to listOf(SettingGroup.IMAGE, SettingGroup.PERFORMANCE),
+        GlobalSettingsPage.AUDIO to listOf(SettingGroup.AUDIO),
+        GlobalSettingsPage.CONTROLS to listOf(SettingGroup.INPUT),
+        GlobalSettingsPage.COMPATIBILITY to listOf(SettingGroup.COMPAT),
+        GlobalSettingsPage.DRIVERS to listOf(SettingGroup.DRIVER),
+        GlobalSettingsPage.SYSTEM to listOf(SettingGroup.SYSTEM, SettingGroup.DEBUG),
+    )
+
+    fun globalPlacement(key: String): GlobalPlacement? {
+        val meta = metas[key] ?: return null
+        val page = globalPages.entries.firstOrNull { (_, gs) -> meta.group in gs }?.key ?: return null
+        return GlobalPlacement.Page(page)
+    }
+
+    fun settings(page: GlobalSettingsPage, level: SettingLevel = SettingLevel.ALL): List<Setting> =
+        globalPages.getValue(page).flatMap { settings(it, level) }
 
     fun meta(key: String): SettingMeta = metas[key] ?: SettingMeta(SettingGroup.DEBUG, SettingLevel.ALL)
 

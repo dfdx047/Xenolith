@@ -276,3 +276,227 @@ Após a Fase 9, toda referência restante a `xendroid` no código-fonte de produ
 2. **Home adaptativa:** conferir grade de capas, modo vitrine e busca sem desperdício de espaço ou cards esticados.
 3. **Configurações em 2 colunas (`list-detail` ≥ `700.dp`):** checar painel mestre-detalhe em Configurações Globais, Drivers e Hub.
 4. **Execução completa de jogo + Menu In-Game:** abrir um título em paisagem/retrato, acionar o menu in-game, testar troca de perfil/configs por jogo e saída limpa.
+
+---
+
+## 12. Segunda Rodada — Auditoria de "Todas as opções" e Eliminação de Repetições (Item 1)
+
+### 12.1 Controles de App que estavam duplicados em "Todas as opções" (`Summary`)
+
+| Opção / Bloco do `Summary` | Onde já aparecia antes | Destino único final |
+|---|---|---|
+| `InputModeOption` (Modo da interface) | Ajustes → Interface + `Todas as opções → Resumo` | **Ajustes → Interface** |
+| `MenuButtonsOption` (Botões nos menus) | Ajustes → Interface + `Todas as opções → Resumo` | **Ajustes → Interface** |
+| Cartão Resumo de Driver (`vulkan_lib_path`) | Área Drivers + `Todas as opções → Resumo` + `Driver e Vulkan` | **Drivers (GPU)** |
+| Lista de jogos com ajustes próprios / Alterações globais (`TOML`) | `Todas as opções → Resumo` | Botão `TOML global` movido para **Ajustes → Diagnóstico e testes**; `Summary` removido |
+
+### 12.2 Tabela Completa das 195 Opções do Núcleo em "Todas as opções"
+
+| # | Chave (`Section\|name`) | Grupo antigo (`Todas as opções`) | Nível | Onde também aparecia antes | Página única de destino |
+|---|---|---|---|---|---|
+| 1 | `Vulkan|zerofg_mode` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 2 | `Display|postprocess_scaling_and_sharpening` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 3 | `GPU|draw_resolution_scale_x` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 4 | `GPU|draw_resolution_scale_y` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 5 | `GPU|anisotropic_override` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 6 | `Display|postprocess_antialiasing` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 7 | `Display|postprocess_dither` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 8 | `Display|present_letterbox` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 9 | `Console|widescreen` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 10 | `Console|internal_display_resolution` | `IMAGE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 11 | `Video|internal_display_resolution_x` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 12 | `Video|internal_display_resolution_y` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 13 | `GPU|draw_resolution_scale_threshold` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 14 | `Display|postprocess_ffx_cas_additional_sharpness` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 15 | `Display|postprocess_ffx_fsr_sharpness_reduction` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 16 | `Display|postprocess_ffx_fsr_max_upsampling_passes` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 17 | `Kernel|kernel_display_gamma_type` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 18 | `Kernel|kernel_display_gamma_power` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 19 | `Display|present_safe_area_x` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 20 | `Display|present_safe_area_y` | `IMAGE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 21 | `GPU|draw_resolution_scaled_texture_offsets` | `IMAGE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 22 | `GPU|resolve_resolution_scale_fill_half_pixel_offset` | `IMAGE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 23 | `Display|present_render_pass_clear` | `IMAGE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 24 | `GPU|framerate_limit` | `PERFORMANCE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 25 | `GPU|guest_display_refresh_cap` | `PERFORMANCE` | Essencial | `Ajustes → Gráficos` | Ajustes → Gráficos (`Essencial`) |
+| 26 | `GPU|async_shader_compilation` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 27 | `GPU|async_shader_vs_interpreter` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 28 | `GPU|async_shader_skip_draws` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 29 | `GPU|pipeline_storage_precreate` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 30 | `GPU|store_shaders` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 31 | `Kernel|precise_guest_delays` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 32 | `APU|apu_performance_hint` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 33 | `Vulkan|adrenotools_force_max_clocks` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 34 | `Vulkan|adrenotools_turbo_reassert_seconds` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 35 | `Vulkan|vulkan_pipeline_creation_threads` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 36 | `Vulkan|vulkan_graphics_pipeline_library` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 37 | `Vulkan|vulkan_shader_object` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 38 | `Vulkan|vulkan_memexport_batch` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 39 | `Vulkan|vulkan_tight_render_area` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 40 | `Vulkan|vulkan_msaa_4x_as_2x2` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 41 | `GPU|spirv_forward_jump_segments` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 42 | `GPU|spirv_nonfinite_safe_fmul` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 43 | `GPU|spirv_texture_iscale_specialization` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 44 | `GPU|vulkan_shader_register_ssa` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 45 | `CPU|a64_call_aware_volatile_gprs` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 46 | `CPU|a64_fast_vmx_estimates` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 47 | `CPU|enable_early_precompilation` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 48 | `Memory|shm_coalesce_writewatch_pages` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 49 | `Storage|iso_stream_pread` | `PERFORMANCE` | Avançado | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 50 | `GPU|vulkan_mid_frame_submission_draws` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 51 | `Kernel|guest_scheduler` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 52 | `Kernel|guest_scheduler_quantum_us` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 53 | `GPU|texture_cache_memory_limit_soft` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 54 | `GPU|texture_cache_memory_limit_hard` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 55 | `GPU|gpu_stall_spin_iterations` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 56 | `Kernel|ignore_thread_affinities` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 57 | `Kernel|ignore_thread_priorities` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 58 | `General|time_scalar` | `PERFORMANCE` | Interno | `Ajustes → Gráficos` | Ajustes → Gráficos (`Opções avançadas`) |
+| 59 | `APU|volume` | `AUDIO` | Essencial | `Ajustes → Sistema e som` | Ajustes → Áudio (`Essencial`) |
+| 60 | `APU|apu_aaudio_buffer_bursts` | `AUDIO` | Avançado | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 61 | `APU|apu_aaudio_adaptive_buffer` | `AUDIO` | Avançado | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 62 | `APU|apu` | `AUDIO` | Interno | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 63 | `APU|xma_decoder` | `AUDIO` | Interno | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 64 | `APU|use_dedicated_xma_thread` | `AUDIO` | Interno | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 65 | `APU|apu_max_queued_frames` | `AUDIO` | Interno | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 66 | `APU|apu_pump_topup` | `AUDIO` | Interno | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 67 | `APU|enable_xmp` | `AUDIO` | Interno | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 68 | `Console|xmp_default_volume` | `AUDIO` | Interno | `Ajustes → Sistema e som` | Ajustes → Áudio (`Opções avançadas`) |
+| 69 | `HID|show_touch_overlay` | `INPUT` | Essencial | `ControlsScreen` (Toque) + `Todas as opções → Controles` | Controles (`Essencial`) |
+| 70 | `HID|vibration` | `INPUT` | Essencial | `ControlsScreen` (Controles físicos) | Controles (`Essencial`) |
+| 71 | `HID|left_stick_deadzone_percentage` | `INPUT` | Essencial | `ControlsScreen` (Controles físicos) | Controles (`Essencial`) |
+| 72 | `HID|right_stick_deadzone_percentage` | `INPUT` | Essencial | `ControlsScreen` (Controles físicos) | Controles (`Essencial`) |
+| 73 | `HID|guide_button` | `INPUT` | Avançado | `ControlsScreen` (Controles físicos) | Controles (`Opções avançadas`) |
+| 74 | `HID|jit_frame_start` | `INPUT` | Avançado | `ControlsScreen` (Controles físicos) | Controles (`Opções avançadas`) |
+| 75 | `HID|hid` | `INPUT` | Interno | `ControlsScreen` (Controles físicos) | Controles (`Opções avançadas`) |
+| 76 | `GPU|clear_memory_page_state` | `COMPAT` | Avançado | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 77 | `GPU|depth_float24_convert_in_pixel_shader` | `COMPAT` | Avançado | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 78 | `GPU|vulkan_fable2_float24_depth` | `COMPAT` | Avançado | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 79 | `Kernel|file_read_no_apc_inline` | `COMPAT` | Avançado | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 80 | `GPU|occlusion_query` | `COMPAT` | Avançado | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 81 | `GPU|readback_resolve_sync` | `COMPAT` | Avançado | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 82 | `GPU|precise_interpolation` | `COMPAT` | Avançado | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 83 | `GPU|depth_bias_shader_offset` | `COMPAT` | Avançado | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 84 | `GPU|readback_resolve` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 85 | `GPU|memexport_enable` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 86 | `Vulkan|vulkan_allow_reverse_z` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 87 | `Kernel|stack_size_multiplier_hack` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 88 | `CPU|collapse_memory_delay_spins` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 89 | `GPU|depth_float24_round` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 90 | `GPU|depth_transfer_not_equal_test` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 91 | `GPU|half_pixel_offset` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 92 | `GPU|native_2x_msaa` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 93 | `GPU|render_target_path` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 94 | `GPU|snorm16_render_target_full_range` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 95 | `GPU|non_seamless_cube_map` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 96 | `GPU|texture_gradient_exp_bias` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 97 | `GPU|texture_integer_num_format` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 98 | `GPU|accurate_resolve_number_formats` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 99 | `GPU|resolve_copy_dest_number_packing` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 100 | `GPU|mrt_edram_used_range_clamp_to_min` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 101 | `GPU|gpu_allow_invalid_fetch_constants` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 102 | `GPU|force_convert_quad_lists_to_triangle_lists` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 103 | `GPU|force_convert_triangle_fans_to_lists` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 104 | `GPU|execute_unclipped_draw_vs_on_cpu` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 105 | `GPU|execute_unclipped_draw_vs_on_cpu_with_scissor` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 106 | `GPU|execute_unclipped_draw_vs_on_cpu_for_psi_render_backend` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 107 | `GPU|value_convert_7e3_8888_reuse` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 108 | `CPU|inline_mmio_access` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 109 | `CPU|disable_context_promotion` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 110 | `CPU|store_all_context_values` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 111 | `CPU|clock_no_scaling` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 112 | `CPU|clock_source_raw` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 113 | `Memory|mmap_address_high` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 114 | `Memory|protect_zero` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 115 | `Memory|protect_on_release` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 116 | `Memory|scribble_heap` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 117 | `Memory|writable_executable_memory` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 118 | `Memory|ignore_offset_for_ranged_allocations` | `COMPAT` | Interno | Só em `Todas as opções` | Ajustes → Compatibilidade (`Opções avançadas`) |
+| 119 | `Vulkan|vulkan_lib_path` | `DRIVER` | Essencial | Ajustes → Gráficos/Drivers (`DriversScreen` topo) + `Todas as opções → Resumo (DRIVER)` + `Todas as opções → Driver e Vulkan` | Drivers (GPU) (`Essencial`) |
+| 120 | `Vulkan|vulkan_xclipse_bc_transcode` | `DRIVER` | Avançado | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 121 | `Vulkan|vulkan_adreno_bcenabler` | `DRIVER` | Avançado | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 122 | `Vulkan|turnip_debug` | `DRIVER` | Interno | `DriversScreen` (secção Turnip) + `Todas as opções → Driver e Vulkan` | Drivers (GPU) (`Opções avançadas`) |
+| 123 | `Vulkan|vulkan_dynamic_rendering` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 124 | `Vulkan|vulkan_avoid_geometry_shaders` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 125 | `Vulkan|vulkan_depth_unorm24` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 126 | `Vulkan|vulkan_sparse_shared_memory` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 127 | `Vulkan|vulkan_dynamic_pipeline_state` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 128 | `Vulkan|vulkan_async_skip_draws` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 129 | `Vulkan|vulkan_placeholder_pipelines` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 130 | `Vulkan|vulkan_allow_present_mode_immediate` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 131 | `Vulkan|vulkan_allow_present_mode_mailbox` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 132 | `Vulkan|vulkan_allow_present_mode_fifo_relaxed` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 133 | `Vulkan|vulkan_in_pass_resolve` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 134 | `Vulkan|vulkan_resolve_to_texture` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 135 | `Vulkan|vulkan_resolve_to_texture_promote` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 136 | `Vulkan|vulkan_resolve_to_texture_serve` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 137 | `Vulkan|vulkan_cache_texture_descriptors` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 138 | `Vulkan|vulkan_texture_descriptor_reuse_edge` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 139 | `GPU|gpu` | `DRIVER` | Interno | Só em `Todas as opções` | Drivers (GPU) (`Opções avançadas`) |
+| 140 | `Console|user_language` | `SYSTEM` | Essencial | `Ajustes → Sistema e som` | Ajustes → Sistema (`Essencial`) |
+| 141 | `Console|user_country` | `SYSTEM` | Essencial | `Ajustes → Sistema e som` | Ajustes → Sistema (`Essencial`) |
+| 142 | `General|apply_patches` | `SYSTEM` | Essencial | `Ajustes → Sistema e som` | Ajustes → Sistema (`Essencial`) |
+| 143 | `UI|android_soft_keyboard` | `SYSTEM` | Essencial | `Ajustes → Sistema e som` | Ajustes → Sistema (`Essencial`) |
+| 144 | `UI|android_message_box` | `SYSTEM` | Essencial | `Ajustes → Sistema e som` | Ajustes → Sistema (`Essencial`) |
+| 145 | `UI|show_achievement_notification` | `SYSTEM` | Essencial | `Ajustes → Sistema e som` | Ajustes → Sistema (`Essencial`) |
+| 146 | `UI|achievement_notification_position_by_game` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 147 | `General|launch_module` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 148 | `Storage|mount_memory_unit` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 149 | `Kernel|apply_title_update` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 150 | `Kernel|allow_incompatible_title_update` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 151 | `Kernel|network_enabled` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 152 | `Network|systemlink` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 153 | `Network|systemlink_peers` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 154 | `Content|license_mask` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 155 | `Console|video_standard` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 156 | `Console|use_50Hz_mode` | `SYSTEM` | Avançado | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 157 | `Kernel|console_type` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 158 | `Kernel|cl` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 159 | `General|guest_crash_is_fatal` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 160 | `Video|avpack` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 161 | `Video|interlaced` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 162 | `Video|enable_3d_mode` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 163 | `UI|storage_selection_dialog` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 164 | `UI|headless` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 165 | `Storage|mount_scratch` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 166 | `Storage|mount_cache` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 167 | `General|allow_plugins` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 168 | `Kernel|staging_mode` | `SYSTEM` | Interno | `Ajustes → Sistema e som` | Ajustes → Sistema (`Opções avançadas`) |
+| 169 | `Logging|dump_session_logs` | `DEBUG` | Essencial | Ajustes → Diagnóstico (`ExportLogsButton`) + `Todas as opções → Depuração` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Essencial`) |
+| 170 | `Logging|log_level` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 171 | `Logging|log_mask` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 172 | `Display|show_debug_overlay` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 173 | `Logging|log_sessions_keep` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 174 | `Logging|flush_log` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 175 | `Logging|log_string_format_kernel_calls` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 176 | `Logging|log_high_frequency_kernel_calls` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 177 | `Vulkan|vulkan_log_debug_messages` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 178 | `Vulkan|vulkan_validation` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 179 | `Vulkan|vulkan_renderdoc_capture` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 180 | `GPU|log_ringbuffer_kickoff_initiator_bts` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 181 | `GPU|log_guest_driven_gpu_register_written_values` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 182 | `GPU|trace_gpu_stream` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 183 | `Kernel|guest_scheduler_stats` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 184 | `Kernel|kernel_pix` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 185 | `Kernel|kernel_cert_monitor` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 186 | `Kernel|kernel_debug_monitor` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 187 | `CPU|validate_hir` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 188 | `CPU|trace_function_references` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 189 | `CPU|trace_function_coverage` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 190 | `CPU|break_condition_truncate` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 191 | `CPU|break_on_unimplemented_instructions` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 192 | `CPU|break_on_start` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 193 | `CPU|log_delay_collapse_rejects` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 194 | `CPU|log_safepoint_pc` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+| 195 | `APU|ffmpeg_verbose` | `DEBUG` | Interno | Só em `Todas as opções` | Ajustes → Sistema (refinado no Item 3: sempre ativo / Desenvolvedor só debug / overlay) (`Opções avançadas`) |
+
+### 12.3 Atalhos do Menu In-Game para sua Decisão (possível repetição vs uso ao vivo)
+
+Durante o inventário da Fase 2.1, verificamos as ações em `InGameMenuState.kt`. A maioria muda algo ao vivo no jogo (escala, nitidez, FPS, HUD, volume, toque/giroscópio); as ações abaixo têm utilidade limitada ao vivo ou repetem funções da ficha/ajustes:
+
+- **`InGameAction.STRETCH` (`Display|present_letterbox`)**: só entra em vigor na **próxima abertura** do jogo (`proximo início`), não muda ao vivo na tela atual.
+- **`InGameAction.DRIVER_INFO`**: cartão somente leitura dentro do menu in-game repetindo o driver em uso.
+- **`InGameAction.IMPORT_LSFG_DLL` / `CLEAR_LSFG_CACHE`**: fluxo de importação/limpeza de arquivo que faria mais sentido em Ajustes/Gráficos do que pausado em jogo.
+- **`InGameAction.MARK_SCENE`**: marca evento de timeline para A/B testing interno (herdada de diagnósticos de desenvolvimento).
+- **`InGameAction.CAPTURE_FRAME`**: captura trace `.xtr` só na build diagnóstica (ferramenta de dev do core).
+

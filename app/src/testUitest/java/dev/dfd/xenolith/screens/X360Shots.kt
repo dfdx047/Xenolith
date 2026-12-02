@@ -127,7 +127,7 @@ class X360Shots {
     @Config(qualifiers = X360Size.SMALL) @Test fun settingsHomeSmall() { settings("hub"); compose.shot("x360/ajustes-inicio-pequeno") }
     @Config(qualifiers = X360Size.LAND) @Test fun settingsGraphics() { settings("x360:graphics"); compose.shot("x360/ajustes-graficos") }
     @Config(qualifiers = X360Size.LAND) @Test fun settingsSystem() { settings("x360:system"); compose.shot("x360/ajustes-sistema") }
-    @Config(qualifiers = X360Size.LAND) @Test fun settingsAll() { settings("x360:all"); compose.shot("x360/ajustes-todas") }
+    @Config(qualifiers = X360Size.LAND) @Test fun settingsCompat() { settings("x360:compat"); compose.shot("x360/ajustes-compatibilidade") }
     private fun game(section: String? = null, mode: InputMode = InputMode.TOUCH) {
         look()
         val titleId = "4D5307E6"

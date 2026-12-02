@@ -401,7 +401,7 @@ private fun Pads(devices: InputDevicesNow, rumble: PadRumbleState, default: Rumb
         XdCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_pad_core), icon = XdIcons.sliders, trailing = stringResource(R.string.xd_pad_core_scope)) {
             dev.dfd.xenolith.ui.settings.XdTieredSettings(
                 editing = editing,
-                groups = listOf(SettingGroup.INPUT),
+                groups = SettingCatalog.globalPages.getValue(dev.dfd.xenolith.settings.GlobalSettingsPage.CONTROLS),
                 showDescription = true,
                 filter = { it.key != "HID|show_touch_overlay" },
             )

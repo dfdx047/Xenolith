@@ -315,9 +315,9 @@ fun GameScreen(
                 lead = stringResource(R.string.x_game_perf_note)) { cards.Performance() })
             add(XdSection(GameSections.DATA, stringResource(R.string.xd_game_sec_data), XdIcons.save,
                 lead = stringResource(R.string.x_game_data_note)) { cards.Data() })
-            add(XdSection(GameSections.SETTINGS, stringResource(R.string.x_set_all), XdIcons.sliders, group = groupAdv,
-                lead = stringResource(R.string.x_game_all_note), badge = overrides.size.takeIf { it > 0 }?.toString()) {
-                androidx.compose.runtime.CompositionLocalProvider(dev.dfd.x360.ui.LocalHelpBehindButton provides false) { settingsPanel(null) }
+            add(XdSection(GameSections.SETTINGS, stringResource(R.string.x_game_system), XdIcons.globe, group = groupSettings,
+                lead = stringResource(R.string.x_game_system_note), badge = ownIn(listOf(dev.dfd.xenolith.settings.SettingGroup.SYSTEM))) {
+                simplePage(listOf(dev.dfd.xenolith.settings.SettingGroup.SYSTEM))
             })
         }
     }
