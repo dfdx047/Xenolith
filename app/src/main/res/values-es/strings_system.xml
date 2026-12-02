@@ -61,8 +61,16 @@
     <string name="xd_ab_k_abi">ABI</string>
     <string name="xd_ab_copy_all">Copiar todo</string>
     <string name="xd_ab_copied">Versión y datos del dispositivo copiados.</string>
-    <string name="xd_ab_credits_line">Xenolith (AGPL-3.0). Construido sobre el proyecto Xenia, el trabajo previo de Xendroid+ y librerías abiertas de gráficos y compresión.</string>
+    <string name="xd_ab_credits_line">Software de código abierto bajo AGPL-3.0. Basado en Xenia / Xenia Canary, Xendroid+, XenDroid y avisos y bibliotecas de terceros.</string>
     <string name="xd_ab_credits_head">Créditos y licencias</string>
+    <string name="xd_ab_links_head">Enlaces</string>
+    <string name="xd_ab_youtube">YouTube (\@dfdx47)</string>
+    <string name="xd_ab_youtube_sub">youtube.com/\@dfdx47</string>
+    <string name="xd_ab_github">GitHub (dfdx047/Xenolith)</string>
+    <string name="xd_ab_github_sub">github.com/dfdx047/Xenolith</string>
+    <string name="xd_ab_k_app_version">Versión de la app</string>
+    <string name="xd_ab_k_build">Compilación</string>
+    <string name="xd_ab_k_core">Núcleo (core)</string>
     <plurals name="xd_fr_found">
         <item quantity="one">%1$d juego encontrado</item>
         <item quantity="other">%1$d juegos encontrados</item>

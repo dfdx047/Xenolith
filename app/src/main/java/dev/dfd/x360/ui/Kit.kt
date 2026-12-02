@@ -100,7 +100,7 @@ fun XTitle(text: String, modifier: Modifier = Modifier, note: String? = null, co
     var noteOpen by remember(text, note) { mutableStateOf(false) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text, style = XdText.h2, color = c.fg, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = XdText.h2, color = c.fg, modifier = Modifier.weight(1f, fill = false))
             if (collapsibleNote && !note.isNullOrBlank()) HelpButton(noteOpen) { noteOpen = !noteOpen }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

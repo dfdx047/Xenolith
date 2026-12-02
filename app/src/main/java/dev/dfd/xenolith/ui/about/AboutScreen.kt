@@ -1,6 +1,8 @@
 package dev.dfd.xenolith.ui.about
 
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,20 +83,41 @@ fun AboutScreen(
     // Off the main thread: the core's report creates a Vulkan instance to ask.
     val device by produceState<List<Pair<Int, String>>?>(null) { value = withContext(Dispatchers.IO) { DeviceInfo.rows(context) } }
     val report by produceState<CoreReport?>(null, device) { value = withContext(Dispatchers.IO) { DeviceInfo.coreReport() } }
+    val openUrl: (String) -> Unit = { url ->
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+    val fontScale = LocalDensity.current.fontScale
     XdSingleScreen(title = stringResource(R.string.lib_menu_about), subtitle = "${Brand.NAME} · ${versionLine()}", onBack = onBack,
         headIcon = XdIcons.info) {
         BoxWithConstraints {
             val wide = maxWidth > 640.dp
+            val compactHero = maxWidth < 360.dp || fontScale > 1.15f
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 XPanel(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Emblem(accent = c.acc, metal = c.acc2, size = 58.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    val titleBlock: @Composable () -> Unit = {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(Brand.WORDMARK, style = Brand.wordmarkStyle(22.sp, 0.14f), color = c.fg)
-                            Text(stringResource(R.string.ab_creator), style = XdText.bodySm, color = c.fg2)
-                            Text(stringResource(R.string.ab_version, versionLine()), style = XdText.monoSm, color = c.fg3)
+                            Text(stringResource(R.string.ab_creator), style = XdText.labelSm, color = c.fg2)
                         }
                     }
+                    if (compactHero) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Emblem(accent = c.acc, metal = c.acc2, size = 54.dp)
+                            titleBlock()
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Emblem(accent = c.acc, metal = c.acc2, size = 58.dp)
+                            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { titleBlock() }
+                        }
+                    }
+                    XKv(listOf(
+                        stringResource(R.string.xd_ab_k_app_version) to cleanVersionName(),
+                        stringResource(R.string.xd_ab_k_build) to buildLine(),
+                        stringResource(R.string.xd_ab_k_core) to coreLine(report),
+                    ))
                     XTitle(stringResource(R.string.xd_fr_tagline))
                 }
                 XdTwoColumns(wide, left = {
@@ -109,6 +133,12 @@ fun AboutScreen(
                         }
                     }
                 }, right = {
+                    XCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ab_links_head), icon = XdIcons.globe) {
+                        Column {
+                            ShortcutRow(stringResource(R.string.xd_ab_youtube), XdIcons.play, { openUrl("https://youtube.com/@dfdx47") }, subtitle = stringResource(R.string.xd_ab_youtube_sub))
+                            ShortcutRow(stringResource(R.string.xd_ab_github), XdIcons.code, { openUrl("https://github.com/dfdx047/Xenolith") }, subtitle = stringResource(R.string.xd_ab_github_sub), divider = false)
+                        }
+                    }
                     XCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ab_shortcuts_head), icon = XdIcons.spark) {
                         Column {
                             ShortcutRow(stringResource(R.string.lib_menu_updates), XdIcons.download, onUpdates)
@@ -117,7 +147,7 @@ fun AboutScreen(
                         }
                     }
                     XCard(Modifier.fillMaxWidth(), title = stringResource(R.string.xd_ab_credits_head), icon = XdIcons.info) {
-                        Text(stringResource(R.string.xd_ab_credits_line), style = XdText.bodySm, color = c.fg2)
+                        Text(stringResource(R.string.xd_ab_credits_line), style = XdText.small, color = c.fg3)
                         XdButton(stringResource(R.string.ab_licenses_open), { showLicenses = true }, kind = XdButtonKind.GHOST, size = XdButtonSize.SM)
                     }
                 })
@@ -185,12 +215,23 @@ private class LicensesClient(private val onText: (Boolean) -> Unit) : WebViewCli
     }
 }
 
-/** The version as people quote it: "v412 · 5cb79f4d" from CI; a local build's own changes as a
- *  short digest ("5cb79f4d+local.ab12cd-debug"), never cut in the middle. */
-private fun versionLine(): String {
-    val name = BuildConfig.VERSION_NAME.replace(Regex("""(\+local\.[0-9a-f]{6})[0-9a-f]+"""), "$1")
-    return (BuildConfig.VERSION_CODE.takeIf { it > 1 }?.let { "v$it · " } ?: "") + name
-}
+private fun cleanVersionName(): String =
+    BuildConfig.VERSION_NAME.replace(Regex("""(\+local\.[0-9a-f]{6})[0-9a-f]+"""), "$1")
+
+private fun versionLine(): String =
+    (BuildConfig.VERSION_CODE.takeIf { it > 1 }?.let { "v$it · " } ?: "") + cleanVersionName()
+
+private fun buildLine(): String = listOfNotNull(
+    "v${BuildConfig.VERSION_CODE}",
+    BuildConfig.BUILD_TYPE,
+    BuildConfig.BUILD_BASE_COMMIT.takeIf { it.isNotBlank() && it != "unknown" },
+).joinToString(" · ")
+
+private fun coreLine(report: CoreReport?): String = listOfNotNull(
+    "Xenia Canary",
+    Build.SUPPORTED_ABIS.firstOrNull(),
+    report?.vulkan?.let { "Vulkan $it" },
+).joinToString(" · ")
 
 /** A list of the core's report (CPU features, Vulkan extensions) in the mono font, wrapping as words. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -206,8 +247,8 @@ private fun ReportList(title: String, items: List<String>) {
 }
 
 @Composable
-private fun ShortcutRow(title: String, icon: ImageVector, onClick: () -> Unit, divider: Boolean = true) {
-    XdListRow(title, icon = icon, onClick = onClick, divider = divider) {
+private fun ShortcutRow(title: String, icon: ImageVector, onClick: () -> Unit, subtitle: String? = null, divider: Boolean = true) {
+    XdListRow(title, subtitle = subtitle, icon = icon, onClick = onClick, divider = divider) {
         Icon(XdIcons.chevR, null, Modifier.size(18.dp), tint = Xd.colors.fg3)
     }
 }

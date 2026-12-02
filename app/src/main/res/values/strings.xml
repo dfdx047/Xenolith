@@ -556,7 +556,7 @@
     <string name="dg_intro">Share a redacted copy of one session or the complete retained history. Original logs stay on the device.</string>
     <string name="dg_share_all">Share all sessions</string>
     <string name="dg_no_session">No session indexed for this game yet. Older unindexed logs remain available via Share all sessions.</string>
-    <string name="ab_creator">Xenolith · Xbox 360 emulator for Android</string>
+    <string name="ab_creator">Created and maintained by Vinícius Barbosa (DFD)</string>
     <string name="ab_version">Version %1$s</string>
     <string name="ab_device">Device</string>
     <string name="ab_licenses_open">Open-source licenses</string>
