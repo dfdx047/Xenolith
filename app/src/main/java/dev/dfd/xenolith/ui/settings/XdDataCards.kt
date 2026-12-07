@@ -188,6 +188,110 @@ fun XdUserDataCard() {
     }
 }
 
+/** Automatic LRU cache budget across shaders, per-title utility drives, and compiled modules. */
+@Composable
+fun XdCacheBudgetCard() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val toast = LocalXdToast.current
+    var selected by remember { mutableStateOf(dev.dfd.xenolith.core.CacheBudgetStore.read(context)) }
+    var usageBytes by remember { mutableStateOf<Long?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun resolveCacheRoot(): java.io.File {
+        val configured = runCatching {
+            dev.dfd.xenolith.settings.ConfigStore(context).readLive { it.getString("Storage", "cache_root") }
+        }.getOrNull()
+        return dev.dfd.xenolith.core.ShaderCaches.cacheRoot(
+            java.io.File(dev.dfd.xenolith.Utils.get_storage_root_path()),
+            configured,
+        )
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        usageBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { dev.dfd.xenolith.core.ShaderCaches.measureAllCaches(resolveCacheRoot()).totalBytes }.getOrNull()
+        }
+    }
+
+    val options = listOf(
+        dev.dfd.xenolith.core.CacheBudgetPreset.GB_2 to stringResource(R.string.cache_budget_2gb),
+        dev.dfd.xenolith.core.CacheBudgetPreset.GB_4 to stringResource(R.string.cache_budget_4gb),
+        dev.dfd.xenolith.core.CacheBudgetPreset.GB_8 to stringResource(R.string.cache_budget_8gb),
+        dev.dfd.xenolith.core.CacheBudgetPreset.UNLIMITED to stringResource(R.string.cache_budget_unlimited),
+    )
+
+    XdCard(title = stringResource(R.string.cache_budget_title), icon = XdIcons.box) {
+        Text(stringResource(R.string.cache_budget_note), style = XdText.note, color = Xd.colors.fg3)
+        val usageLabel = usageBytes?.let { formatCacheSize(it) }
+        Text(
+            if (usageLabel != null) stringResource(R.string.cache_budget_usage, usageLabel)
+            else stringResource(R.string.cache_budget_measuring),
+            style = XdText.label,
+            color = Xd.colors.fg2,
+        )
+        XdSegmented(
+            options = options,
+            selected = selected,
+            onSelect = { preset ->
+                selected = preset
+                dev.dfd.xenolith.core.CacheBudgetStore.write(context, preset)
+            },
+            enabled = !busy,
+        )
+        if (selected != dev.dfd.xenolith.core.CacheBudgetPreset.UNLIMITED) {
+            XdButton(
+                stringResource(R.string.cache_budget_trim_now),
+                onClick = {
+                    if (busy) return@XdButton
+                    busy = true
+                    scope.launch {
+                        try {
+                            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                try {
+                                    dev.dfd.xenolith.core.StorageAccess.acquire().use {
+                                        val root = resolveCacheRoot()
+                                        val cleared = dev.dfd.xenolith.core.ShaderCaches.trimAllCachesToBudget(
+                                            root,
+                                            budgetBytes = selected.bytes,
+                                        )
+                                        val updated = dev.dfd.xenolith.core.ShaderCaches.measureAllCaches(root).totalBytes
+                                        cleared to updated
+                                    }
+                                } catch (_: dev.dfd.xenolith.archive.ContentBusyException) {
+                                    null
+                                }
+                            }
+                            if (result == null) {
+                                toast.show(context.getString(R.string.cache_budget_busy))
+                            } else {
+                                val (cleared, updated) = result
+                                usageBytes = updated
+                                toast.show(
+                                    if (cleared.bytes > 0L) context.getString(R.string.cache_budget_trimmed, formatCacheSize(cleared.bytes))
+                                    else context.getString(R.string.cache_budget_within_limit),
+                                )
+                            }
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                size = XdButtonSize.SM,
+                kind = XdButtonKind.GHOST,
+                icon = XdIcons.trash,
+                enabled = !busy,
+            )
+        }
+    }
+}
+
+private fun formatCacheSize(bytes: Long): String {
+    val mib = bytes / (1024.0 * 1024.0)
+    return if (mib >= 1024.0) String.format(Locale.US, "%.2f GB", mib / 1024.0)
+    else String.format(Locale.US, "%.0f MB", mib)
+}
+
 /** R02: which releases this build offers (stable, preview, off). Absent without a release feed. */
 @Composable
 fun XdUpdateChannelOption(shown: Boolean = updateRepository() != null) {

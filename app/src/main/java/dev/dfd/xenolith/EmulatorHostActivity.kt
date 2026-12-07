@@ -602,14 +602,9 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                     // A game opened straight from a shortcut or a frontend, before the library
                     // ever ran, had no profile: Forza Horizon stops at "No Gamer Profiles".
                     runCatching { dev.dfd.xenolith.core.ProfileBootstrap.ensureDefaultProfile(applicationContext) }
-                    // Prevent unbounded shader/pipeline cache growth across many titles (4 GiB LRU cap;
-                    // never touches guest cache0/cache1 partitions or saves).
-                    runCatching {
-                        val configuredCache = ConfigStore(applicationContext).readLive { it.getString("Storage", "cache_root") }
-                        val cacheRoot = dev.dfd.xenolith.core.ShaderCaches.cacheRoot(java.io.File(Utils.get_storage_root_path()), configuredCache)
-                        val trimmed = dev.dfd.xenolith.core.ShaderCaches.trimToBudget(cacheRoot)
-                        if (trimmed.files > 0) Log.i(TAG, "Trimmed ${trimmed.files} old shader cache files (${trimmed.bytes / (1024 * 1024)} MB)")
-                    }
+                    // Prevent unbounded shader, utility drive, and module cache growth across many titles
+                    // (configured LRU cap, default 4 GiB; never touches guest cache0/cache1 or saves).
+                    trimCachesLru(keepTitleId = activeTitleState.value)
 
                     store.androidToGameKey.firstOrNull()
                         ?: GameButtons.DEFAULT_LOOKUP
@@ -2100,7 +2095,28 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             }.onFailure { Log.w(TAG, "Finishing the session run record failed", it) }
         }
 
+        if (isFinishing && launchFailure == null) {
+            trimCachesLru(keepTitleId = activeTitleState.value)
+        }
+
         Process.killProcess(Process.myPid())
+    }
+
+    private fun trimCachesLru(keepTitleId: String? = null) {
+        runCatching {
+            val budgetBytes = dev.dfd.xenolith.core.CacheBudgetStore.read(applicationContext).bytes
+            if (budgetBytes <= 0L) return
+            val configuredCache = ConfigStore(applicationContext).readLive { it.getString("Storage", "cache_root") }
+            val cacheRoot = dev.dfd.xenolith.core.ShaderCaches.cacheRoot(java.io.File(Utils.get_storage_root_path()), configuredCache)
+            val trimmed = dev.dfd.xenolith.core.ShaderCaches.trimAllCachesToBudget(
+                cacheRoot,
+                budgetBytes = budgetBytes,
+                keepTitleId = keepTitleId,
+            )
+            if (trimmed.files > 0) {
+                Log.i(TAG, "Trimmed ${trimmed.files} old cache files (${trimmed.bytes / (1024 * 1024)} MB)")
+            }
+        }
     }
 
     // Public platform input callback; only the inherited AndroidX implementation

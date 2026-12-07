@@ -177,6 +177,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, links: SettingsLin
                     }
                 }
                 XdDataBundleCard(beforeImport = vm::flush, afterImport = { vm.onResume() })
+                XdCacheBudgetCard()
                 XdUserDataCard()
             }
         })
