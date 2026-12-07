@@ -422,6 +422,187 @@
           "date": "2026-11-27"
         }
       ]
+    },
+    {
+      "id": "skyrim-host-threads",
+      "name": "Host threads anti-stall (30 FPS)",
+      "titleIds": ["425307E6"],
+      "reason": "Disables cooperative guest_scheduler fibers that stall Creation Engine at 0/s Vulkan after the opening title card on Mali and Adreno 6xx, restoring continuous 30 FPS VdSwap pacing.",
+      "settings": {
+        "Kernel|guest_scheduler": "false",
+        "GPU|framerate_limit": "30",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Eliminated post-title 0/s Vulkan stall with continuous 30.0-30.1 FPS pacing on both RP5 and POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Mali-G615 MC6 / Adreno (TM) 650",
+          "driver": "Arm r44p1 / purple-turnip T30",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "dmc4-smart30",
+      "name": "Smart 30 FPS lock (-75% power)",
+      "titleIds": ["434307DF"],
+      "reason": "Locks presentation to 30.0 FPS via fractional nearest-deadline VdSwap pacing while keeping Devil May Cry 4's 60 FPS simulation speed at 100%, cutting power draw and SoC heat.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "29.9 FPS locked on Odin 3 (power 32.0W -> 8.0W, -75%) and 29.4 FPS on RP5 (SoC 68 -> 55-60 C) at 100% guest speed",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830 / Adreno (TM) 650",
+          "driver": "Turnip mainline v32 / purple-turnip T30",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "dantes-inferno-smart30",
+      "name": "Smart 30 FPS lock (-57% Vulkan)",
+      "titleIds": ["454108CF"],
+      "reason": "Keeps Dante's Inferno combat running at full 60 FPS guest physics while pacing host presentation cleanly at 30.0 FPS to lower GPU load and thermal throttling.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "30.0 FPS locked on RP5 (GPU 78% -> 57-58%) and POCO X6 Pro (-57% Vulkan submissions, 59.8 -> 30.0 FPS)",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 650 / Mali-G615 MC6",
+          "driver": "purple-turnip T30 / Arm r44p1",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "mgr-smart30",
+      "name": "Smart 30 FPS lock (no slowdown)",
+      "titleIds": ["4B4E080A"],
+      "reason": "Uses Smart 30 FPS lock so Metal Gear Rising retains 60 Hz guest blade simulation without cutting host battery life in half.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "30.0 FPS locked at 100% guest 60 FPS with 52% fewer Vulkan submissions (SoC 55 -> 53 C) on capped RP5",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 650",
+          "driver": "purple-turnip T30",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "mk-komplete-smart30",
+      "name": "Smart 30 FPS lock (47 -> 30 FPS)",
+      "titleIds": ["575207FD"],
+      "reason": "Converges fluctuating 45-50 FPS Mortal Kombat battles smoothly to 30.0 FPS via fractional nearest-deadline pacing without dropping to 23 FPS.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Locked 30.0 FPS on POCO X6 Pro (51 FPS guest 100%) vs 47.1 FPS unlocked",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "rayman-origins-smart30",
+      "name": "Smart 30 FPS lock (portable mode)",
+      "titleIds": ["55530884"],
+      "reason": "Stabilizes variable mid-range frame rates to an even 30.0 FPS while cutting Vulkan submission load in half on mobile devices.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Locked 30.0 FPS on POCO X6 Pro (Bat 42.9 -> 41.6 C) and Xiaomi Mi A3 (32.2 -> 30.0 FPS, 0 audio stalls)",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Mali-G615 MC6 / Adreno (TM) 610",
+          "driver": "Arm r44p1 / System Vulkan",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "halo4-turnip-30fps",
+      "name": "Turnip v32 locked 30 FPS (2.7W)",
+      "titleIds": ["4D530919"],
+      "reason": "Pairs Halo 4's native 30 FPS cap with on-demand ISO streaming for clean lighting and low-wattage efficiency on Adreno 830.",
+      "settings": {
+        "GPU|framerate_limit": "30",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Steady 30.1 FPS in-engine Cryo bay gameplay at 2.7W / SoC 48 C on Odin 3",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "crysis3-turnip-30fps",
+      "name": "Turnip v32 30 FPS & ISO streaming",
+      "titleIds": ["4541098E"],
+      "reason": "Maintains smooth 30 FPS rain combat and clean NanoSuit HUD on Adreno 830 under Turnip mainline v32 without shader artifacts.",
+      "settings": {
+        "GPU|framerate_limit": "30",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "31.2 FPS active rain gameplay with complete HUD on Odin 3",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "mafia2-turnip-30fps",
+      "name": "Turnip v32 locked 30 FPS (Sicily)",
+      "titleIds": ["545407E6"],
+      "reason": "Locks Mafia II to its native 30 FPS pacing with on-demand ISO streaming on Turnip mainline v32 without GPU command aborts.",
+      "settings": {
+        "GPU|framerate_limit": "30",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "Steady 29.9 FPS San Celeste combat gameplay with 0 crashes on Odin 3",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-07"
+        }
+      ]
     }
   ]
 }
