@@ -18,7 +18,7 @@ void expect(bool ok, const char* what) {
   }
 }
 
-xendroid::CvarSnapshot cvar(const char* category, const char* name, const char* value,
+xenolith::CvarSnapshot cvar(const char* category, const char* name, const char* value,
                             const char* default_value, bool game = false,
                             bool transient = false) {
   return {category, name, value, default_value, transient, game};
@@ -27,7 +27,7 @@ xendroid::CvarSnapshot cvar(const char* category, const char* name, const char* 
 }  // namespace
 
 int main() {
-  auto lines = xendroid::ChangedSettingLines({
+  auto lines = xenolith::ChangedSettingLines({
       cvar("GPU", "framerate_limit", "30", "60", true),
       cvar("Display", "postprocess_scaling_and_sharpening", "\"fsr\"", "\"bilinear\""),
       cvar("GPU", "anisotropic_override", "-1", "-1"),               // default: left out
@@ -50,13 +50,13 @@ int main() {
     expect(line.find("slot_bindings") == std::string::npos, "no transient hand-off");
   }
 
-  std::vector<xendroid::CvarSnapshot> many;
+  std::vector<xenolith::CvarSnapshot> many;
   for (int i = 0; i < 5; ++i) many.push_back(cvar("A", ("n" + std::to_string(i)).c_str(), "1", "0"));
-  auto capped = xendroid::ChangedSettingLines(many, 3);
+  auto capped = xenolith::ChangedSettingLines(many, 3);
   expect(capped.size() == 4 && capped[3] == "(more settings changed, not listed)",
          "a long list is capped and says so");
 
-  auto clipped = xendroid::ChangedSettingLines({cvar("A", "b", std::string(200, 'x').c_str(), "\"\"")});
+  auto clipped = xenolith::ChangedSettingLines({cvar("A", "b", std::string(200, 'x').c_str(), "\"\"")});
   expect(clipped.size() == 1 && clipped[0].size() < 120, "a long value is cut");
 
   if (failures) {
