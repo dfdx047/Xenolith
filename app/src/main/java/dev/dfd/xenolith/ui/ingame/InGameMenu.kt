@@ -619,7 +619,6 @@ internal fun InGameAction.title(): String = stringResource(
         InGameAction.GYRO_CALIBRATE -> R.string.menu_t_gyro_calibrate
         InGameAction.VOLUME -> R.string.menu_t_volume
         InGameAction.MUTE -> R.string.menu_t_mute
-        InGameAction.PAUSE_ON_OPEN -> R.string.menu_t_pause
         InGameAction.AUTO_SAVE -> R.string.menu_t_autosave
         InGameAction.UNDO_SESSION -> R.string.menu_t_undo
         InGameAction.MAKE_GLOBAL -> R.string.menu_t_global

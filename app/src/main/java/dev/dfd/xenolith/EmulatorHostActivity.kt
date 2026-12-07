@@ -376,7 +376,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     private val hudPrefs by lazy { getSharedPreferences("fps_overlay", MODE_PRIVATE) }
     private val displayPrefs by lazy { getSharedPreferences(DISPLAY_SETTINGS_PREFS, MODE_PRIVATE) }
     private val touchPrefs by lazy { getSharedPreferences("touch_options", MODE_PRIVATE) }
-    private val pauseOnOpen = mutableStateOf(true)
     private val autoSave = mutableStateOf(true)
     /** Round 2: this session's changes for the running game; reads and writes on [changesThread]. */
     private var inGameChanges: InGameChanges? = null
@@ -633,7 +632,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             if (savedMetrics != null) hudMetrics.value = HudMetric.entries.filter { it.name in savedMetrics }.toSet()
             hudLook.value = dev.dfd.xenolith.core.HudPlacements.read(HudPreferences.of(this@EmulatorHostActivity), null).look
             hudStyle.value = dev.dfd.xenolith.core.HudStyle.read(HudPreferences.of(this@EmulatorHostActivity))
-            pauseOnOpen.value = inGamePrefs.pauseOnOpen
             autoSave.value = inGamePrefs.autoSave
 
             fullscreenStretchEnabled.value =
@@ -2764,7 +2762,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             InGameAction.UNDO_SESSION to MenuValue(enabled = sessionChanges.intValue > 0, text = if (sessionChanges.intValue > 0)
                 pluralStringResource(R.plurals.menu_undo_note, sessionChanges.intValue, sessionChanges.intValue) else stringResource(R.string.menu_nothing_changed)),
             InGameAction.MAKE_GLOBAL to MenuValue(enabled = sessionChanges.intValue > 0, text = stringResource(R.string.menu_t_global_note)),
-            InGameAction.PAUSE_ON_OPEN to MenuValue(on = pauseOnOpen.value, text = stringResource(R.string.menu_t_pause_note)),
             InGameAction.MARK_SCENE to MenuValue(text = stringResource(R.string.menu_t_mark_note, sceneMarkers.intValue)),
         )
         val graphicsNotes = buildList {
@@ -2914,7 +2911,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 val on = touchCamera.value
                 saveControlOptions { it.copy(touchCamera = on) }
             }
-            InGameAction.PAUSE_ON_OPEN -> setPauseOnOpen(!pauseOnOpen.value)
             InGameAction.AUTO_SAVE -> setAutoSave(!autoSave.value)
             InGameAction.UNDO_SESSION -> undoSessionChanges()
             InGameAction.MAKE_GLOBAL -> makeChangesGlobal()
@@ -3025,7 +3021,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         InGameAction.UNBUFFERED_INPUT -> unbufferedInput.value
         InGameAction.GYRO_CAMERA -> gyroEnabled.value
         InGameAction.MUTE -> audioVolume.intValue == 0
-        InGameAction.PAUSE_ON_OPEN -> pauseOnOpen.value
         InGameAction.AUTO_SAVE -> autoSave.value
         else -> false
     }
@@ -3280,20 +3275,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             runCatching { gamepad.update { cfg -> cfg.copy(globals = cfg.globals.copy(style = style.key)) } }
                 .onFailure { Log.w(TAG, "Saving the touch controls' look failed", it) }
         }
-    }
-
-    private fun setPauseOnOpen(on: Boolean) {
-        pauseOnOpen.value = on
-        inGamePrefs.pauseOnOpen = on
-        if (!menuState.value.open) return
-        // Applies to the menu open now too: the game stops, or goes on behind the menu.
-        if (on) pauseForMenu()
-        else if (menuState.value.pausedByMenu) {
-            menuState.value = menuState.value.copy(pausedByMenu = false)
-            pausedByLifecycle = true
-            resumeForLifecycle()
-        }
-        menuPaused.value = session.isPaused()
     }
 
     private fun setAutoSave(on: Boolean) {

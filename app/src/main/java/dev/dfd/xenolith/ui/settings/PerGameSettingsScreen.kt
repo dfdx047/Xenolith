@@ -146,23 +146,34 @@ fun PerGameSettingsScreen(
     val groupSettings = stringResource(R.string.x_game_group_settings)
 
     val sectionList = buildList {
-        for (g in SettingGroup.entries) {
-            if (g == SettingGroup.DEBUG && !dev.dfd.xenolith.BuildConfig.DEBUG) continue
-            val groupKeys = SettingCatalog.settings(g)
+        val pages = buildList {
+            add(Triple("pg:GRAPHICS", R.string.x_set_graphics to XdIcons.monitor, SettingCatalog.globalPages.getValue(dev.dfd.xenolith.settings.GlobalSettingsPage.GRAPHICS)))
+            add(Triple("pg:AUDIO", R.string.x_set_audio to XdIcons.speaker, SettingCatalog.globalPages.getValue(dev.dfd.xenolith.settings.GlobalSettingsPage.AUDIO)))
+            add(Triple("pg:CONTROLS", R.string.xd_area_controls to XdIcons.gamepad, SettingCatalog.globalPages.getValue(dev.dfd.xenolith.settings.GlobalSettingsPage.CONTROLS)))
+            add(Triple("pg:COMPAT", R.string.x_set_compat to XdIcons.shield, SettingCatalog.globalPages.getValue(dev.dfd.xenolith.settings.GlobalSettingsPage.COMPATIBILITY)))
+            add(Triple("pg:DRIVERS", R.string.xd_area_drivers to XdIcons.chip, SettingCatalog.globalPages.getValue(dev.dfd.xenolith.settings.GlobalSettingsPage.DRIVERS)))
+            add(Triple("pg:SYSTEM", R.string.x_set_system to XdIcons.globe, SettingCatalog.globalPages.getValue(dev.dfd.xenolith.settings.GlobalSettingsPage.SYSTEM)))
+            if (dev.dfd.xenolith.BuildConfig.DEBUG) {
+                add(Triple("pg:DEBUG", R.string.xd_group_debug to XdIcons.flask, listOf(SettingGroup.DEBUG)))
+            }
+        }
+        for ((id, titleIcon, groups) in pages) {
+            val (titleRes, icon) = titleIcon
+            val groupKeys = groups.flatMap { SettingCatalog.settings(it) }
                 .filter { it.key !in SettingCatalog.hiddenManagedKeys && (dev.dfd.xenolith.BuildConfig.DEBUG || it.key !in SettingCatalog.debugOnlyKeys) }
                 .map { it.key }
                 .toHashSet()
             val ownCount = overrides.keys.count { it in groupKeys }
             add(
                 XdSection(
-                    id = "pg:${g.name}",
-                    title = groupTitle(g),
-                    icon = groupIcon(g),
+                    id = id,
+                    title = stringResource(titleRes),
+                    icon = icon,
                     group = groupSettings,
                     lead = pluralStringResource(R.plurals.set_count, groupKeys.size, groupKeys.size),
                     badge = ownCount.takeIf { it > 0 }?.toString(),
                 ) {
-                    XdTieredSettings(editing, listOf(g), onOpenDrivers = onOpenDrivers)
+                    XdTieredSettings(editing, groups, onOpenDrivers = onOpenDrivers)
                 },
             )
         }

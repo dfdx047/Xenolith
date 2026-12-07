@@ -35,8 +35,8 @@ class InGameMenuStateTest {
     @Test fun everyOptionLivesOnExactlyOneCategoryAndGroup() {
         val placed = inGamePageActions.values.flatten()
         assertEquals(placed.size, placed.toSet().size)
-        // Every option but the toggle and the retired pause-on-open row (the menu always pauses now).
-        assertEquals(InGameAction.entries.toSet() - InGameAction.MORE_OPTIONS - InGameAction.PAUSE_ON_OPEN, placed.toSet())
+        // Every option but the toggle belongs to exactly one category and group.
+        assertEquals(InGameAction.entries.toSet() - InGameAction.MORE_OPTIONS, placed.toSet())
         assertTrue(advancedActions.all { it in placed })
         inGamePageActions.forEach { (page, actions) -> actions.forEach { assertNotNull("$it on $page", groupOf(page, it)) } }
         assertTrue(inGamePageActions.getValue(InGamePage.GRAPHICS).containsAll(listOf(InGameAction.DISPLAY_MODE, InGameAction.ANTIALIASING,
@@ -94,13 +94,16 @@ class InGameMenuStateTest {
     @Test fun captureFrameOnlyShowsInTheDiagnosticBuild() {
         val normal = InGameMenuState().show(pause = true).copy(page = InGamePage.SESSION).toggleAdvanced().actions()
         assertTrue(InGameAction.CAPTURE_FRAME !in normal)
+        assertTrue(InGameAction.MARK_SCENE !in normal)
         assertTrue(InGameAction.SCREENSHOT in normal)
-        // Behind "More options" (a diagnostic), the first of them.
+        // Behind "More options" (diagnostic actions), with CAPTURE_FRAME first.
         val session = InGameMenuState(frameTrace = true).show(pause = true).copy(page = InGamePage.SESSION)
         assertTrue(InGameAction.CAPTURE_FRAME !in session.actions())
+        assertTrue(InGameAction.MARK_SCENE !in session.actions())
         val diagnostic = session.toggleAdvanced().actions()
         assertEquals(diagnostic.indexOf(InGameAction.MORE_OPTIONS) + 1, diagnostic.indexOf(InGameAction.CAPTURE_FRAME))
-        assertEquals(normal.size + 1, diagnostic.size)
+        assertTrue(InGameAction.MARK_SCENE in diagnostic)
+        assertEquals(normal.size + 2, diagnostic.size)
     }
 
     /** Round 2: a row of chips (the HUD's metrics) has a cursor of its own for ←→. */
@@ -122,7 +125,7 @@ class InGameMenuStateTest {
         val adjustable = setOf(RowKind.CHOICE, RowKind.MULTI, RowKind.CYCLE, RowKind.TOGGLE, RowKind.SLIDER)
         // The options a player tunes the most are changed in place by ←→, not by a list of rows.
         listOf(InGameAction.DISPLAY_MODE, InGameAction.FPS_LIMIT, InGameAction.SCALING_EFFECT, InGameAction.VOLUME,
-            InGameAction.HUD_LAYOUT, InGameAction.CONTROL_STYLE, InGameAction.PAUSE_ON_OPEN).forEach { assertTrue("$it", it.kind in adjustable) }
+            InGameAction.HUD_LAYOUT, InGameAction.CONTROL_STYLE, InGameAction.AUTO_SAVE).forEach { assertTrue("$it", it.kind in adjustable) }
         assertEquals(RowKind.BUTTON, InGameAction.QUIT.kind)
         assertEquals(RowKind.INFO, InGameAction.DRIVER_INFO.kind)
     }

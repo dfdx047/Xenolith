@@ -2,8 +2,6 @@ package dev.dfd.xenolith.ui.game
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -27,10 +24,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.drop
 import dev.dfd.xenolith.R
 import dev.dfd.xenolith.data.Game
-import dev.dfd.xenolith.data.GameFormat
 import dev.dfd.xenolith.patches.GamePatchesViewModel
 import dev.dfd.xenolith.settings.GameSettingsViewModel
 import dev.dfd.xenolith.settings.SettingCatalog
@@ -38,7 +33,6 @@ import dev.dfd.xenolith.settings.SettingValue
 import dev.dfd.xenolith.settings.SettingsSchema
 import dev.dfd.xenolith.settings.SettingsViewModel
 import dev.dfd.xenolith.ui.compress.GameCompressViewModel
-import dev.dfd.xenolith.ui.design.GameCover
 import dev.dfd.xenolith.ui.design.LocalSwapConfirm
 import dev.dfd.xenolith.ui.design.LocalXdToast
 import dev.dfd.xenolith.ui.design.PadButton
@@ -55,10 +49,7 @@ import dev.dfd.xenolith.ui.design.XdIcons
 import dev.dfd.xenolith.ui.design.XdMenuItem
 import dev.dfd.xenolith.ui.design.XdSection
 import dev.dfd.xenolith.ui.design.XdSectionedScreen
-import dev.dfd.xenolith.ui.design.XdSegmented
 import dev.dfd.xenolith.ui.design.XdSheet
-import dev.dfd.xenolith.ui.design.XdSheetOption
-import dev.dfd.xenolith.ui.design.XdToml
 import dev.dfd.xenolith.ui.design.rememberCoverColors
 import dev.dfd.xenolith.ui.library.CoverArt
 import dev.dfd.xenolith.ui.library.GameActionDialogs
@@ -69,19 +60,10 @@ import dev.dfd.xenolith.ui.library.LibrarySort
 import dev.dfd.xenolith.ui.library.formatLabel
 import dev.dfd.xenolith.ui.library.rememberGameActions
 import dev.dfd.xenolith.ui.settings.GameSettingsEditing
-import dev.dfd.xenolith.ui.settings.GlobalSettingsEditing
 import dev.dfd.xenolith.ui.settings.ProfilePreviewDialog
-import dev.dfd.xenolith.ui.settings.RecommendedProfilesCard
-import dev.dfd.xenolith.ui.settings.SettingsEditing
-import dev.dfd.xenolith.ui.settings.SettingsPanelState
-import dev.dfd.xenolith.ui.settings.SettingsPresets
 import dev.dfd.xenolith.ui.settings.XdQuickSettings
-import dev.dfd.xenolith.ui.settings.XdSettingsPanel
 import dev.dfd.xenolith.ui.settings.XdTieredSettings
-import dev.dfd.xenolith.ui.settings.groupIcon
-import dev.dfd.xenolith.ui.settings.groupTitle
 import dev.dfd.xenolith.ui.settings.profileMessageText
-import dev.dfd.xenolith.ui.settings.tomlPreview
 
 /** Where the game sheet leads outside itself. */
 class GameScreenLinks(
@@ -102,12 +84,6 @@ object GameSections {
     const val CONTENT = "cont"
     const val DATA = "data"
     fun group(g: dev.dfd.xenolith.settings.SettingGroup) = "set:${g.name}"
-}
-
-private fun controllerSection(id: String): String = when {
-    id == GameSections.OVERVIEW -> "play"
-    id == GameSections.SETTINGS || id.startsWith("set:") -> "set"
-    else -> id
 }
 
 // dfd.x360: touch mode shows cards (the hub) that open a few plain pages.
@@ -161,21 +137,12 @@ fun GameScreen(
     val settingsReady by (settings?.ready ?: falseFlow).collectAsStateWithLifecycle()
     val zero = remember { MutableStateFlow(0) }
     val revision by (settings?.inheritedRevision ?: zero).collectAsStateWithLifecycle()
-    val noValues = remember { MutableStateFlow(emptyMap<String, SettingValue>()) }
-    val globalValues by (global?.values ?: noValues).collectAsStateWithLifecycle()
-    val globalReady by (global?.ready ?: falseFlow).collectAsStateWithLifecycle()
     val noPatches = remember { MutableStateFlow<GamePatchesViewModel.UiState>(GamePatchesViewModel.UiState.Empty) }
     val patchState by (patches?.state ?: noPatches).collectAsStateWithLifecycle()
 
-    val panel = remember { SettingsPanelState(dev.dfd.xenolith.settings.SettingLevel.ALL) }
-
-    val gameEditing: SettingsEditing? = settings?.takeIf { settingsReady }?.let { vm ->
+    val gameEditing = settings?.takeIf { settingsReady }?.let { vm ->
         remember(vm, overrides, revision) { GameSettingsEditing(vm, overrides) }
     }
-    val globalEditing: SettingsEditing? = global?.takeIf { globalReady }?.let { vm ->
-        remember(vm, globalValues) { GlobalSettingsEditing(vm, globalValues) }
-    }
-    val editing = if (panel.editGlobal && globalEditing != null) globalEditing else gameEditing
 
     // Durable writes on pause (both scopes), fresh reads on resume; the last run may be new.
     val owner = LocalLifecycleOwner.current
@@ -198,42 +165,16 @@ fun GameScreen(
     val launchState = remember(game.identityKey) { LaunchFormState() }
     var launchOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
-    var presetsOpen by remember { mutableStateOf(false) }
-    var tomlOpen by remember { mutableStateOf(false) }
     val patchCounts = (patchState as? GamePatchesViewModel.UiState.Loaded)?.let { s ->
         s.files.sumOf { f -> f.entries.count { it.isEnabled } } to s.files.sumOf { it.entries.size }
     } ?: info?.patchesTotal?.let { (info.patchesEnabled ?: 0) to it }
     val play: () -> Unit = { actions.play(game) }
-    val playWith: () -> Unit = {
-        actions.play(game, launchState.options(overrides) { key -> SettingsSchema.byKey[key]?.let { settings?.inheritedRaw(it) } })
-    }
     val resetAll: () -> Unit = {
         val vm = settings
         if (vm != null) {
             val before = vm.resetAll()
             toast.show(context.getString(R.string.xd_set_reset_all_done, game.name), context.getString(R.string.xd_undo)) { vm.restore(before) }
         }
-    }
-    val scopeSwitch: (@Composable () -> Unit)? = if (globalEditing == null || gameEditing == null) null else ({
-        XdSegmented(
-            listOf(false to stringResource(R.string.xd_set_scope_game, overrides.size), true to stringResource(R.string.xd_set_scope_global)),
-            panel.editGlobal,
-            { toGlobal ->
-                if (panel.editGlobal && !toGlobal) { global?.flush(); settings?.reloadInherited() }
-                panel.editGlobal = toGlobal
-            },
-            accent = true,
-        )
-    })
-    val settingsPanel: @Composable (dev.dfd.xenolith.settings.SettingGroup?) -> Unit = { group ->
-        val e = editing
-        if (e == null) NoSettings(settings == null)
-        else XdSettingsPanel(
-            e, panel, group = group, gameName = game.name,
-            onPresets = if (!panel.editGlobal) ({ presetsOpen = true }) else null,
-            onToml = { tomlOpen = true }, onResetAll = resetAll, onOpenDrivers = links.onDrivers,
-            scopeSwitch = scopeSwitch, onJump = if (controller) null else ({ g -> section = GameSections.group(g) }),
-        )
     }
     val quick: @Composable () -> Unit = {
         val e = gameEditing
@@ -256,30 +197,9 @@ fun GameScreen(
     }
     val colors = rememberCoverColors(backdrop)
 
-    val sections: List<XdSection> = if (false) {
-        listOf(
-            XdSection("play", stringResource(R.string.lib_play), XdIcons.play, heading = null, play = true) {
-                cards.Hero(onPlay = play)
-            },
-            XdSection("launch", stringResource(R.string.xd_game_sec_launch), XdIcons.sliders,
-                lead = stringResource(R.string.xd_launch_sub, game.name)) {
-                LaunchForm(launchState, library, settings, overrides, patchCounts?.first, gameLaunchUri = game.launchUri, gameTitleId = game.titleId)
-                XdButton(stringResource(R.string.xd_launch_play_with), playWith, kind = XdButtonKind.PRIMARY, size = XdButtonSize.LG,
-                    icon = XdIcons.play, enabled = !actions.preparing, modifier = Modifier.padding(top = 12.dp))
-            },
-            XdSection("quick", stringResource(R.string.xd_game_sec_quick), XdIcons.pin, lead = stringResource(R.string.xd_game_quick_lead)) { quick() },
-            XdSection("set", stringResource(R.string.xd_game_sec_all), XdIcons.gear, badge = overrides.size.takeIf { it > 0 }?.toString()) {
-                settingsPanel(null)
-            },
-            XdSection("perf", stringResource(R.string.xd_game_sec_perf), XdIcons.chart) { cards.Performance() },
-            XdSection("cont", stringResource(R.string.xd_game_sec_content), XdIcons.patch,
-                badge = patchCounts?.let { (on, total) -> "$on/$total" }) { cards.Content() },
-            XdSection("data", stringResource(R.string.xd_game_sec_data), XdIcons.save) { cards.Data() },
-        )
-    } else {
+    val sections: List<XdSection> = run {
         val groupSettings = stringResource(R.string.x_game_group_settings)
         val groupMore = stringResource(R.string.x_game_group_game)
-        val groupAdv = stringResource(R.string.x_set_group_adv)
         // A plain page of this game's own values: essentials inline + collapsible advanced options.
         val simplePage: @Composable (List<dev.dfd.xenolith.settings.SettingGroup>) -> Unit = { groups ->
             val e = gameEditing
@@ -357,8 +277,6 @@ fun GameScreen(
         onPlay = { options -> launchOpen = false; actions.play(game, options) }, onDismiss = { launchOpen = false },
         gameLaunchUri = game.launchUri, gameTitleId = game.titleId)
     if (moreOpen) MoreSheet(game, actions, library, onDismiss = { moreOpen = false })
-    if (presetsOpen && gameEditing != null && settings != null) PresetsSheet(game.name, gameEditing, settings) { presetsOpen = false }
-    if (tomlOpen) editing?.let { e -> TomlSheet(e) { tomlOpen = false } }
     settings?.let { SettingsDialogs(it) }
     GameActionDialogs(actions)
 }
@@ -386,31 +304,6 @@ private fun MoreSheet(game: Game, actions: GameActions, library: GameLibraryView
     }
 }
 
-/** Presets written on this game together (with undo) and the app's recommended profiles. */
-@Composable
-private fun PresetsSheet(gameName: String, editing: SettingsEditing, vm: GameSettingsViewModel, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val toast = LocalXdToast.current
-    val profiles by vm.profilesState.collectAsStateWithLifecycle()
-    XdSheet(onDismiss = onDismiss, title = stringResource(R.string.xd_set_presets), subtitle = stringResource(R.string.xd_presets_sub), wide = true,
-        actions = { XdButton(stringResource(R.string.xd_done), onDismiss, kind = XdButtonKind.PRIMARY) }) {
-        for (preset in SettingsPresets.all) {
-            val changes = SettingsPresets.changes(preset, editing)
-            XdSheetOption(stringResource(preset.title),
-                subtitle = stringResource(preset.description) + " " + pluralStringResource(R.plurals.xd_preset_changes, changes, changes)) {
-                XdButton(stringResource(if (changes > 0) R.string.xd_preset_apply else R.string.xd_preset_already), {
-                    val before = vm.overrides.value
-                    preset.values.forEach { (key, value) -> SettingsSchema.byKey[key]?.let { editing.set(it, value) } }
-                    toast.show(context.getString(R.string.xd_preset_applied, context.getString(preset.title), gameName),
-                        context.getString(R.string.xd_undo)) { vm.restore(before) }
-                }, size = XdButtonSize.SM, kind = if (changes > 0) XdButtonKind.SECONDARY else XdButtonKind.GHOST, enabled = changes > 0)
-            }
-        }
-        if (!profiles.isEmpty) RecommendedProfilesCard(profiles, vm::previewProfile, vm::previewRestore)
-        else XdSheetOption(stringResource(R.string.xd_preset_recommended), subtitle = stringResource(R.string.xd_preset_recommended_none))
-    }
-}
-
 /** The dialogs of the recommended profiles (their previews and results). */
 @Composable
 private fun SettingsDialogs(vm: GameSettingsViewModel) {
@@ -422,27 +315,5 @@ private fun SettingsDialogs(vm: GameSettingsViewModel) {
             actions = { XdButton(stringResource(R.string.common_ok), vm::clearProfileMessage, kind = XdButtonKind.PRIMARY) }) {
             androidx.compose.material3.Text(profileMessageText(m), style = dev.dfd.xenolith.ui.design.XdText.body, color = Xd.colors.fg2)
         }
-    }
-}
-
-/** What the game's file (or the global config) holds away from the defaults, to read or copy. */
-@Composable
-private fun TomlSheet(editing: SettingsEditing, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val toast = LocalXdToast.current
-    val text = tomlPreview(editing,
-        listOf(stringResource(if (editing.forGame) R.string.xd_toml_game_header else R.string.xd_toml_global_header)),
-        stringResource(R.string.xd_toml_none))
-    XdSheet(onDismiss = onDismiss,
-        title = stringResource(if (editing.forGame) R.string.xd_toml_game_title else R.string.xd_toml_global_title),
-        subtitle = stringResource(if (editing.forGame) R.string.xd_toml_game_sub else R.string.xd_toml_global_sub), wide = true,
-        actions = {
-            XdButton(stringResource(R.string.xd_copy), {
-                (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("TOML", text))
-                toast.show(context.getString(R.string.xd_copied))
-            }, icon = XdIcons.copy)
-            XdButton(stringResource(R.string.xd_done), onDismiss, kind = XdButtonKind.PRIMARY)
-        }) {
-        XdToml(text)
     }
 }

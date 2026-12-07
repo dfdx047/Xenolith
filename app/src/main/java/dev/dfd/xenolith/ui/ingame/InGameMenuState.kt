@@ -88,8 +88,6 @@ enum class InGameAction(val kind: RowKind) {
 
     // Session
     VOLUME(RowKind.SLIDER), MUTE(RowKind.TOGGLE),
-    /** Round 2: whether opening the menu pauses the game (every game). */
-    PAUSE_ON_OPEN(RowKind.TOGGLE),
     /** Round 2: changes made here are kept for this game as they happen. */
     AUTO_SAVE(RowKind.TOGGLE),
     /** Round 2: this session's changes undone (the game's config as it was when it started). */
@@ -208,7 +206,8 @@ data class InGameMenuState(
     fun advancedCount(page: InGamePage = this.page): Int =
         inGamePageActions.getValue(page).count { it in advancedActions && isShown(it) }
 
-    private fun isShown(action: InGameAction): Boolean = frameTrace || action != InGameAction.CAPTURE_FRAME
+    private fun isShown(action: InGameAction): Boolean =
+        frameTrace || (action != InGameAction.CAPTURE_FRAME && action != InGameAction.MARK_SCENE)
 
     /** Opens or closes the category's advanced options; the toggle keeps its place and selection. */
     fun toggleAdvanced(): InGameMenuState {

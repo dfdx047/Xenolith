@@ -61,7 +61,6 @@ object SampleMenu {
             InGameAction.AUTO_SAVE to MenuValue(on = true, text = "O que mudar aqui fica para Halo 3"),
             InGameAction.UNDO_SESSION to MenuValue(text = "$savedChanges mudanças nesta sessão", enabled = savedChanges > 0),
             InGameAction.MAKE_GLOBAL to MenuValue(text = "Viram os ajustes globais; este jogo deixa de ter cópia própria", enabled = savedChanges > 0),
-            InGameAction.PAUSE_ON_OPEN to MenuValue(on = true, text = "Vale para todos os jogos"),
             InGameAction.MARK_SCENE to MenuValue(text = "0 até agora, para comparar execuções"),
         ),
         gameName = "Halo 3", art = art, paused = true,

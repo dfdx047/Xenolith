@@ -36,6 +36,19 @@ class GlobalSettingsPlacementTest {
         assertEquals(GlobalPlacement.Page(GlobalSettingsPage.SYSTEM), SettingCatalog.globalPlacement("Display|show_debug_overlay"))
         assertEquals(GlobalPlacement.HiddenManaged, SettingCatalog.globalPlacement("Logging|dump_session_logs"))
         assertEquals(GlobalPlacement.HiddenManaged, SettingCatalog.globalPlacement("Logging|log_sessions_keep"))
+        for (desktopKey in listOf(
+            "UI|headless",
+            "UI|storage_selection_dialog",
+            "Video|avpack",
+            "Video|interlaced",
+            "Video|enable_3d_mode",
+            "GPU|gpu",
+            "General|allow_plugins",
+            "Kernel|staging_mode",
+            "Vulkan|vulkan_renderdoc_capture",
+        )) {
+            assertEquals("Expected $desktopKey to be HiddenManaged", GlobalPlacement.HiddenManaged, SettingCatalog.globalPlacement(desktopKey))
+        }
         assertEquals(GlobalPlacement.DebugOnly, SettingCatalog.globalPlacement("Logging|log_level"))
     }
 

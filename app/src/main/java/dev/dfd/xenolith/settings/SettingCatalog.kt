@@ -294,8 +294,20 @@ object SettingCatalog {
         GlobalSettingsPage.SYSTEM to listOf(SettingGroup.SYSTEM),
     )
 
-    /** Keys replaced by Xenolith's automatic logging + 1-tap shareable export (not shown in settings). */
-    val hiddenManagedKeys: Set<String> = setOf("Logging|dump_session_logs", "Logging|log_sessions_keep")
+    /** Keys replaced by Xenolith's automatic logging + 1-tap shareable export or desktop-only flags hidden on Android. */
+    val hiddenManagedKeys: Set<String> = setOf(
+        "Logging|dump_session_logs",
+        "Logging|log_sessions_keep",
+        "UI|headless",
+        "UI|storage_selection_dialog",
+        "Video|avpack",
+        "Video|interlaced",
+        "Video|enable_3d_mode",
+        "GPU|gpu",
+        "General|allow_plugins",
+        "Kernel|staging_mode",
+        "Vulkan|vulkan_renderdoc_capture",
+    )
 
     /** Keys from [SettingGroup.DEBUG] still shown directly in Settings -> System for everyday use. */
     private val systemExtraKeys: Set<String> = setOf("Display|show_debug_overlay")
@@ -315,7 +327,9 @@ object SettingCatalog {
     }
 
     fun settings(page: GlobalSettingsPage, level: SettingLevel = SettingLevel.ALL): List<Setting> {
-        val base = globalPages.getValue(page).flatMap { settings(it, level) }
+        val base = globalPages.getValue(page)
+            .flatMap { settings(it, level) }
+            .filter { it.key !in hiddenManagedKeys }
         if (page != GlobalSettingsPage.SYSTEM) return base
         val extra = systemExtraKeys.mapNotNull { key ->
             val meta = metas[key] ?: return@mapNotNull null
