@@ -81,6 +81,62 @@ void BackwardClockAndToggleRecoverCleanly() {
   assert(pacer.Evaluate(534 * kMs, true).present);
 }
 
+void FortySevenHzGuestPresentsAtThirtyHz() {
+  SmartFramePacer pacer;
+  uint64_t now = 1000 * kMs;
+  const uint64_t step_ns = 21276596ULL;  // ~47 Hz
+  uint64_t presented = 0;
+  for (int i = 0; i < 470; ++i) {
+    if (pacer.Evaluate(now, true).present) {
+      ++presented;
+    }
+    now += step_ns;
+  }
+  assert(presented >= 298 && presented <= 302);
+}
+
+void FortyHzGuestPresentsAtThirtyHz() {
+  SmartFramePacer pacer;
+  uint64_t now = 1000 * kMs;
+  const uint64_t step_ns = 25000000ULL;  // 40 Hz
+  uint64_t presented = 0;
+  for (int i = 0; i < 400; ++i) {
+    if (pacer.Evaluate(now, true).present) {
+      ++presented;
+    }
+    now += step_ns;
+  }
+  assert(presented >= 299 && presented <= 301);
+}
+
+void ThirtyFiveHzGuestPresentsAtThirtyHz() {
+  SmartFramePacer pacer;
+  uint64_t now = 1000 * kMs;
+  const uint64_t step_ns = 28571429ULL;  // ~35 Hz
+  uint64_t presented = 0;
+  for (int i = 0; i < 350; ++i) {
+    if (pacer.Evaluate(now, true).present) {
+      ++presented;
+    }
+    now += step_ns;
+  }
+  assert(presented >= 298 && presented <= 302);
+}
+
+void OneTwentyHzGuestPresentsAtThirtyHz() {
+  SmartFramePacer pacer;
+  uint64_t now = 1000 * kMs;
+  const uint64_t step_ns = 8333333ULL;  // ~120 Hz
+  uint64_t presented = 0;
+  for (int i = 0; i < 600; ++i) {
+    if (pacer.Evaluate(now, true).present) {
+      ++presented;
+    }
+    now += step_ns;
+  }
+  assert(presented == 150);
+}
+
 }  // namespace
 
 int main() {
@@ -89,6 +145,10 @@ int main() {
   NativeThirtyHzWithJitterNeverSkips();
   SlowGpuNeverSkipsAndRebasesCleanly();
   BackwardClockAndToggleRecoverCleanly();
+  FortySevenHzGuestPresentsAtThirtyHz();
+  FortyHzGuestPresentsAtThirtyHz();
+  ThirtyFiveHzGuestPresentsAtThirtyHz();
+  OneTwentyHzGuestPresentsAtThirtyHz();
   std::puts("smart_frame_pacer_test: passed");
   return 0;
 }

@@ -23,38 +23,80 @@ class SmartFramePacer {
 
   Decision Evaluate(uint64_t now_ns, bool enabled) {
     if (!enabled) {
-      last_presented_ns_ = 0;
+      last_swap_ns_ = 0;
+      next_present_ns_ = 0;
+      smoothed_interval_ns_ = 0;
       return {true, ++presented_count_, skipped_count_};
     }
-    if (last_presented_ns_ == 0 || now_ns < last_presented_ns_) {
-      last_presented_ns_ = now_ns;
+    if (last_swap_ns_ == 0 || now_ns < last_swap_ns_) {
+      last_swap_ns_ = now_ns;
+      next_present_ns_ = now_ns + kTargetPeriodNs;
+      smoothed_interval_ns_ = 0;
       return {true, ++presented_count_, skipped_count_};
     }
-    const uint64_t elapsed = now_ns - last_presented_ns_;
-    if (elapsed >= (kTargetPeriodNs - kJitterToleranceNs)) {
-      // Preserve phase across minor scheduling jitter (< ~41 ms), but rebase on
-      // genuinely slow GPU frames so a fast follow-up frame isn't double-presented.
-      if (elapsed >= kTargetPeriodNs + 8000000ULL) {
-        last_presented_ns_ = now_ns;
+    const uint64_t swap_dt = now_ns - last_swap_ns_;
+    last_swap_ns_ = now_ns;
+
+    uint64_t clamped_dt = swap_dt;
+    if (clamped_dt < 2000000ULL) {
+      clamped_dt = 2000000ULL;
+    }
+    if (clamped_dt > kTargetPeriodNs) {
+      clamped_dt = kTargetPeriodNs;
+    }
+    if (smoothed_interval_ns_ == 0) {
+      smoothed_interval_ns_ = clamped_dt;
+    } else {
+      smoothed_interval_ns_ =
+          (smoothed_interval_ns_ * 3ULL + clamped_dt) / 4ULL;
+    }
+
+    // Native <= 30 Hz and slow GPU frames must never skip or accumulate phase
+    // debt across normal jitter.
+    if (swap_dt >= (kTargetPeriodNs - kJitterToleranceNs) &&
+        smoothed_interval_ns_ >= (kTargetPeriodNs - kJitterToleranceNs)) {
+      next_present_ns_ = now_ns + kTargetPeriodNs;
+      return {true, ++presented_count_, skipped_count_};
+    }
+
+    if (now_ns >= next_present_ns_) {
+      if (swap_dt >= kTargetPeriodNs ||
+          (now_ns - next_present_ns_) >= (kTargetPeriodNs / 2ULL)) {
+        // Rebase after a slow GPU frame so a fast follow-up won't
+        // double-present.
+        next_present_ns_ = now_ns + kTargetPeriodNs;
       } else {
-        last_presented_ns_ += kTargetPeriodNs;
-        if (last_presented_ns_ > now_ns) {
-          last_presented_ns_ = now_ns;
-        }
+        // Preserve fractional 30 Hz grid phase for 35-59 Hz sources.
+        next_present_ns_ += kTargetPeriodNs;
       }
+      return {true, ++presented_count_, skipped_count_};
+    }
+
+    const uint64_t early = next_present_ns_ - now_ns;
+    const uint64_t min_dt =
+        swap_dt < smoothed_interval_ns_ ? swap_dt : smoothed_interval_ns_;
+    const uint64_t half_dt = min_dt / 2ULL;
+    const uint64_t early_window =
+        half_dt > kJitterToleranceNs ? half_dt : kJitterToleranceNs;
+    if (early <= early_window) {
+      next_present_ns_ += kTargetPeriodNs;
       return {true, ++presented_count_, skipped_count_};
     }
     return {false, presented_count_, ++skipped_count_};
   }
 
   void Reset() {
-    last_presented_ns_ = 0;
+    last_swap_ns_ = 0;
+    next_present_ns_ = 0;
+    smoothed_interval_ns_ = 0;
     presented_count_ = 0;
     skipped_count_ = 0;
   }
 
  private:
-  uint64_t last_presented_ns_ = 0;
+  uint64_t last_swap_ns_ = 0;
+  uint64_t next_present_ns_ = 0;
+  uint64_t smoothed_interval_ns_ = 0;
   uint64_t presented_count_ = 0;
   uint64_t skipped_count_ = 0;
 };
