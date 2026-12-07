@@ -585,6 +585,13 @@ static const Quirk kQuirks[] = {
     // session (POCO F7, 2026-10-29).
     {0x555307E5, "guest_scheduler", false,
      "a new thread calls its routine before its creator stores it"},
+    // The Elder Scrolls V: Skyrim (Creation Engine): with cooperative fibers
+    // active, both Adreno 650 (RP5) and Mali-G615 (POCO X6 Pro) stall at 0/s
+    // Vulkan after the opening title card ("Presents" / "SKYRIM"). Disabling
+    // guest_scheduler restores continuous 30 FPS VdSwap pacing across both SoCs
+    // (RP5 f:0001466 30.0 FPS, POCO f:0003811 30.1 FPS, 2026-12-07).
+    {0x425307E6, "guest_scheduler", false,
+     "eliminates post-title 0/s stall in Creation Engine"},
     // Fight Night Champion: Marketplace DLC packages stay locked even with
     // license_mask = -1 unless the signed-in profile reports SignedInToLive
     // with an online XUID and Live user flags/privileges (#132).
