@@ -16,6 +16,7 @@ import dev.dfd.xenolith.settings.SettingsCategory
  */
 private val TITLES: Map<String, Int> = mapOf(
     "GPU|framerate_limit" to R.string.set_framerate_limit,
+    "GPU|smart_30fps_lock" to R.string.set_smart_30fps_lock,
     "GPU|guest_display_refresh_cap" to R.string.set_refresh_cap,
     "GPU|draw_resolution_scale_x" to R.string.set_scale_x,
     "GPU|draw_resolution_scale_y" to R.string.set_scale_y,
@@ -122,6 +123,7 @@ private val TITLES: Map<String, Int> = mapOf(
 
 private val DESCRIPTIONS: Map<String, Int> = mapOf(
     "GPU|framerate_limit" to R.string.set_framerate_limit_desc,
+    "GPU|smart_30fps_lock" to R.string.set_smart_30fps_lock_desc,
     "GPU|guest_display_refresh_cap" to R.string.set_refresh_cap_desc,
     "GPU|draw_resolution_scale_x" to R.string.set_scale_x_desc,
     "GPU|draw_resolution_scale_y" to R.string.set_scale_y_desc,
@@ -256,6 +258,7 @@ private val SUMMARIES: Map<String, Int> = mapOf(
     "resolve_resolution_scale_fill_half_pixel_offset" to R.string.opt_resolve_resolution_scale_fill_half_pixel_offset_summary,
     "present_render_pass_clear" to R.string.opt_present_render_pass_clear_summary,
     "framerate_limit" to R.string.opt_framerate_limit_summary,
+    "smart_30fps_lock" to R.string.opt_smart_30fps_lock_summary,
     "guest_display_refresh_cap" to R.string.opt_guest_display_refresh_cap_summary,
     "async_shader_compilation" to R.string.opt_async_shader_compilation_summary,
     "async_shader_vs_interpreter" to R.string.opt_async_shader_vs_interpreter_summary,
@@ -453,6 +456,7 @@ private val HELPS: Map<String, Int> = mapOf(
     "resolve_resolution_scale_fill_half_pixel_offset" to R.string.opt_resolve_resolution_scale_fill_half_pixel_offset_help,
     "present_render_pass_clear" to R.string.opt_present_render_pass_clear_help,
     "framerate_limit" to R.string.opt_framerate_limit_help,
+    "smart_30fps_lock" to R.string.opt_smart_30fps_lock_help,
     "guest_display_refresh_cap" to R.string.opt_guest_display_refresh_cap_help,
     "async_shader_compilation" to R.string.opt_async_shader_compilation_help,
     "async_shader_vs_interpreter" to R.string.opt_async_shader_vs_interpreter_help,

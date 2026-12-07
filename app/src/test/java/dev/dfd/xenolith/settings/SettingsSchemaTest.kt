@@ -17,18 +17,18 @@ class SettingsSchemaTest {
     // less APU|mute and GPU|readback_memexport, which the core never defined (ajustes-2.md).
     // Display|host_present_from_non_ui_thread is intentionally absent (forced true natively).
     // Plus adds Vulkan|zerofg_mode, System link's Network|systemlink + Network|systemlink_peers (176),
-    // and the 19 Plus Ultra Track A/B/C/D canonical engine cvars: 195.
+    // and the 19 Plus Ultra Track A/B/C/D canonical engine cvars: 195 + GPU|smart_30fps_lock = 196.
     @Test fun total_entry_count_is_195() {
-        assertEquals(195, all.size)
+        assertEquals(196, all.size)
         assertEquals(
-            195,
+            196,
             all.count { it is Setting.Bool } + all.count { it is Setting.IntRange } +
                 all.count { it is Setting.ListChoice } + all.count { it is Setting.Action } + all.count { it is Setting.Text },
         )
     }
 
     @Test fun counts_by_type_match_verified_inventory() {
-        assertEquals(138, all.count { it is Setting.Bool })        // 120 + 18 Plus Ultra bool cvars
+        assertEquals(139, all.count { it is Setting.Bool })        // 120 + 18 Plus Ultra + smart_30fps_lock
         assertEquals(20, all.count { it is Setting.IntRange })     // 14 + 6 new
         assertEquals(32, all.count { it is Setting.ListChoice })   // 31 + HID|jit_frame_start
         assertEquals(2, all.count { it is Setting.Action })

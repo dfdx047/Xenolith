@@ -59,6 +59,8 @@
     <string name="opt_present_render_pass_clear_help">Executa a limpeza das faixas de apresentação dentro do render pass principal em vez de limpezas separadas, poupando trabalho em GPUs móveis por tiles. Padrão: Ligado.</string>
     <string name="opt_framerate_limit_summary">Limita o FPS exibido (recomendado 30 ou 60; 0 = sem limite).</string>
     <string name="opt_framerate_limit_help">Trava a taxa máxima de apresentação (20, 30, 40, 45, 60, 90, 120 FPS ou Sem limite). Jogos de Xbox 360 visam 30 ou 60 FPS; deixar sem limite aumenta consumo de bateria e aquecimento sem ganho prático. Muda ao vivo. Padrão: 60 FPS.</string>
+    <string name="opt_smart_30fps_lock_summary">Trava apresentação em 30 FPS sem desacelerar física, relógio ou áudio do jogo.</string>
+    <string name="opt_smart_30fps_lock_help">Desacopla a apresentação na tela (30 Hz / 33,3 ms) do relógio e vblank do Xbox 360. Pula apresentações redundantes para que jogos de 60 FPS ou pesados na GPU mantenham velocidade real e áudio XMA sincronizado com menos calor. Muda ao vivo. Padrão: Desligado.</string>
     <string name="opt_guest_display_refresh_cap_summary">Trava o vblank do console na taxa real de 50/60 Hz.</string>
     <string name="opt_guest_display_refresh_cap_help">Limita interrupções de tela do Xbox 360 a 50/60 Hz para manter física e velocidade corretas. Desligar pode acelerar o jogo acima da velocidade normal. Padrão: Ligado.</string>
     <string name="opt_async_shader_compilation_summary">Compila shaders em segundo plano para reduzir engasgos.</string>

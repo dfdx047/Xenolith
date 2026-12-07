@@ -782,6 +782,7 @@ static const std::string gen_skips[]={
         "GPU|query_occlusion_sample_lower_threshold",
         "GPU|query_occlusion_sample_upper_threshold",
         "GPU|framerate_limit",
+        "GPU|smart_30fps_lock",
 
         "CPU|pvr",
         "CPU|load_module_map",
@@ -1552,6 +1553,14 @@ static void j_set_framerate_limit(JNIEnv* env, jobject thiz, jint value) {
 
 static jint j_get_framerate_limit(JNIEnv* env, jobject thiz) {
     return static_cast<jint>(cvars::framerate_limit);
+}
+
+static void j_set_smart_30fps_lock(JNIEnv* env, jobject thiz, jboolean value) {
+    cvars::smart_30fps_lock = (value != JNI_FALSE);
+}
+
+static jboolean j_get_smart_30fps_lock(JNIEnv* env, jobject thiz) {
+    return cvars::smart_30fps_lock ? JNI_TRUE : JNI_FALSE;
 }
 //public native int compressIsoToZar(String isoPath,String outZarPath);
 // Mount the ISO at isoPath (a real host path == game.launchUri), walk its
@@ -2493,6 +2502,8 @@ int register_xenolith_Emulator(JNIEnv* env){
             // FPS LIMIT
             ,{"set_framerate_limit", "(I)V", (void *) j_set_framerate_limit}
             ,{"get_framerate_limit", "()I", (void *) j_get_framerate_limit}
+            ,{"set_smart_30fps_lock", "(Z)V", (void *) j_set_smart_30fps_lock}
+            ,{"get_smart_30fps_lock", "()Z", (void *) j_get_smart_30fps_lock}
             ,{"compressIsoToZar", "(Ljava/lang/String;Ljava/lang/String;)I", (void *) j_compressIsoToZar}
             ,{"compressProgress", "()F", (void *) j_compressProgress}
             ,{"install_content", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I", (void *) j_install_content}

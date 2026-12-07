@@ -59,6 +59,8 @@
     <string name="opt_present_render_pass_clear_help">Clears the swapchain frame including letterbox areas inside the main render pass instead of issuing separate clear commands. Friendlier to mobile TBDR GPUs. Default: On.</string>
     <string name="opt_framerate_limit_summary">Caps presented FPS (recommend 30 or 60; 0 = unlimited).</string>
     <string name="opt_framerate_limit_help">Limits emulator output frame rate (20, 30, 40, 45, 60, 90, 120 FPS, or Unlimited). Most Xbox 360 titles target 30 or 60 FPS; uncapping wastes battery and increases thermal throttling. Changeable live. Default: 60 FPS.</string>
+    <string name="opt_smart_30fps_lock_summary">Locks presentation to 30 FPS via smart skip without slowing game logic or audio.</string>
+    <string name="opt_smart_30fps_lock_help">Decouples host swapchain presentation (30 Hz / 33.3 ms) from the Xbox 360 guest clock and vblank loop. Skips redundant swapchain blits so 60 FPS or GPU-heavy games keep full speed and synchronized XMA audio without thermal overload. Changeable live. Default: Off.</string>
     <string name="opt_guest_display_refresh_cap_summary">Locks guest vblank timing to Xbox 360 50/60 Hz rate.</string>
     <string name="opt_guest_display_refresh_cap_help">Caps emulated display refresh interrupts to 50/60 Hz so game physics and clocks keep console speed. Turning Off lets titles run faster if uncapped, often speeding up gameplay logic. Default: On.</string>
     <string name="opt_async_shader_compilation_summary">Compiles shaders on background threads to cut stutter.</string>

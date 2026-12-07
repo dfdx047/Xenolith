@@ -225,6 +225,8 @@
     <string name="browse_internal">Internal storage</string>
     <string name="set_framerate_limit">Frame rate limit</string>
     <string name="set_framerate_limit_desc">Caps how many frames the emulator presents per second. The console never went above 60, so frames beyond your screen\'s refresh are just heat and battery. Unlimited lets it run as fast as it can</string>
+    <string name="set_smart_30fps_lock">Smart 30 FPS lock (no slowdown)</string>
+    <string name="set_smart_30fps_lock_desc">Locks presentation to 30 FPS via smart frame skip while keeping the guest clock, physics, and XMA audio at full speed. Ideal for 60 FPS or unstable games on handhelds</string>
     <string name="set_refresh_cap">Cap guest display refresh (VSync)</string>
     <string name="set_refresh_cap_desc">Cap vblanks at the console\'s 50/60Hz rate; off lets the game run as fast as possible</string>
     <string name="set_scale_x">Resolution scale, width (real)</string>

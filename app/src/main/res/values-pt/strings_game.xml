@@ -81,6 +81,8 @@
     <string name="menu_t_lsfg_multiplier">Multiplicador LSFG</string>
     <string name="menu_t_lsfg_target">Alvo do LSFG</string>
     <string name="menu_t_fps">Limite de FPS</string>
+    <string name="menu_t_smart_30fps">30 FPS estável (sem slowdown)</string>
+    <string name="menu_t_smart_30fps_note">Pula apresentações extras mantendo relógio e áudio na velocidade real</string>
     <string name="menu_t_sustained">Desempenho sustentado</string>
     <string name="menu_t_hud">Mostrar o HUD</string>
     <string name="menu_t_hud_layout">Formato</string>

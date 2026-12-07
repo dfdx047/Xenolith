@@ -225,6 +225,8 @@
     <string name="browse_internal">Almacenamiento interno</string>
     <string name="set_framerate_limit">Límite de FPS</string>
     <string name="set_framerate_limit_desc">Limita cuántos cuadros por segundo presenta el emulador. La consola nunca pasó de 60, así que los cuadros por encima de la frecuencia de tu pantalla solo son calor y batería. Sin límite deja que vaya lo más rápido que pueda</string>
+    <string name="set_smart_30fps_lock">Bloqueo inteligente a 30 FPS (sin slowdown)</string>
+    <string name="set_smart_30fps_lock_desc">Fija la presentación a 30 FPS omitiendo cuadros extra en pantalla mientras mantiene el reloj, la física y el audio XMA del juego a velocidad real. Ideal para juegos de 60 FPS o inestables en dispositivos portátiles</string>
     <string name="set_refresh_cap">Limitar la frecuencia de pantalla del juego (VSync)</string>
     <string name="set_refresh_cap_desc">Limita los vblanks a la frecuencia de 50/60Hz de la consola; desactivado deja que el juego vaya lo más rápido posible</string>
     <string name="set_scale_x">Escala de resolución, ancho (real)</string>

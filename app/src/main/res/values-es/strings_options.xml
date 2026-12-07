@@ -59,6 +59,8 @@
     <string name="opt_present_render_pass_clear_help">Realiza el borrado de pantalla y barras negras dentro del render pass principal en vez de comandos separados, mejor para GPU TBDR móviles. Predeterminado: Activado.</string>
     <string name="opt_framerate_limit_summary">Limita los FPS mostrados (30/60 recomendados; 0 = sin límite).</string>
     <string name="opt_framerate_limit_help">Limita la tasa de cuadros presentada (20, 30, 40, 45, 60, 90, 120 FPS o Sin límite). Casi todo juego de Xbox 360 corre a 30 o 60 FPS; quitar el límite dispara calor y batería. Cambia en vivo. Predeterminado: 60 FPS.</string>
+    <string name="opt_smart_30fps_lock_summary">Fija la presentación a 30 FPS sin frenar la física, el reloj ni el audio.</string>
+    <string name="opt_smart_30fps_lock_help">Desacopla la presentación en pantalla (30 Hz / 33,3 ms) del reloj y vblank de Xbox 360. Omite presentaciones redundantes para que juegos de 60 FPS o exigentes con la GPU mantengan velocidad real y audio XMA sincronizado. Cambia en vivo. Predeterminado: Desactivado.</string>
     <string name="opt_guest_display_refresh_cap_summary">Fija los vblanks de la consola a 50/60 Hz.</string>
     <string name="opt_guest_display_refresh_cap_help">Limita las interrupciones de pantalla a 50/60 Hz reales de la consola para conservar física y ritmo. Desactivarlo puede acelerar la lógica del juego. Predeterminado: Activado.</string>
     <string name="opt_async_shader_compilation_summary">Compila shaders en segundo plano para reducir tirones.</string>

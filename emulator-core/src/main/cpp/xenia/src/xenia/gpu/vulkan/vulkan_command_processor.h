@@ -35,6 +35,7 @@
 #include "xenia/gpu/draw_util.h"
 #include "xenia/gpu/gpu_flags.h"
 #include "xenia/gpu/registers.h"
+#include "xenia/gpu/smart_frame_pacer.h"
 #include "xenia/gpu/spirv_shader_translator.h"
 #include "xenia/gpu/vulkan/deferred_command_buffer.h"
 #include "xenia/gpu/vulkan/vulkan_graphics_system.h"
@@ -1881,6 +1882,8 @@ class VulkanCommandProcessor final : public CommandProcessor {
   // Debug marker support for RenderDoc/debug tools.
   bool debug_markers_enabled_ = false;
   void UpdateDebugMarkersEnabled();
+
+  SmartFramePacer smart_30fps_pacer_;
 };
 
 }  // namespace vulkan
