@@ -591,6 +591,13 @@
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 29.8 FPS (60 FPS guest 100%, Vulkan 28/s -36%, CPU 46%, Bat 42.5 C) in Scorpion vs Sektor on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -738,6 +745,13 @@
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 30.1 FPS (60 FPS guest 100%, Vulkan 32/s -46%, CPU 28% -10pp, GPU 44%, CONS 23.9W, SoC 50 C) in Bernese Alps cockpit on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -816,6 +830,20 @@
           "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
           "gpu": "Adreno (TM) 650",
           "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 28/s -45%, CPU 18%, SoC 67 C) in Gauntlet II on Xiaomi Mi A3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 610",
+          "driver": "System Vulkan",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 30.1 FPS (60 FPS guest 100%, Vulkan 31/s -47%, CPU 20%, Bat 40.1 C) in Gauntlet II on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
           "date": "2026-12-08"
         }
       ]
