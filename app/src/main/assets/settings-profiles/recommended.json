@@ -717,6 +717,32 @@
           "gpu": "Mali-G615 MC6",
           "driver": "Arm r44p1",
           "date": "2026-12-08"
+        },
+        {
+          "result": "60.0 -> 30.0 FPS (guest 100%, Vulkan 60/s -> 28/s -53%, board power 18.6W -> 13.3W -28.5%, clean rain cutscene) on AYN Odin 3",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": "cod-black-ops-smart30",
+      "name": "Smart 30 FPS lock (-53% Vulkan, -12 C SoC)",
+      "titleIds": ["41560855"],
+      "reason": "Locks unlocked ~57 FPS Call of Duty: Black Ops presentation at 29.9 FPS with 100% guest speed, cutting Vulkan submissions by 53% and dropping SoC temperature by 12 C on Turnip v32.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "56.6 -> 29.9 FPS (guest 100%, Vulkan 59/s -> 28/s -53%, GPU 69% -> 56%, CPU 79% -> 72%, SoC 102 C -> 90 C) during Cuba bar combat on Odin 3",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
         }
       ]
     }
