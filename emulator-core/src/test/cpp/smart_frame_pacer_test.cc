@@ -137,6 +137,34 @@ void OneTwentyHzGuestPresentsAtThirtyHz() {
   assert(presented == 150);
 }
 
+void BurstyFortyHzGuestPresentsAtThirtyHz() {
+  SmartFramePacer pacer;
+  uint64_t now = 1000 * kMs;
+  const uint64_t deltas[] = {16666667ULL, 33333333ULL};
+  uint64_t presented = 0;
+  for (int i = 0; i < 400; ++i) {
+    if (pacer.Evaluate(now, true).present) {
+      ++presented;
+    }
+    now += deltas[i % 2];
+  }
+  assert(presented >= 298 && presented <= 302);
+}
+
+void BurstyThirtySixHzGuestPresentsAtThirtyHz() {
+  SmartFramePacer pacer;
+  uint64_t now = 1000 * kMs;
+  const uint64_t deltas[] = {16666667ULL, 33333333ULL, 33333333ULL};
+  uint64_t presented = 0;
+  for (int i = 0; i < 360; ++i) {
+    if (pacer.Evaluate(now, true).present) {
+      ++presented;
+    }
+    now += deltas[i % 3];
+  }
+  assert(presented >= 298 && presented <= 302);
+}
+
 }  // namespace
 
 int main() {
@@ -149,6 +177,8 @@ int main() {
   FortyHzGuestPresentsAtThirtyHz();
   ThirtyFiveHzGuestPresentsAtThirtyHz();
   OneTwentyHzGuestPresentsAtThirtyHz();
+  BurstyFortyHzGuestPresentsAtThirtyHz();
+  BurstyThirtySixHzGuestPresentsAtThirtyHz();
   std::puts("smart_frame_pacer_test: passed");
   return 0;
 }

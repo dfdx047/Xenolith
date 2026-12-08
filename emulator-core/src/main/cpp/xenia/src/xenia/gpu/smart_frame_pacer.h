@@ -60,10 +60,11 @@ class SmartFramePacer {
     }
 
     if (now_ns >= next_present_ns_) {
-      if (swap_dt >= kTargetPeriodNs ||
-          (now_ns - next_present_ns_) >= (kTargetPeriodNs / 2ULL)) {
-        // Rebase after a slow GPU frame so a fast follow-up won't
-        // double-present.
+      if ((now_ns - next_present_ns_) >= kTargetPeriodNs) {
+        // Rebase only after missing a full 30 Hz slot (genuine slow GPU stall)
+        // so bursty 60 Hz games dropping to ~35-45 Hz (alternating 16.7/33.3 ms
+        // swaps, e.g. Forza Motorsport 4 on RP5) preserve phase instead of
+        // collapsing to ~20-23 FPS.
         next_present_ns_ = now_ns + kTargetPeriodNs;
       } else {
         // Preserve fractional 30 Hz grid phase for 35-59 Hz sources.
