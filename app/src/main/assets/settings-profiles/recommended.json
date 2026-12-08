@@ -509,6 +509,13 @@
           "gpu": "Adreno (TM) 650",
           "driver": "Purple Vulkan (vulkan.purple.so)",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 29.9 FPS (60 FPS guest 100%, Vulkan 28/s -53%, GPU 11%, 13.3W, SoC 43 C) on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -535,6 +542,13 @@
           "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
           "gpu": "Adreno (TM) 650",
           "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 31/s -48%, CPU 23%, Bat 39.0 C) in VR tutorial on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
           "date": "2026-12-08"
         }
       ]
@@ -722,6 +736,13 @@
           "gpu": "Mali-G615 MC6",
           "driver": "Arm r44p1",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 32/s -42%, GPU 69% -6pp, SoC 63 C) in portal opening on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -761,6 +782,13 @@
           "gpu": "Mali-G615 MC6 / Adreno (TM) 650 / Adreno (TM) 610",
           "driver": "Arm r44p1 / Purple Vulkan / System Vulkan",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 28/s -53%, GPU 27% -12pp, SoC 62 C) in Gauntlet II on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -786,6 +814,13 @@
           "build": "Xenolith 0.2 Beta",
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 31/s -47%, CPU 17%, Bat 35.6 C) in rain cutscene on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
           "date": "2026-12-08"
         }
       ]
