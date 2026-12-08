@@ -550,6 +550,13 @@
           "gpu": "Mali-G615 MC6",
           "driver": "Arm r44p1",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 28/s -56%, GPU 16%, CONS 26.5W, SoC 43 C) in VR tutorial on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -577,6 +584,13 @@
           "gpu": "Adreno (TM) 650",
           "driver": "Purple Vulkan (vulkan.purple.so)",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 32/s -42%, GPU 23%, CONS 13.3W, SoC 48 C) in Scorpion vs Skarlet on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -603,6 +617,20 @@
           "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
           "gpu": "Adreno (TM) 650",
           "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 30.1 FPS (60 FPS guest 100%, Vulkan 32/s -47%, CONS 5.3W vs 42.6W OFF, SoC 46 C) in Jibberish Jungle on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 27/s -54%, Bat 40.1 C vs 42.9 C OFF) in Jibberish Jungle on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
           "date": "2026-12-08"
         }
       ]
