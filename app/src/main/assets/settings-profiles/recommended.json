@@ -780,6 +780,13 @@
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Zero <30 FPS regression under Smart 30 v3 (day2-sysfix-v5): 18.9 FPS vs 17.8 FPS OFF (CPU 32% -3pp, Bat 41.3 C -2.4 C) in Bernese Alps cockpit on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -846,6 +853,13 @@
           "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Zero <30 FPS regression under Smart 30 v3 (day2-sysfix-v5): 7.5 FPS vs 7.5 FPS OFF (Vulkan 8/s, CPU 57%, Bat 44.8 C) riding in The Lost and Damned on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
           "date": "2026-12-08"
         }
       ]
@@ -959,6 +973,13 @@
           "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Zero <30 FPS regression under Smart 30 v3 (day2-sysfix-v5): 17.4 FPS vs 13.6 FPS OFF (Vulkan 20/s, Bat 43.6 C -1.2 C) during Cuba bar combat on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
           "date": "2026-12-08"
         }
       ]
