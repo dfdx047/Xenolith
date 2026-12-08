@@ -603,6 +603,45 @@
           "date": "2026-12-07"
         }
       ]
+    },
+    {
+      "id": "transformers-devastation-smart30",
+      "name": "Smart 30 FPS lock (-53% Vulkan)",
+      "titleIds": ["41560923"],
+      "reason": "Halves Vulkan submissions (-46% to -53%) and reduces GPU load on 60 FPS Transformers Devastation gameplay without slowing guest logic across Turnip, Adreno 650, and Mali.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "60.0 -> 29.9 FPS (-53% Vulkan) on Odin 3 Turnip; 60.0 -> 29.9 FPS (-46% Vulkan, -13pp GPU) on RP5; 60.0 -> 30.1 FPS (-53% Vulkan) on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830 / Adreno (TM) 650 / Mali-G615 MC6",
+          "driver": "Turnip / Purple Vulkan / Arm r44p1",
+          "date": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": "forza4-smart30",
+      "name": "Smart 30 FPS lock & ISO streaming",
+      "titleIds": ["4D530910"],
+      "reason": "Caps Forza Motorsport 4 presentation at 30 FPS with full 60 Hz guest speed and fast ISO streaming, cutting Vulkan submissions by 47% and CPU load by 10pp on Adreno 830.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "59.8 -> 29.9 FPS (-47% Vulkan, -10pp CPU, SoC 48 C) with clean Bernese Alps cockpit rendering on Odin 3",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        }
+      ]
     }
   ]
 }
