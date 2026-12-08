@@ -746,6 +746,13 @@
           "gpu": "Adreno (TM) 610",
           "driver": "System Vulkan",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 28/s -53%, GPU 7%, SoC 45 C) in Autobot convoy on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -873,6 +880,13 @@
           "gpu": "Mali-G615 MC6",
           "driver": "Arm r44p1",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Validated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 28/s, GPU 5%, CONS 15.9W, SoC 40 C) in Gauntlet II on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -905,6 +919,13 @@
           "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
           "gpu": "Mali-G615 MC6",
           "driver": "Arm r44p1",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 32/s -47%, GPU 7%, CONS 15.9W, SoC 42 C) in rain cutscene on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
           "date": "2026-12-08"
         }
       ]
