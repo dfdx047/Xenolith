@@ -461,6 +461,13 @@
           "gpu": "Adreno (TM) 830 / Adreno (TM) 650",
           "driver": "Turnip mainline v32 / purple-turnip T30",
           "date": "2026-12-07"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 31/s -47%, Bat 39.2 C) in opera courtyard on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -481,6 +488,13 @@
           "gpu": "Adreno (TM) 650 / Mali-G615 MC6",
           "driver": "purple-turnip T30 / Arm r44p1",
           "date": "2026-12-07"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 29.5 FPS (60 FPS guest 100%, Vulkan 28/s -53%, GPU 57% -21pp, SoC 67 C) on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -521,6 +535,13 @@
           "gpu": "Mali-G615 MC6",
           "driver": "Arm r44p1",
           "date": "2026-12-07"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 29.3 FPS (60 FPS guest 100%, Vulkan 28/s vs 31/s v2, GPU 82%) in Scorpion vs Skarlet on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -541,6 +562,13 @@
           "gpu": "Mali-G615 MC6 / Adreno (TM) 610",
           "driver": "Arm r44p1 / System Vulkan",
           "date": "2026-12-07"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 31/s, GPU 33%, SoC 63 C) in Jibberish Jungle on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -761,6 +789,13 @@
           "build": "Xenolith 0.2 Beta",
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Zero <30 FPS regression under Smart 30 v3 (day2-sysfix-v5): 25.0 FPS vs 25.2 FPS OFF (Bat 38.0 C, -3.3 C vs OFF) during hangar gameplay with Gaz on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
           "date": "2026-12-08"
         }
       ]
