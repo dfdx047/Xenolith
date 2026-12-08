@@ -642,6 +642,64 @@
           "date": "2026-12-08"
         }
       ]
+    },
+    {
+      "id": "bayonetta-smart30",
+      "name": "Smart 30 FPS lock (-46% Vulkan)",
+      "titleIds": ["53450813"],
+      "reason": "Locks 60 FPS Bayonetta presentation at 30.1 FPS with full 60 Hz guest speed, cutting Vulkan submissions by 46% and SoC board power from 29.2W to 21.2W on Turnip v32.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "60.0 -> 30.1 FPS (-46% Vulkan, power 29.2W -> 21.2W, guest 100%) on Odin 3 Turnip v32",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": "gta-eflc-smart30",
+      "name": "Smart 30 FPS lock & ISO streaming",
+      "titleIds": ["545407F2"],
+      "reason": "Converges unlocked ~52 FPS Liberty City riding smoothly to 29.9 FPS with 100% guest speed and 49% fewer Vulkan submissions via fractional nearest-deadline pacing.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true",
+        "Storage|iso_stream_pread": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "51.6 -> 29.9 FPS (-49% Vulkan, guest 100%) riding in The Lost and Damned on Odin 3 Turnip v32",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": "midway-arcade-smart30",
+      "name": "Smart 30 FPS lock (-39% to -47% Vulkan)",
+      "titleIds": ["5752082F"],
+      "reason": "Halves Vulkan submission rate across 50-60 Hz Midway Arcade Origins gameplay without slowing guest logic across Arm Mali, Adreno 650, and Adreno 610.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "60.0 -> 30.0 FPS across POCO X6 Pro (-46% Vulkan), RP5 0/0 (-47% Vulkan, -13pp GPU), and Mi A3 (49.5 -> 30.0 FPS, -39% Vulkan)",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Mali-G615 MC6 / Adreno (TM) 650 / Adreno (TM) 610",
+          "driver": "Arm r44p1 / Purple Vulkan / System Vulkan",
+          "date": "2026-12-08"
+        }
+      ]
     }
   ]
 }
