@@ -516,6 +516,13 @@
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 29.9 FPS (60 FPS guest 100%, Vulkan 31/s -51%, CPU 32%, Bat 39.0 C) in Inferno combat on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -639,6 +646,13 @@
           "gpu": "Mali-G615 MC6",
           "driver": "Arm r44p1",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): 30.3 FPS (47 FPS guest 100%, Vulkan 27/s -16%, SoC 70 C, Bat 34.7 C) in Jibberish Jungle on Xiaomi Mi A3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 610",
+          "driver": "System Vulkan",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -725,6 +739,13 @@
           "gpu": "Mali-G615 MC6 / Adreno (TM) 650",
           "driver": "Arm r44p1 / Purple Vulkan (vulkan.purple.so)",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Validated Smart 30 v3 zero <30 FPS regression (day2-sysfix-v5): held 22.2 FPS (33 FPS guest, Vulkan 24/s, SoC 78 C) vs 22.6 FPS unlocked on Xiaomi Mi A3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 610",
+          "driver": "System Vulkan",
+          "date": "2026-12-08"
         }
       ]
     },
@@ -784,6 +805,13 @@
           "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
           "gpu": "Adreno (TM) 650",
           "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-08"
+        },
+        {
+          "result": "Revalidated Smart 30 v3 (day2-sysfix-v5): locked 30.0 FPS (60 FPS guest 100%, Vulkan 32/s -46%, CONS 21.2W vs 29.2W OFF, SoC 45 C) in portal opening on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
           "date": "2026-12-08"
         }
       ]
