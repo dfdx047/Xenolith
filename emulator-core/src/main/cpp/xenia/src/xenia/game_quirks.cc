@@ -472,6 +472,7 @@ static const Quirk kQuirks[] = {
      "integer texture fetches return integers"},
     {0x53510823, "vulkan_depth_clamp_without_depth", true,
      "draws without depth outside the depth range are drawn"},
+    {0x53510823, "force_depth_clamp", true, "opening scene geometry"},
     // In its first level, without the memory export output in guest memory,
     // saturated cyan patches covered the snow and the rocks of the trail and
     // the ice had magenta specks; with it, none in 4 screenshots over 1.5
