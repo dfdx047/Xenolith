@@ -745,6 +745,25 @@
           "date": "2026-12-08"
         }
       ]
+    },
+    {
+      "id": "cod4-mw-smart30",
+      "name": "Smart 30 FPS lock (-56% Vulkan)",
+      "titleIds": ["415607E6"],
+      "reason": "Locks 60 FPS Call of Duty 4: Modern Warfare presentation at 30.0 FPS with 100% guest speed, cutting Vulkan submissions by 56% on Turnip v32.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "60.0 -> 30.0 FPS (guest 100%, Vulkan 63/s -> 28/s -56%, GPU 41% -> 39%, 18.6W, SoC 44 C, Bat 29.0 C) during hangar gameplay with Gaz on Odin 3",
+          "build": "Xenolith 0.2 Beta",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-08"
+        }
+      ]
     }
   ]
 }
