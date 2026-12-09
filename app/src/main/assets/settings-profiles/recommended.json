@@ -981,6 +981,13 @@
           "gpu": "Mali-G615 MC6",
           "driver": "Arm r44p1",
           "date": "2026-12-08"
+        },
+        {
+          "result": "Zero <30 FPS regression under Smart 30 v3 (day2-sysfix-v5): 21.2 FPS vs 21.6 FPS OFF (Vulkan 16/s, GPU 98% -> 81% -17pp, SoC 94 C, Bat 38.2 C) on capped RP5",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "vulkan.purple.so",
+          "date": "2026-12-09"
         }
       ]
     },
@@ -1014,6 +1021,303 @@
           "gpu": "Adreno (TM) 830",
           "driver": "Turnip mainline v32",
           "date": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": "ttt2-smart30",
+      "name": "Smart 30 FPS lock (-46% to -53% Vulkan)",
+      "titleIds": ["4E4D0859"],
+      "reason": "Locks 58-60 FPS Tekken Tag Tournament 2 attract arena and gameplay cleanly at 30.0 FPS with 100% guest speed, cutting Vulkan submissions by 46% to 53% across Turnip v32, RP5, and Arm Mali (fixed prior libGLES_mali crash on day2-sysfix-v5).",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "57.7 -> 29.9 FPS (58 FPS guest 100%, Vulkan 60/s -> 28/s -53%, GPU 9% -> 7%, SoC 83 C, Bat 31.0 C) during 3D attract arena on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "59.1 -> 30.1 FPS (59 FPS guest 100%, Vulkan 60/s -> 32/s -46%, GPU 62% -> 58%, SoC 85 C -> 80 C, Bat 35.7 C) on capped RP5",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "vulkan.purple.so",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "59.5 -> 30.0 FPS (59 FPS guest 100%, Vulkan 58/s -> 31/s -47%, Bat 41.2 C; prior libGLES_mali crash fixed on day2-sysfix-v5) on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "saints-row-3-smart30",
+      "name": "Smart 30 FPS lock (-36% Vulkan)",
+      "titleIds": ["5451086D"],
+      "reason": "Locks ~45 FPS Saints Row: The Third bank heist HUD gameplay at 29.8 FPS with 100% guest speed and 36% fewer Vulkan submissions on Turnip v32 while remaining regression-free below 30 FPS on Arm Mali.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "45.3 -> 29.8 FPS (48 FPS guest 100%, Vulkan 44/s -> 28/s -36%, SoC 87 C, Bat 30.0 C) during bank heist HUD gameplay on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "Zero <30 FPS regression under Smart 30 v3 (day2-sysfix-v5): 7.4 FPS vs 7.4 FPS OFF (Vulkan 8/s, Bat 40.8 C) on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "Zero <30 FPS regression under Smart 30 v3 (day2-sysfix-v5): 10.3 FPS vs 10.1 FPS OFF (Vulkan 12/s, GPU 87%, SoC 71 C) on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "max-payne-3-smart30",
+      "name": "Smart 30 FPS lock (-55% power)",
+      "titleIds": ["5454086B"],
+      "reason": "Locks borderline ~33 Hz Max Payne 3 3D intro sequences at 29.8-29.9 FPS with 100% guest speed and 55% lower board power (23.8W vs 53.1W) on Odin 3 Turnip v32, verified across Turnip, Arm Mali, and Purple Vulkan.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "32.9 -> 29.9 FPS (33 FPS guest 100%, Vulkan 28/s -12.5%, CONS 23.8W -55% vs 53.1W OFF, SoC 38 C, Bat 29.0 C) in bar flashback on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "32.9 -> 29.9 FPS (33 FPS guest 100%, Vulkan 32/s, CPU 13%, Bat 42.5 C) in 3D intro credits on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "33.0 -> 29.8 FPS (33 FPS guest 100%, Vulkan 31/s -14%, GPU 37%, SoC 46 C, Bat 35.0 C) in 3D intro credits on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "darksiders-smart30",
+      "name": "Smart 30 FPS lock (-57% Vulkan)",
+      "titleIds": ["545107E6"],
+      "reason": "Locks 60-73.6 FPS Darksiders combat gameplay and 3D cutscenes to 30.0 FPS at 100% guest speed, cutting Vulkan submissions by 49-57%, RP5 GPU load by 12pp, and Odin 3 board power by 25% across Turnip v32, Arm Mali, and Purple Vulkan.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "73.6 -> 30.0 FPS (73 FPS guest 100%, Vulkan 75/s -> 32/s -57%, CONS 23.8W -25% vs 31.8W OFF, SoC 51 C, Bat 28.0 C) during 3rd-person War combat on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "60.0 -> 30.0 FPS (60 FPS guest 100%, Vulkan 63/s -> 28/s -56%, CPU 26% -> 23%, Bat 38.8 C) in opening street cutscene on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "60.0 -> 30.0 FPS (60 FPS guest 100%, Vulkan 63/s -> 32/s -49%, GPU 43% -> 31% -12pp, SoC 66 C, Bat 34.0 C) in opening street cutscene on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "sonic-all-stars-racing-smart30",
+      "name": "Smart 30 FPS lock (-71% Vulkan, -30% power)",
+      "titleIds": ["53450815"],
+      "reason": "Locks unlocked 118.6 FPS gameplay on Odin 3 and 36.9 FPS menus on RP5 to 30.1 FPS at 100% guest speed, cutting Vulkan submissions by 71% and board power by 30% (eliminating 45W thermal warning) without slowing Mali frame time.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "118.6 -> 30.1 FPS (104 FPS guest 100%, Vulkan 111/s -> 32/s -71%, CONS 31.7W -30% vs 45.0W thermal warning OFF, SoC 58 C, Bat 28.0 C) on 3D race track test drive on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "36.9 -> 30.1 FPS (36 FPS guest, CPU 28% -> 21%, SoC 81 C -> 80 C, Bat 35.5 C) without dropping sub-30 on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "15.9 FPS unoccluded 3D Select Racer (50.2/66.1 ms, Vulkan 16/s, Bat 40.1 C) vs 17.6 FPS dimmed modal OFF (49.6/66.2 ms, Vulkan 16/s) — identical frame time, no crash on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "call-of-juarez-bound-in-blood-smart30",
+      "name": "Smart 30 FPS lock (-56% Vulkan)",
+      "titleIds": ["5553081C"],
+      "reason": "Locks 44.5-60.0 FPS Call of Juarez: Bound in Blood menus and 3D canyon cutscenes to 30.0-30.1 FPS at 100% guest speed, cutting Vulkan submissions by 53-56% and RP5 GPU load by 13pp across Turnip v32, Purple Vulkan, and Arm Mali.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "60.0 -> 30.1 FPS (60 FPS guest 100%, Vulkan 60/s -> 28/s -53%, GPU 5% -> 3%, SoC 37 C, Bat 28.0 C) on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "60.0 -> 30.0 FPS (60 FPS guest 100%, Vulkan 63/s -> 28/s -56%, GPU 36% -> 23% -13pp, SoC 61 C -> 58 C, Bat 34.5 C) on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "44.5 -> 30.1 FPS (Vulkan 35/s -> 31/s, Bat 38.9 C) in 3D canyon cutscene without glitches or crash on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "007-quantum-of-solace-smart30",
+      "name": "Smart 30 FPS lock (-49% Vulkan, -33% power)",
+      "titleIds": ["415607FF"],
+      "reason": "Locks 60.0 FPS 007: Quantum of Solace across Turnip v32, Purple Vulkan, and Arm Mali to 30.0 FPS at 100% guest speed, cutting Vulkan submissions by 47-49%, Odin 3 board power by 33%, RP5 GPU load by 13pp, and POCO battery temperature by 1.7 C.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "60.0 -> 30.0 FPS (60 FPS guest 100%, Vulkan 60/s -> 32/s -47%, GPU 9% -> 7%, CONS 21.2W -33% vs 31.7W OFF, Bat 28.0 C) on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "60.0 -> 30.0 FPS (59 FPS guest 100%, Vulkan 63/s -> 32/s -49%, GPU 55% -> 42% -13pp, SoC 67 C -> 65 C, Bat 34.0 C) on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "60.0 -> 30.0 FPS (60 FPS guest 100%, Vulkan 59/s -> 31/s -47%, CPU 35% -> 33%, Bat 38.9 C -> 37.2 C -1.7 C) on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "virtua-tennis-3-smart30",
+      "name": "Smart 30 FPS lock (-47% Vulkan, -42% power)",
+      "titleIds": ["534507E1"],
+      "reason": "Locks 48.7-60.0 FPS Virtua Tennis 3 across Turnip v32, Purple Vulkan, and Arm Mali cleanly to 30.0 FPS, cutting Vulkan submissions by 37-47%, Odin 3 board power by 42% (SoC 66 C -> 38 C), and POCO battery temperature by 2.0 C.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "60.0 -> 30.0 FPS (60 FPS guest 100%, Vulkan 60/s -> 32/s -47%, GPU 15% -> 10%, CONS 18.5W -42% vs 31.7W OFF, SoC 66 C -> 38 C, Bat 29.0 C) on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "60.0 -> 30.0 FPS (60 FPS guest 100%, Vulkan 59/s -> 31/s -47%, Bat 42.1 C -> 40.1 C -2.0 C) in identical SPT registration screen on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "48.7 -> 30.0 FPS (47 FPS guest, Vulkan 51/s -> 32/s -37%, GPU 93% -> 88%, SoC 64 C -> 63 C, Bat 35.2 C) on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "watchmen-end-is-nigh-smart30",
+      "name": "Smart 30 FPS lock (-75% Vulkan, -17% power)",
+      "titleIds": ["575287EA"],
+      "reason": "Eliminates uncapped 60-119.5 FPS waste in Watchmen: The End Is Nigh - Parts 1 and 2 across Turnip v32, Arm Mali, and Purple Vulkan, locking cleanly to 29.9-30.0 FPS with 53-75% fewer Vulkan submissions, 17% lower Odin 3 power, and 1.3-1.7 C lower POCO battery temp.",
+      "settings": {
+        "GPU|smart_30fps_lock": "true"
+      },
+      "requires": {},
+      "evidence": [
+        {
+          "result": "118.5 -> 29.9 FPS (Vulkan 115/s -> 32/s -72%, CONS 26.4W -17% vs 31.7W OFF, Bat 30.0 C) on Odin 3",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 830",
+          "driver": "Turnip mainline v32",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "119.5 -> 30.0 FPS (Vulkan 121/s -> 30/s -75%, Bat 41.4 C -> 40.1 C HUD / 39.7 C sys) on POCO X6 Pro",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Mali-G615 MC6",
+          "driver": "Arm r44p1",
+          "date": "2026-12-09"
+        },
+        {
+          "result": "60.0 -> 30.0 FPS (Vulkan 59/s -> 28/s -53%, GPU 91% -> 86%, SoC 79 C -> 77 C, Bat 36.0 C) on capped RP5 (0/0)",
+          "build": "Xenolith 0.2 Beta (day2-sysfix-v5)",
+          "gpu": "Adreno (TM) 650",
+          "driver": "Purple Vulkan (vulkan.purple.so)",
+          "date": "2026-12-09"
         }
       ]
     }
