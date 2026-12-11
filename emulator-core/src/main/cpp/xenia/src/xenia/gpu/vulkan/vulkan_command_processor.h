@@ -933,6 +933,15 @@ class VulkanCommandProcessor final : public CommandProcessor {
                      xenos::PrimitiveType prim_type, uint32_t index_count,
                      const IndexBufferInfo* index_buffer_info);
   void DumpFrameResolve(uint32_t written_address, uint32_t written_length);
+  // debug.xenolith.resolve_dump: a guest address in hex - the bytes the GPU
+  // wrote, of each of the next 16 resolves to it, to
+  // <storage root>/frame_dump/resolve_<address>/f<frame>_<length>_<n>.bin
+  // (what a title read back from a scratch destination it resolves to a few
+  // times while it loads, which no frame dump can be timed to catch).
+  void DumpResolveBytes(uint32_t written_address, uint32_t written_length);
+  std::string resolve_dump_value_;
+  uint32_t resolve_dump_address_ = 0;
+  uint32_t resolve_dump_left_ = 0;
   std::string frame_dump_value_;
   std::filesystem::path frame_dump_dir_;
   FILE* frame_dump_file_ = nullptr;

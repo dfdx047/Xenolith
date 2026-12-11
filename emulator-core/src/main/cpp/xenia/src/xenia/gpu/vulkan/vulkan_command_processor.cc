@@ -3528,11 +3528,17 @@ void VulkanCommandProcessor::PollFrameDump() {
           line += fmt::format(" first +{:X}", first);
         }
         // Both copies of the first differing ones, to tell which is right, and
-        // of the 3D ones (their slices are made by resolves to slices).
-        if (differing || range.second.is_3d) {
-          if (differing_written < 48) {
+        // of the 3D ones (their slices are made by resolves to slices). A dump
+        // named "..._all" writes the guest copy of every texture too (what the
+        // CPU itself put in a texture it built from resolves it read back).
+        const bool dump_all =
+            frame_dump_value_.size() > 4 &&
+            !frame_dump_value_.compare(frame_dump_value_.size() - 4, 4, "_all");
+        if (differing || range.second.is_3d || dump_all) {
+          if (differing_written < 48 || dump_all) {
             ++differing_written;
-            for (int copy = 0; copy < 2; ++copy) {
+            for (int copy = (differing || range.second.is_3d) ? 0 : 1;
+                 copy < 2; ++copy) {
               FILE* file = xe::filesystem::OpenFile(
                   frame_dump_dir_ / fmt::format("t{:08X}_{}.bin", base,
                                                 copy ? "guest" : "gpu"),
@@ -3669,6 +3675,16 @@ void VulkanCommandProcessor::PollFrameDump() {
     XELOGI("debug.xenolith.memexport_trace: the next {} exporting draws",
            memexport_trace_left_);
   }
+  char resolve_dump_value[PROP_VALUE_MAX] = {};
+  __system_property_get("debug.xenolith.resolve_dump", resolve_dump_value);
+  if (resolve_dump_value_ != resolve_dump_value) {
+    resolve_dump_value_ = resolve_dump_value;
+    resolve_dump_address_ =
+        uint32_t(std::strtoul(resolve_dump_value, nullptr, 16));
+    resolve_dump_left_ = resolve_dump_address_ ? 16 : 0;
+    XELOGI("debug.xenolith.resolve_dump: the next {} resolves to {:08X}",
+           resolve_dump_left_, resolve_dump_address_);
+  }
   char value[PROP_VALUE_MAX] = {};
   __system_property_get("debug.xenolith.frame_dump", value);
   if (frame_dump_value_ == value) {
@@ -3696,6 +3712,46 @@ void VulkanCommandProcessor::PollFrameDump() {
   XELOGI("FrameDump: dumping the next frame to {}",
          xe::path_to_utf8(frame_dump_dir_));
 #endif
+}
+
+void VulkanCommandProcessor::DumpResolveBytes(uint32_t written_address,
+                                              uint32_t written_length) {
+  if (!resolve_dump_left_ || written_address != resolve_dump_address_ ||
+      !written_length || !kernel_state_ || !shared_memory_->IsHostMapped()) {
+    return;
+  }
+  --resolve_dump_left_;
+  // As DumpFrameResolve: the resolve made visible to the host, drained and
+  // read, then on in a new submission.
+  PushBufferMemoryBarrier(
+      shared_memory_->buffer(), 0, VK_WHOLE_SIZE,
+      guest_shader_pipeline_stages_ | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
+          VK_PIPELINE_STAGE_TRANSFER_BIT,
+      VK_PIPELINE_STAGE_HOST_BIT,
+      VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT,
+      VK_ACCESS_HOST_READ_BIT, VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED,
+      false);
+  SubmitBarriers(true);
+  if (AwaitAllQueueOperationsCompletion()) {
+    std::vector<uint8_t> bytes(written_length);
+    if (shared_memory_->ReadHostMapped(written_address, written_length,
+                                       bytes.data())) {
+      const std::filesystem::path dir =
+          kernel_state_->emulator()->storage_root() / "frame_dump" /
+          fmt::format("resolve_{:08X}", written_address);
+      std::error_code error_code;
+      std::filesystem::create_directories(dir, error_code);
+      FILE* file = xe::filesystem::OpenFile(
+          dir / fmt::format("f{}_{}_{}.bin", frame_current_, written_length,
+                            resolve_dump_left_),
+          "wb");
+      if (file) {
+        std::fwrite(bytes.data(), 1, bytes.size(), file);
+        std::fclose(file);
+      }
+    }
+  }
+  BeginSubmission(true);
 }
 
 void VulkanCommandProcessor::DumpFrameDraw(
@@ -9769,6 +9825,9 @@ bool VulkanCommandProcessor::IssueCopy() {
   resolve_since_pass_end_ = true;
   if (frame_dump_file_) {
     DumpFrameResolve(written_address, written_length);
+  }
+  if (resolve_dump_left_) {
+    DumpResolveBytes(written_address, written_length);
   }
   if (frame_current_ < uint64_t(std::max(cvars::resolve_log_frames, 0))) {
     LogResolve(written_address, written_length);
