@@ -48,6 +48,7 @@ import dev.dfd.xenolith.core.presentSubmissionRate
 import dev.dfd.xenolith.core.HudDetail
 import dev.dfd.xenolith.core.HudMetric
 import dev.dfd.xenolith.core.PerformancePanel
+import dev.dfd.xenolith.core.SocThermometer
 import dev.dfd.xenolith.core.HudEdge
 import dev.dfd.xenolith.core.HudLayout
 import dev.dfd.xenolith.core.HudLook
@@ -222,31 +223,6 @@ private fun readBatterySample(context: Context): BatterySample? {
     )
 }
 
-private fun readCpuSocTemperature(): Float? {
-    return runCatching {
-        val thermalDir = File("/sys/class/thermal")
-        thermalDir.listFiles()?.forEach { zone ->
-            if (zone.name.startsWith("thermal_zone")) {
-                val typeFile = File(zone, "type")
-                val tempFile = File(zone, "temp")
-                if (typeFile.isFile && tempFile.isFile) {
-                    val type = typeFile.readText().lowercase(Locale.US)
-                    if (type.contains("cpu") || type.contains("soc") || type.contains("tsens") || type.contains("mtk")) {
-                        val rawTemp = tempFile.readText().trim().toFloatOrNull()
-                        if (rawTemp != null && rawTemp > 0) {
-                            val temp = if (rawTemp > 1000f) rawTemp / 1000f else rawTemp
-                            if (temp in 10f..115f) {
-                                return temp
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        null
-    }.getOrNull()
-}
-
 /** 15g: the HUD's place, size and look in its preferences ([HudPlacements]' keys). */
 internal class HudPreferences(private val prefs: android.content.SharedPreferences) : HudPlacements.Store {
     override fun float(key: String): Float? =
@@ -373,6 +349,7 @@ fun FpsOverlay(
     var fgFps by remember { mutableStateOf<Double?>(null) }
     var zeroFg by remember { mutableStateOf<ZeroFgHudReadout?>(null) }
     val batteryEstimate = remember { BatteryTimeEstimate() }
+    val thermometer = remember { SocThermometer() }
 
     LaunchedEffect(pollHz, compact, metrics) {
         val periodMs = 1000L / pollHz.coerceIn(1, 10)
@@ -470,7 +447,12 @@ fun FpsOverlay(
                 }
 
                 val bTemp = if (HudMetric.BATTERY_TEMPERATURE in metrics) readBatteryTemperature(context) else 0f
-                val sTemp = if (HudMetric.SOC_TEMPERATURE in metrics) readCpuSocTemperature() else null
+                // The SoC's sensors once a second (a handful of small sysfs reads): heat moves slowly.
+                val sTemp = when {
+                    HudMetric.SOC_TEMPERATURE !in metrics -> null
+                    tick % pollHz.coerceIn(1, 10) == 0L -> thermometer.read()
+                    else -> socTemp
+                }
                 val ram = if (HudMetric.RAM in metrics) readRamUsage(context) else (0L to 0L)
                 // The fuel gauge once a second: four binder calls are not worth 4 Hz.
                 if (metrics.any { it in POWER_METRICS } && tick % pollHz.coerceIn(1, 10) == 0L) {
