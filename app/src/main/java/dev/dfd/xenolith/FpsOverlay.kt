@@ -38,12 +38,13 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
 import dev.dfd.xenolith.core.BatteryReadout
 import dev.dfd.xenolith.core.BatteryTimeEstimate
 import dev.dfd.xenolith.core.EmulatorSession
+import dev.dfd.xenolith.core.GpuLoadReader
+import dev.dfd.xenolith.core.GpuMemoryReader
 import dev.dfd.xenolith.core.presentSubmissionRate
 import dev.dfd.xenolith.core.HudDetail
 import dev.dfd.xenolith.core.HudMetric
@@ -55,7 +56,6 @@ import dev.dfd.xenolith.core.HudLook
 import dev.dfd.xenolith.core.HudPlacement
 import dev.dfd.xenolith.core.HudPlacements
 import dev.dfd.xenolith.core.HudStyle
-import dev.dfd.xenolith.core.KgslMemory
 import dev.dfd.xenolith.core.ZeroFgHudReadout
 import dev.dfd.xenolith.core.ZeroFgMode
 import androidx.compose.ui.graphics.Shadow
@@ -88,68 +88,6 @@ import dev.dfd.xenolith.ui.ingame.HudTone
 import dev.dfd.xenolith.ui.ingame.PanelSection
 import dev.dfd.xenolith.ui.ingame.performancePanelSections
 
-private data class GpuCounter(
-    val busy: Long,
-    val total: Long,
-)
-
-private data class GpuSource(
-    val directPercentFile: File? = null,
-    val counterFile: File? = null,
-)
-
-private fun findGpuSource(): GpuSource? {
-    return runCatching {
-        val directCandidates = listOf(
-            "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",
-            "/sys/class/kgsl/kgsl-3d0/devfreq/gpu_load",
-            "/sys/kernel/gpu/gpu_busy",
-            "/sys/class/misc/mali0/device/utilization",
-            "/sys/devices/platform/soc/mali0/utilization",
-            "/sys/module/ged/parameters/gpu_loading",
-        )
-        for (path in directCandidates) {
-            val f = File(path)
-            if (f.isFile && f.canRead()) {
-                return GpuSource(directPercentFile = f)
-            }
-        }
-
-        val devfreq = File("/sys/class/devfreq")
-        devfreq.listFiles()?.forEach { node ->
-            val name = node.name.lowercase(Locale.US)
-            if (name.contains("gpu") || name.contains("kgsl") || name.contains("3d") ||
-                name.contains("mali") || name.contains("sgpu") || name.contains("xclipse")
-            ) {
-                for (leaf in listOf("load", "utilization", "cur_load")) {
-                    val load = File(node, leaf)
-                    if (load.isFile && load.canRead()) {
-                        return GpuSource(directPercentFile = load)
-                    }
-                }
-            }
-        }
-
-        val kgslBusy = File("/sys/class/kgsl/kgsl-3d0/gpubusy")
-        if (kgslBusy.isFile) {
-            return GpuSource(counterFile = kgslBusy)
-        }
-
-        null
-    }.getOrNull()
-}
-
-internal fun parseDirectGpuPercent(raw: String?): Int? {
-    if (raw.isNullOrBlank()) return null
-    val match = Regex("(\\d+(?:\\.\\d+)?)").find(raw.trim()) ?: return null
-    val value = match.groupValues[1].toFloatOrNull() ?: return null
-    if (!value.isFinite() || value < 0f) return null
-    return value.coerceIn(0f, 100f).roundToInt()
-}
-
-private fun readDirectGpuPercent(file: File): Int? =
-    runCatching { parseDirectGpuPercent(file.readText()) }.getOrNull()
-
 /** Reads the lowest connected physical Bluetooth/USB gamepad battery % on Android 12+ (API 31+). */
 internal fun readControllerBatteryPercent(): Int? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
@@ -170,17 +108,6 @@ internal fun readControllerBatteryPercent(): Int? {
             lowest = if (lowest == null) pct else minOf(lowest, pct)
         }
         lowest
-    }.getOrNull()
-}
-
-private fun readGpuCounter(file: File): GpuCounter? {
-    return runCatching {
-        val values = file.readText().trim().split(Regex("\\s+"))
-        if (values.size < 2) return null
-        val busy = values[0].toLongOrNull() ?: return null
-        val total = values[1].toLongOrNull() ?: return null
-        if (busy < 0L || total <= 0L) return null
-        GpuCounter(busy = busy, total = total)
     }.getOrNull()
 }
 
@@ -350,6 +277,8 @@ fun FpsOverlay(
     var zeroFg by remember { mutableStateOf<ZeroFgHudReadout?>(null) }
     val batteryEstimate = remember { BatteryTimeEstimate() }
     val thermometer = remember { SocThermometer() }
+    val gpuLoad = remember { GpuLoadReader() }
+    val gpuMemoryReader = remember { GpuMemoryReader() }
 
     LaunchedEffect(pollHz, compact, metrics) {
         val periodMs = 1000L / pollHz.coerceIn(1, 10)
@@ -359,8 +288,6 @@ fun FpsOverlay(
         var previousWallNs = SystemClock.elapsedRealtimeNanos()
         var previousPresentCount = session.hostPresentSubmissionCount()
         var previousPresentNs = previousWallNs
-        var previousGpu: GpuCounter? = null
-        var gpuSource: GpuSource? = null
         var tick = 0L
         var previousGenerated = -1L
         var previousGeneratedNs = 0L
@@ -407,10 +334,6 @@ fun FpsOverlay(
             var nextGpuMemory = gpuMemory
             var nextControllerBattery = controllerBattery
             val stats = withContext(Dispatchers.IO) {
-                if (HudMetric.GPU in metrics && gpuSource == null) {
-                    gpuSource = findGpuSource()
-                }
-
                 val newCpuMs = if (HudMetric.CPU in metrics) Process.getElapsedCpuTime() else previousCpuMs
                 val newWallNs = SystemClock.elapsedRealtimeNanos()
                 val cpuDeltaMs = newCpuMs - previousCpuMs
@@ -427,24 +350,7 @@ fun FpsOverlay(
                 previousCpuMs = newCpuMs
                 previousWallNs = newWallNs
 
-                var gpuUsage: Int? = null
-                val source = gpuSource
-
-                if (HudMetric.GPU in metrics && source?.directPercentFile != null) {
-                    gpuUsage = readDirectGpuPercent(source.directPercentFile)
-                } else if (HudMetric.GPU in metrics && source?.counterFile != null) {
-                    val currentGpu = readGpuCounter(source.counterFile)
-                    if (previousGpu != null && currentGpu != null) {
-                        val busyDelta = currentGpu.busy - previousGpu!!.busy
-                        val totalDelta = currentGpu.total - previousGpu!!.total
-                        if (busyDelta >= 0L && totalDelta > 0L) {
-                            gpuUsage = (busyDelta.toDouble() / totalDelta.toDouble() * 100.0)
-                                .coerceIn(0.0, 100.0)
-                                .roundToInt()
-                        }
-                    }
-                    previousGpu = currentGpu
-                }
+                val gpuUsage = if (HudMetric.GPU in metrics) gpuLoad.read() else null
 
                 val bTemp = if (HudMetric.BATTERY_TEMPERATURE in metrics) readBatteryTemperature(context) else 0f
                 // The SoC's sensors once a second (a handful of small sysfs reads): heat moves slowly.
@@ -465,7 +371,7 @@ fun FpsOverlay(
                 }
                 // 15g: KGSL's total once a second (one small sysfs read).
                 if (HudMetric.GPU_MEMORY in metrics && tick % pollHz.coerceIn(1, 10) == 0L) {
-                    nextGpuMemory = runCatching { KgslMemory.parse(File(KgslMemory.PATH).readText()) }.getOrNull()
+                    nextGpuMemory = gpuMemoryReader.read()
                 }
                 if (HudMetric.CONTROLLER_BATTERY in metrics && tick % pollHz.coerceIn(1, 10) == 0L) {
                     nextControllerBattery = readControllerBatteryPercent()

@@ -47,6 +47,45 @@ class HudSourcesTest {
         assertNull(ThermalZones.celsius(null))
     }
 
+    @Test fun gpuLoadFromAPercentFile() {
+        assertEquals(37, GpuLoad.percent("37 %\n"))                 // KGSL gpu_busy_percentage
+        assertEquals(37, GpuLoad.percent("37"))
+        assertEquals(38, GpuLoad.percent("37.5"))
+        assertEquals(35, GpuLoad.percent("35 0 65\n"))              // MediaTek GED: loading, blocked, idle
+        assertEquals(100, GpuLoad.percent("140"))
+        assertEquals(0, GpuLoad.percent("0 %"))
+        assertNull(GpuLoad.percent(""))
+        assertNull(GpuLoad.percent("n/a"))
+        assertNull(GpuLoad.percent(null))
+    }
+
+    /** KGSL's gpubusy is the last window's busy and total time, not counters to subtract. */
+    @Test fun gpuLoadFromKgslBusyIsOneWindowsShare() {
+        assertEquals(42, GpuLoad.kgslBusy(" 423516 1000288\n"))
+        // The same text twice is still 42 %: the old code subtracted the reads and got nothing.
+        assertEquals(42, GpuLoad.kgslBusy(" 423516 1000288\n"))
+        assertEquals(0, GpuLoad.kgslBusy("      0       0\n"))       // GPU powered down
+        assertEquals(100, GpuLoad.kgslBusy("1000300 1000288"))
+        assertNull(GpuLoad.kgslBusy("423516"))
+        assertNull(GpuLoad.kgslBusy("busy total"))
+        assertNull(GpuLoad.kgslBusy("-5 100"))
+        assertNull(GpuLoad.kgslBusy(null))
+    }
+
+    @Test fun gpuMemoryIsReadWhereTheFileIsAndLeftOutWhereItIsNot() {
+        val dir = File("build/tmp/hud-sources-test/kgsl").apply { deleteRecursively(); mkdirs() }
+        try {
+            val file = File(dir, "page_alloc").apply { writeText("1342177280\n") }
+            val reader = GpuMemoryReader(file)
+            assertEquals(1_342_177_280L, reader.read())
+            file.writeText("536870912\n")
+            assertEquals(536_870_912L, reader.read())
+            assertNull(GpuMemoryReader(File(dir, "missing")).read())
+        } finally {
+            assertTrue(dir.deleteRecursively())
+        }
+    }
+
     @Test fun theThermometerShowsTheHottestSocSensor() {
         val root = File("build/tmp/hud-sources-test/thermal").apply { deleteRecursively(); mkdirs() }
         try {
