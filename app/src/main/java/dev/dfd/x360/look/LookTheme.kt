@@ -6,17 +6,23 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dev.dfd.xenolith.ui.design.InputMode
 import dev.dfd.xenolith.ui.design.LocalInputMode
 import dev.dfd.xenolith.ui.design.XdTheme
 import dev.dfd.xenolith.ui.design.lerp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The look in effect, for screens that draw their own parts (intro, wallpaper picker, home). */
 val LocalLook = staticCompositionLocalOf { Look() }
@@ -26,18 +32,35 @@ val LocalLook = staticCompositionLocalOf { Look() }
  * user's choices, Glass and the blurred backdrop for glass panels.
  */
 @Composable
-fun LookTheme(mode: InputMode = LocalInputMode.current, backdrop: Boolean = true, content: @Composable () -> Unit) {
+fun LookTheme(
+    mode: InputMode = LocalInputMode.current,
+    backdrop: Boolean = true,
+    /** Without [backdrop] (over a game): the Glass switch still shows, as a see-through tinted
+     *  panel with its bright rim (there is no wallpaper to blur); for the in-game menu. */
+    glassOverGame: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     remember { LookStore.init(context) }
     val look by LookStore.look.collectAsStateWithLifecycle()
     val systemDark = isSystemInDarkTheme()
     if (!backdrop) {
-        // The game process: the look's colours, no wallpaper, nothing see-through over the game.
-        // The frontend's wallpaper colour too, so the dynamic look matches it in the game's menus.
-        val colors = remember(look, mode, systemDark) {
-            LookColors.of(context, look.copy(glass = false), mode, systemDark, LookStore.savedSeed(context)).let { it.copy(screen = it.bg) }
+        // The game process: the look's colours, no wallpaper. It has its own copy of the look,
+        // read when the process started: read it again whenever one of its screens opens or the
+        // game comes back to the front, so a look changed in the frontend meanwhile is the one drawn.
+        val owner = LocalLifecycleOwner.current
+        LaunchedEffect(owner) {
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                withContext(Dispatchers.IO) { runCatching { LookStore.reload(context) } }
+            }
         }
-        CompositionLocalProvider(LocalLook provides look, LocalGlass provides false) { XdTheme(mode, colors, content) }
+        // Nothing see-through over the game, but the in-game menu's panel when Glass is on.
+        val glass = glassOverGame && look.glass
+        // The frontend's wallpaper colour too, so the dynamic look matches it in the game's menus.
+        val colors = remember(look, mode, systemDark, glass) {
+            LookColors.of(context, look.copy(glass = glass), mode, systemDark, LookStore.savedSeed(context)).let { it.copy(screen = it.bg) }
+        }
+        CompositionLocalProvider(LocalLook provides look, LocalGlass provides glass) { XdTheme(mode, colors, content) }
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {

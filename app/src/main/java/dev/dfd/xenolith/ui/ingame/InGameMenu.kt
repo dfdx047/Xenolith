@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import dev.dfd.x360.look.LocalGlass
 import dev.dfd.x360.look.band
 import dev.dfd.x360.look.panel
 import androidx.compose.ui.graphics.Color
@@ -196,6 +197,9 @@ fun InGameMenu(
 ) {
     val c = Xd.colors
     val controller = Xd.controller
+    // The look's Glass switch: the panel lets the paused game show through its tint (no wallpaper
+    // to blur here); otherwise it is the look's solid sheet.
+    val glass = LocalGlass.current
     BoxWithConstraints(
         modifier.fillMaxSize()
             // Light scrim: the paused game stays readable beside the panel.
@@ -218,7 +222,7 @@ fun InGameMenu(
         val panel = if (portrait) Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.72f)
         else Modifier.align(Alignment.CenterStart).width(panelWidth).fillMaxHeight()
         Column(
-            panel.band(c.solid(c.sheet))
+            panel.band(if (glass) c.sheet else c.solid(c.sheet))
                 .drawBehind {
                     // The panel's inner edge: the same hairline the app's rail draws.
                     val w = 1.dp.toPx()
@@ -301,7 +305,9 @@ private fun PageTabs(state: InGameMenuState, controller: Boolean, onPage: (InGam
             val label = page.label()
             Row(
                 Modifier.weight(if (selected) 2.2f else 1f).fillMaxHeight()
-                    .panel(dev.dfd.x360.ui.FacetShape(10.dp, 8.dp), if (selected) c.acc.copy(alpha = 0.18f) else Color.Transparent, edge = selected)
+                    // Only the open category is a panel: under Glass every panel gets a rim.
+                    .then(if (selected) Modifier.panel(dev.dfd.x360.ui.FacetShape(10.dp, 8.dp), c.acc.copy(alpha = 0.18f))
+                        else Modifier.clip(RoundedCornerShape(10.dp)))
                     .clickable(role = Role.Tab) { onPage(page) }
                     .semantics { this.selected = selected; contentDescription = label },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
@@ -425,7 +431,12 @@ private fun MenuRow(
         modifier.fillMaxWidth().heightIn(min = 48.dp)
             // U02: the controller's highlight is the screen reader's "selected", for the row and its title.
             .semantics(mergeDescendants = true) { this.selected = selected }
-            .panel(shape, if (selected) c.acc.copy(alpha = 0.18f).compositeOver(c.solid(c.s1)) else c.s1)
+            .panel(shape, when {
+                !selected -> c.s1
+                // Glass: the highlight stays see-through like the rows around it.
+                LocalGlass.current -> c.acc.copy(alpha = 0.24f)
+                else -> c.acc.copy(alpha = 0.18f).compositeOver(c.solid(c.s1))
+            })
             .then(if (selected) Modifier.border(1.5.dp, c.acc.copy(alpha = 0.9f), shape) else Modifier)
             .then(if (tappable) Modifier.clickable(enabled = value.enabled, role = Role.Button, onClick = onClick) else Modifier)
             .alpha(if (value.enabled) 1f else 0.45f)

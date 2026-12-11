@@ -1721,7 +1721,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                                     }
                                 }
                             } else if (menuState.value.open) {
-                                XenolithTheme(scale = uiScale, mode = hostMode) {
+                                XenolithTheme(scale = uiScale, mode = hostMode, glassOverGame = true) {
                                     // Round 2: the menu's values from this activity's state ([menuModel]).
                                     LaunchedEffect(cfg.globals.style) { controlStyle.value = dev.dfd.xenolith.gamepad.ControlStyle.parse(cfg.globals.style) }
                                     InGameMenu(

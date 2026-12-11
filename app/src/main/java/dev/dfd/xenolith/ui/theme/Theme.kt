@@ -25,9 +25,11 @@ fun XenolithTheme(
     mode: InputMode = LocalInputMode.current,
     /** dfd.x360: the app's wallpaper behind the content (the frontend; never over a game). */
     backdrop: Boolean = false,
+    /** Over a game: the Glass switch as a see-through panel (the in-game menu). */
+    glassOverGame: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    dev.dfd.x360.look.LookTheme(mode, backdrop) {
+    dev.dfd.x360.look.LookTheme(mode, backdrop, glassOverGame) {
         if (scale == UiScale.DEFAULT) content()
         else {
             val natural = LocalNaturalDensity.current ?: LocalDensity.current

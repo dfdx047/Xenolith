@@ -137,6 +137,18 @@ object LookStore {
 
     fun current(context: Context): Look { init(context); return state.value }
 
+    /**
+     * Reads the look again from its file. Preferences do not notify across processes, so the game's
+     * process (which keeps running while the frontend changes the look) calls this when it draws
+     * its own screens; the multi-process mode only makes the read notice a file changed elsewhere.
+     */
+    fun reload(context: Context) {
+        @Suppress("DEPRECATION")
+        val fresh = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_MULTI_PROCESS)
+        state.value = read(fresh)
+        loaded = true
+    }
+
     /** The wallpaper's colour the dynamic look is built from, as the frontend last drew it: the game
      *  process draws no wallpaper, so it reads this to build the same colours (null: none yet). */
     fun savedSeed(context: Context): androidx.compose.ui.graphics.Color? =
