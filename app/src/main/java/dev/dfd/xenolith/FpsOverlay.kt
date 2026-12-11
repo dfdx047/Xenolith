@@ -323,14 +323,18 @@ fun FpsOverlay(
                 continue
             }
 
+            // Counted over a whole second, like the frame rate beside it: a quarter of a second
+            // holds 5 to 15 sends, and a rate from so few jumps by 4/s with every one more or less.
             if (HudMetric.HOST_SUBMISSIONS in metrics) {
-                val presentCount = session.hostPresentSubmissionCount()
                 val presentNs = SystemClock.elapsedRealtimeNanos()
-                presentSubmissionsPerSecond = presentSubmissionRate(
-                    previousPresentCount, presentCount, presentNs - previousPresentNs,
-                )
-                previousPresentCount = presentCount
-                previousPresentNs = presentNs
+                if (presentNs - previousPresentNs >= 1_000_000_000L) {
+                    val presentCount = session.hostPresentSubmissionCount()
+                    presentSubmissionsPerSecond = presentSubmissionRate(
+                        previousPresentCount, presentCount, presentNs - previousPresentNs,
+                    )
+                    previousPresentCount = presentCount
+                    previousPresentNs = presentNs
+                }
             }
 
             var nextPower = power
