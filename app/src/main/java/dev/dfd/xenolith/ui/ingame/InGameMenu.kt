@@ -271,6 +271,8 @@ private fun Head(model: InGameMenuModel, controller: Boolean, onClose: () -> Uni
                 append(state)
                 for (s in model.status.take(3)) {
                     append("  ·  ")
+                    // What the figure is, where the unit alone does not say ("p99 34 ms", "battery 82%").
+                    s.label?.let { append(it); append(' ') }
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = c.fg2)) { append(s.value) }
                     s.unit?.let { append(' '); append(it) }
                 }
@@ -586,7 +588,6 @@ internal fun InGameAction.title(): String = stringResource(
         InGameAction.SHARPNESS -> R.string.menu_t_sharpness
         InGameAction.DITHER -> R.string.menu_t_dither
         InGameAction.COLOR_FILTER -> R.string.menu_t_color_filter
-        InGameAction.STRETCH -> R.string.menu_t_stretch
         InGameAction.EXTERNAL_DISPLAY -> R.string.menu_t_tv
         InGameAction.TV_MARGIN -> R.string.menu_tv_margin_title
         InGameAction.DRIVER_INFO -> R.string.menu_group_driver
@@ -603,7 +604,6 @@ internal fun InGameAction.title(): String = stringResource(
         InGameAction.REFRESH_RATE -> R.string.menu_refresh_rate
         InGameAction.SUSTAINED_PERFORMANCE -> R.string.menu_t_sustained
         InGameAction.PERFORMANCE_HINTS -> R.string.menu_hints
-        InGameAction.BACKGROUND_POLICY -> R.string.menu_background
         InGameAction.SMOOTH_SHADERS -> R.string.menu_t_smooth_shaders
         InGameAction.MSAA_4X_AS_2X -> R.string.menu_t_msaa_2x
         InGameAction.CUTOUT_TRANSPARENCY -> R.string.menu_t_cutout

@@ -12,7 +12,6 @@ import android.view.Display
 import kotlin.math.abs
 import dev.dfd.xenolith.gamepad.Kc
 
-enum class BackgroundPolicy { AUTO, MANUAL, NEVER }
 data class DisplayChoice(val id: Int, val width: Int, val height: Int, val hz: Float)
 
 /** Never switch resolution implicitly while selecting refresh rate. */

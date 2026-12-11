@@ -56,7 +56,6 @@
     <string name="menu_refresh_rate_value">Display Hz · requested %1$s · effective %2$s</string>
     <string name="menu_auto">Auto</string>
     <string name="menu_unavailable">unavailable</string>
-    <string name="menu_background">Background pause policy</string>
     <string name="menu_gyro_camera">Gyro camera input</string>
     <string name="menu_gyro_unavailable">Gyro camera · sensor unavailable</string>
     <string name="menu_scaling_inherited">Inherited</string>
@@ -626,7 +625,6 @@
     <string name="host_core_failed_graphics">The GPU driver did not start Vulkan, so the game has nothing to draw with. A custom driver may not support this phone\'s GPU.</string>
     <string name="host_wait_config_save">Wait for the configuration save to finish</string>
     <string name="host_cache_not_removed">Could not remove the shader cache</string>
-    <string name="host_display_not_saved">Could not save display configuration</string>
     <string name="host_scene_marked">Scene %1$d marked</string>
     <string name="host_config_unreadable">Cannot read saved configuration; persistent actions are unavailable.</string>
     <string name="host_config_not_saved">Could not save configuration; previous file kept</string>

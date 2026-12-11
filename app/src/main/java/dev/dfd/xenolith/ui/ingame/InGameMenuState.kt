@@ -32,23 +32,26 @@ enum class InGameAction(val kind: RowKind) {
     // Image
     DISPLAY_MODE(RowKind.CHOICE), SCALING_EFFECT(RowKind.CYCLE), ANTIALIASING(RowKind.CYCLE), SHARPNESS(RowKind.CYCLE),
     DITHER(RowKind.CYCLE), COLOR_FILTER(RowKind.CYCLE),
-    /** Stretch the picture to the whole screen from the next start (the core's fullscreen stretch). */
-    STRETCH(RowKind.TOGGLE),
+    /** The game's picture on a TV or another screen; a row only while one is connected. */
     EXTERNAL_DISPLAY(RowKind.BUTTON),
     /** 15h: a margin around the picture on a TV that cuts the edges (overscan). */
     TV_MARGIN(RowKind.CYCLE),
     /** U01: the driver the game runs on, against the one selected (read-only). */
     DRIVER_INFO(RowKind.INFO),
     ZEROFG(RowKind.CHOICE),
-    WINFG(RowKind.TOGGLE), WINFG_PRESET(RowKind.CYCLE), LSFG(RowKind.TOGGLE),
+    WINFG(RowKind.TOGGLE), WINFG_PRESET(RowKind.CYCLE),
+    /** LSFG and its rows show once the player's Lossless.dll was imported; until then only the import. */
+    LSFG(RowKind.TOGGLE),
     LSFG_MULTIPLIER(RowKind.CYCLE),
     /** 15d: LSFG by an output target (60/90/120/the display) instead of a multiplier by hand. */
     LSFG_TARGET(RowKind.CYCLE),
     IMPORT_LSFG_DLL(RowKind.BUTTON), CLEAR_LSFG_CACHE(RowKind.BUTTON),
 
     // Performance
-    FPS_LIMIT(RowKind.CHOICE), SMART_30FPS_LOCK(RowKind.TOGGLE), REFRESH_RATE(RowKind.CYCLE), SUSTAINED_PERFORMANCE(RowKind.TOGGLE),
-    PERFORMANCE_HINTS(RowKind.TOGGLE), BACKGROUND_POLICY(RowKind.CYCLE),
+    FPS_LIMIT(RowKind.CHOICE), SMART_30FPS_LOCK(RowKind.TOGGLE), REFRESH_RATE(RowKind.CYCLE),
+    /** Android's sustained performance mode; a row only on a phone that has it. */
+    SUSTAINED_PERFORMANCE(RowKind.TOGGLE),
+    PERFORMANCE_HINTS(RowKind.TOGGLE),
     /** GPU options switched live ([dev.dfd.xenolith.core.GpuLiveOption]): shaders that never stall
      *  the frame, 4x MSAA kept as 2x, cut-out transparency and the shading rate. */
     SMOOTH_SHADERS(RowKind.TOGGLE), MSAA_4X_AS_2X(RowKind.TOGGLE), CUTOUT_TRANSPARENCY(RowKind.TOGGLE),
@@ -114,7 +117,7 @@ class MenuGroup(@StringRes val title: Int?, val actions: List<InGameAction>)
 val inGamePageGroups: Map<InGamePage, List<MenuGroup>> = mapOf(
     InGamePage.GRAPHICS to listOf(
         MenuGroup(R.string.menu_group_picture, listOf(InGameAction.DISPLAY_MODE, InGameAction.SCALING_EFFECT,
-            InGameAction.ANTIALIASING, InGameAction.SHARPNESS, InGameAction.DITHER, InGameAction.COLOR_FILTER, InGameAction.STRETCH)),
+            InGameAction.ANTIALIASING, InGameAction.SHARPNESS, InGameAction.DITHER, InGameAction.COLOR_FILTER)),
         MenuGroup(R.string.menu_group_tv, listOf(InGameAction.EXTERNAL_DISPLAY, InGameAction.TV_MARGIN)),
         MenuGroup(R.string.menu_group_frame_generation, listOf(InGameAction.ZEROFG, InGameAction.WINFG, InGameAction.WINFG_PRESET, InGameAction.LSFG,
             InGameAction.LSFG_MULTIPLIER, InGameAction.LSFG_TARGET, InGameAction.IMPORT_LSFG_DLL, InGameAction.CLEAR_LSFG_CACHE)),
@@ -124,8 +127,7 @@ val inGamePageGroups: Map<InGamePage, List<MenuGroup>> = mapOf(
         MenuGroup(R.string.menu_group_frames, listOf(InGameAction.FPS_LIMIT, InGameAction.SMART_30FPS_LOCK, InGameAction.REFRESH_RATE)),
         MenuGroup(R.string.menu_group_gpu, listOf(InGameAction.SMOOTH_SHADERS, InGameAction.MSAA_4X_AS_2X,
             InGameAction.CUTOUT_TRANSPARENCY, InGameAction.SHADING_RATE)),
-        MenuGroup(R.string.menu_group_power, listOf(InGameAction.SUSTAINED_PERFORMANCE, InGameAction.PERFORMANCE_HINTS,
-            InGameAction.BACKGROUND_POLICY)),
+        MenuGroup(R.string.menu_group_power, listOf(InGameAction.SUSTAINED_PERFORMANCE, InGameAction.PERFORMANCE_HINTS)),
     ),
     InGamePage.HUD to listOf(
         MenuGroup(null, listOf(InGameAction.PERFORMANCE_HUD, InGameAction.HUD_LAYOUT, InGameAction.HUD_STYLE, InGameAction.HUD_METRICS)),
@@ -156,11 +158,11 @@ val inGamePageActions: Map<InGamePage, List<InGameAction>> = inGamePageGroups.ma
  *  a small card over the paused game): what most players change while playing stays, fine tuning,
  *  imports, TV, power, HUD styling, extra control modes and diagnostics go behind it. */
 val advancedActions: Set<InGameAction> = setOf(
-    InGameAction.DITHER, InGameAction.COLOR_FILTER, InGameAction.STRETCH, InGameAction.EXTERNAL_DISPLAY, InGameAction.TV_MARGIN,
+    InGameAction.DITHER, InGameAction.COLOR_FILTER, InGameAction.EXTERNAL_DISPLAY, InGameAction.TV_MARGIN,
     InGameAction.DRIVER_INFO, InGameAction.WINFG, InGameAction.WINFG_PRESET, InGameAction.LSFG,
     InGameAction.LSFG_MULTIPLIER, InGameAction.LSFG_TARGET, InGameAction.IMPORT_LSFG_DLL, InGameAction.CLEAR_LSFG_CACHE,
     InGameAction.REFRESH_RATE, InGameAction.CUTOUT_TRANSPARENCY, InGameAction.SHADING_RATE,
-    InGameAction.SUSTAINED_PERFORMANCE, InGameAction.PERFORMANCE_HINTS, InGameAction.BACKGROUND_POLICY,
+    InGameAction.SUSTAINED_PERFORMANCE, InGameAction.PERFORMANCE_HINTS,
     InGameAction.HUD_METRICS, InGameAction.HUD_POSITION, InGameAction.HUD_LOOK, InGameAction.HUD_SIZE,
     InGameAction.HUD_OPACITY, InGameAction.HUD_COLORS,
     InGameAction.CONTROL_STYLE, InGameAction.ADAPTIVE_STICKS, InGameAction.TOUCH_CAMERA,
@@ -191,6 +193,9 @@ data class InGameMenuState(
     val advanced: Set<InGamePage> = emptySet(),
     /** Round 2: the chip under the controller's cursor in a [RowKind.MULTI] row. */
     val chip: Int = 0,
+    /** Rows left out because they have nothing to act on right now (no TV connected, a mode the
+     *  phone does not have, a file not imported yet); the host says which ([withHidden]). */
+    val hidden: Set<InGameAction> = emptySet(),
 ) {
     /** The category's options as shown, what hardware navigation moves through: the common ones in
      *  their groups, then [InGameAction.MORE_OPTIONS] when the category has advanced ones, then
@@ -207,7 +212,11 @@ data class InGameMenuState(
         inGamePageActions.getValue(page).count { it in advancedActions && isShown(it) }
 
     private fun isShown(action: InGameAction): Boolean =
-        frameTrace || (action != InGameAction.CAPTURE_FRAME && action != InGameAction.MARK_SCENE)
+        action !in hidden && (frameTrace || (action != InGameAction.CAPTURE_FRAME && action != InGameAction.MARK_SCENE))
+
+    /** The rows to leave out from now on; the selection stays inside the shorter list. */
+    fun withHidden(rows: Set<InGameAction>): InGameMenuState =
+        if (rows == hidden) this else copy(hidden = rows).let { if (it.confirmingQuit || it.logPicker) it else it.select(it.selected) }
 
     /** Opens or closes the category's advanced options; the toggle keeps its place and selection. */
     fun toggleAdvanced(): InGameMenuState {

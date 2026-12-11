@@ -60,10 +60,10 @@ class InGameMenuStateTest {
         assertEquals(InGameAction.MORE_OPTIONS, open.action)                       // still on the toggle
         assertEquals(toggle, open.selected)
         assertEquals(closed, open.actions().take(closed.size))                      // common ones unchanged
-        assertTrue(InGameAction.SUSTAINED_PERFORMANCE in open.actions() && InGameAction.BACKGROUND_POLICY in open.actions())
-        // Refresh rate, cut-out transparency, shading rate, sustained, ADPF hints, background.
-        assertEquals(6, open.advancedCount())
-        assertEquals(closed.size + 6, open.count)
+        assertTrue(InGameAction.SUSTAINED_PERFORMANCE in open.actions() && InGameAction.PERFORMANCE_HINTS in open.actions())
+        // Refresh rate, cut-out transparency, shading rate, sustained, ADPF hints.
+        assertEquals(5, open.advancedCount())
+        assertEquals(closed.size + 5, open.count)
         // Other categories keep theirs closed; closing again hides them.
         assertTrue(open.actions(InGamePage.GRAPHICS).none { it in advancedActions })
         assertEquals(closed, open.toggleAdvanced().actions())
@@ -79,14 +79,14 @@ class InGameMenuStateTest {
         assertEquals(graphics.size, menu.count)
         assertEquals(graphics.last(), menu.move(-1).action)
         val graphicsOpen = menu.toggleAdvanced()
-        assertEquals(13, graphicsOpen.advancedCount())
-        assertTrue(listOf(InGameAction.STRETCH, InGameAction.DRIVER_INFO, InGameAction.WINFG, InGameAction.LSFG)
+        assertEquals(12, graphicsOpen.advancedCount())
+        assertTrue(listOf(InGameAction.DITHER, InGameAction.DRIVER_INFO, InGameAction.WINFG, InGameAction.LSFG)
             .all { it in graphicsOpen.actions() })
         assertTrue(InGameAction.KEY_MAPPING in menu.actions(InGamePage.CONTROLS))
         val controlsOpen = menu.copy(page = InGamePage.CONTROLS).toggleAdvanced()
         assertTrue(InGameAction.UNBUFFERED_INPUT in controlsOpen.actions())
         val systemOpen = menu.copy(page = InGamePage.SYSTEM).toggleAdvanced()
-        assertEquals(6, systemOpen.advancedCount())
+        assertEquals(5, systemOpen.advancedCount())
         assertTrue(InGameAction.PERFORMANCE_HINTS in systemOpen.actions())
         assertTrue(InGameAction.MORE_OPTIONS in systemOpen.actions())
     }
@@ -104,6 +104,30 @@ class InGameMenuStateTest {
         assertEquals(diagnostic.indexOf(InGameAction.MORE_OPTIONS) + 1, diagnostic.indexOf(InGameAction.CAPTURE_FRAME))
         assertTrue(InGameAction.MARK_SCENE in diagnostic)
         assertEquals(normal.size + 2, diagnostic.size)
+    }
+
+    /** Rows with nothing to act on (no TV, no imported LSFG file, no sustained mode) are left out. */
+    @Test fun hiddenRowsLeaveTheListTheCountAndTheSelection() {
+        val tv = setOf(InGameAction.EXTERNAL_DISPLAY, InGameAction.TV_MARGIN)
+        val lsfg = setOf(InGameAction.LSFG, InGameAction.LSFG_MULTIPLIER, InGameAction.LSFG_TARGET, InGameAction.CLEAR_LSFG_CACHE)
+        val open = InGameMenuState().show(pause = true).toggleAdvanced()
+        val all = open.actions()
+        val fewer = open.withHidden(tv + lsfg)
+        assertEquals(all - tv - lsfg, fewer.actions())
+        assertEquals(12 - 6, fewer.advancedCount())
+        assertTrue(InGameAction.IMPORT_LSFG_DLL in fewer.actions() && InGameAction.WINFG in fewer.actions())
+        // The selection on the last row stays inside the shorter list; the same set changes nothing.
+        val last = open.select(open.count - 1)
+        assertEquals(InGameAction.DRIVER_INFO, last.action)
+        assertEquals(InGameAction.DRIVER_INFO, last.withHidden(tv + lsfg).action.also { assertNotNull(it) })
+        assertTrue(fewer === fewer.withHidden(tv + lsfg))
+        // The rows come back (a TV plugged in, the file imported) where they belong.
+        assertEquals(all, fewer.withHidden(emptySet()).actions())
+        // A category whose advanced rows are all hidden has no "More options".
+        val system = InGameMenuState().copy(page = InGamePage.SYSTEM)
+        val none = system.withHidden(advancedActions)
+        assertTrue(InGameAction.MORE_OPTIONS !in none.actions())
+        assertEquals(0, none.advancedCount())
     }
 
     /** Round 2: a row of chips (the HUD's metrics) has a cursor of its own for ←→. */

@@ -47,7 +47,6 @@
     <string name="menu_sharpness_high">high</string>
     <string name="menu_sharpness_max">maximum</string>
     <string name="menu_sharpness_needs">with CAS or FSR</string>
-    <string name="menu_image_live_note">Scaling, antialiasing, sharpness and dither change right away; keep them for the game to open like this next time. The other Image settings apply at the next launch.</string>
     <string name="menu_tab_hud">HUD</string>
     <string name="menu_group_picture">Screen and effects</string>
     <string name="menu_group_tv">TV and external screen</string>
@@ -72,8 +71,6 @@
     <string name="menu_t_sharpness">Sharpness</string>
     <string name="menu_t_dither">Dither</string>
     <string name="menu_t_color_filter">Colour filter</string>
-    <string name="menu_t_stretch">Stretch to the whole screen</string>
-    <string name="menu_t_stretch_note">From the next start</string>
     <string name="menu_t_tv">TV or external screen</string>
     <string name="menu_t_winfg">Win-FG 2×</string>
     <string name="menu_t_winfg_preset">Win-FG preset</string>

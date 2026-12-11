@@ -56,7 +56,6 @@
     <string name="menu_refresh_rate_value">Hz da tela · pedido %1$s · efetivo %2$s</string>
     <string name="menu_auto">Automático</string>
     <string name="menu_unavailable">indisponível</string>
-    <string name="menu_background">Pausa em segundo plano</string>
     <string name="menu_gyro_camera">Câmera pelo giroscópio</string>
     <string name="menu_gyro_unavailable">Câmera pelo giroscópio · sensor indisponível</string>
     <string name="menu_scaling_inherited">Herdada</string>
@@ -626,7 +625,6 @@
     <string name="host_core_failed_graphics">O driver da GPU não iniciou o Vulkan, então o jogo não tem com o que desenhar. Um driver customizado pode não ter suporte à GPU deste celular.</string>
     <string name="host_wait_config_save">Espere a configuração terminar de ser salva</string>
     <string name="host_cache_not_removed">Não deu para remover o cache de shaders</string>
-    <string name="host_display_not_saved">Não deu para salvar a configuração de tela</string>
     <string name="host_scene_marked">Cena %1$d marcada</string>
     <string name="host_config_unreadable">Não deu para ler a configuração salva; as ações que gravam estão indisponíveis.</string>
     <string name="host_config_not_saved">Não deu para salvar a configuração; o arquivo anterior foi mantido</string>

@@ -47,7 +47,6 @@
     <string name="menu_sharpness_high">alta</string>
     <string name="menu_sharpness_max">máxima</string>
     <string name="menu_sharpness_needs">con CAS o FSR</string>
-    <string name="menu_image_live_note">El escalado, el antialiasing, la nitidez y el tramado cambian al instante; guárdalos para que el juego abra así la próxima vez. Los demás ajustes de Imagen se aplican en el próximo inicio.</string>
     <string name="menu_tab_hud">HUD</string>
     <string name="menu_group_picture">Pantalla y efectos</string>
     <string name="menu_group_tv">TV y pantalla externa</string>
@@ -72,8 +71,6 @@
     <string name="menu_t_sharpness">Nitidez</string>
     <string name="menu_t_dither">Tramado</string>
     <string name="menu_t_color_filter">Filtro de color</string>
-    <string name="menu_t_stretch">Estirar a toda la pantalla</string>
-    <string name="menu_t_stretch_note">Desde el próximo inicio</string>
     <string name="menu_t_tv">TV o pantalla externa</string>
     <string name="menu_t_winfg">Win-FG 2×</string>
     <string name="menu_t_winfg_preset">Preajuste de Win-FG</string>

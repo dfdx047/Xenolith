@@ -47,7 +47,6 @@
     <string name="menu_sharpness_high">alta</string>
     <string name="menu_sharpness_max">máxima</string>
     <string name="menu_sharpness_needs">com CAS ou FSR</string>
-    <string name="menu_image_live_note">Escala, antisserrilhamento, nitidez e pontilhamento mudam na hora; guarde para o jogo abrir assim da próxima vez. Os outros ajustes de Imagem valem na próxima abertura.</string>
     <string name="menu_tab_hud">HUD</string>
     <string name="menu_group_picture">Tela e efeitos</string>
     <string name="menu_group_tv">TV e tela externa</string>
@@ -72,8 +71,6 @@
     <string name="menu_t_sharpness">Nitidez</string>
     <string name="menu_t_dither">Pontilhado</string>
     <string name="menu_t_color_filter">Filtro de cor</string>
-    <string name="menu_t_stretch">Esticar na tela toda</string>
-    <string name="menu_t_stretch_note">A partir da próxima abertura</string>
     <string name="menu_t_tv">TV ou tela externa</string>
     <string name="menu_t_winfg">Win-FG 2×</string>
     <string name="menu_t_winfg_preset">Predefinição do Win-FG</string>

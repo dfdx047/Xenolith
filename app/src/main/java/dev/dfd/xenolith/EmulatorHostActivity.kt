@@ -34,7 +34,6 @@ import dev.dfd.xenolith.core.SessionLogs
 import dev.dfd.xenolith.core.HudMetric
 import dev.dfd.xenolith.core.PresentationState
 import dev.dfd.xenolith.core.LsfgAssets
-import dev.dfd.xenolith.core.BackgroundPolicy
 import dev.dfd.xenolith.core.GyroCamera
 import dev.dfd.xenolith.core.refreshChoices
 import dev.dfd.xenolith.core.selectRefresh
@@ -181,7 +180,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         private const val STALL_EVENT_SECONDS = 3
 
         private const val DISPLAY_SETTINGS_PREFS = "display_settings"
-        private const val FULLSCREEN_STRETCH_KEY = "fullscreen_stretch_enabled"
     }
 
     private val session = EmulatorSession()
@@ -394,11 +392,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     /** Round 2: the touch controls' look (the layout file's globals, mirrored for the menu's actions). */
     private val controlStyle = mutableStateOf(dev.dfd.xenolith.gamepad.ControlStyle.MODERN)
 
-    // Fullscreen stretch:
-    // false = preserve aspect ratio / black bars
-    // true  = stretch game image to fill the display
-    private val fullscreenStretchEnabled = mutableStateOf(false)
-
     private val showTouchOverlay = mutableStateOf<Boolean?>(null)
     /** The on-screen controls put aside by P1's physical controller (main thread only). */
     private val touchPresence = dev.dfd.xenolith.gamepad.TouchOverlayPresence()
@@ -434,11 +427,14 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     private val driverAtBoot = mutableStateOf<String?>(null)
     private val driverLine = mutableStateOf(dev.dfd.xenolith.driver.DriverIdentity.InGame.UNKNOWN to "")
     private var volumeBeforeMute = 100
-    private val backgroundPolicy = mutableStateOf(BackgroundPolicy.AUTO)
     private val gyroEnabled = mutableStateOf(false)
     private val gyroSensitivity = mutableIntStateOf(1)
     private val sustainedMode = mutableStateOf(false)
     private val sustainedAvailable = mutableStateOf(true)
+    /** The phone has Android's sustained performance mode at all (else the menu has no row for it). */
+    private val sustainedSupported by lazy {
+        runCatching { getSystemService(android.os.PowerManager::class.java).isSustainedPerformanceModeSupported }.getOrDefault(false)
+    }
     private val requestedRefresh = mutableStateOf<Float?>(null)
     /** Right-stick directions currently held on the touch overlay. */
     private val touchStickHeld = BooleanArray(24)
@@ -636,9 +632,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             hudStyle.value = dev.dfd.xenolith.core.HudStyle.read(HudPreferences.of(this@EmulatorHostActivity))
             autoSave.value = inGamePrefs.autoSave
 
-            fullscreenStretchEnabled.value =
-                displayPrefs.getBoolean(FULLSCREEN_STRETCH_KEY, withContext(Dispatchers.IO) { readFullscreenStretch() })
-
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !Environment.isExternalStorageManager()) {
                 toast(R.string.host_no_files_access, long = true)
 
@@ -713,11 +706,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
 
             prepareNativeRealPath(gameUri)
 
-            // Re-apply the saved display setting immediately before the
-            // emulator session is allowed to boot.
-            withContext(Dispatchers.IO) {
-                persistFullscreenStretchConfig(fullscreenStretchEnabled.value)
-            }
             // The core reads game patches only from disk: the catalog files that switch a
             // patch on by default are copied there (a copy the user changed is kept).
             withContext(Dispatchers.IO) {
@@ -1086,13 +1074,14 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         val fps = session.averageFps().takeIf { it > 0 } ?: lastGuestFps
         if (fps > 0) add(dev.dfd.xenolith.ui.ingame.MenuStat(fps.roundToInt().toString(), "FPS"))
         performancePanel.recent()?.let { add(dev.dfd.xenolith.ui.ingame.MenuStat(it.p99UnderMs.toString(), "ms", "p99")) }
-        dev.dfd.xenolith.sessions.SessionRuns.batteryCelsius(applicationContext)?.let {
-            add(dev.dfd.xenolith.ui.ingame.MenuStat("%.0f".format(it), "°C"))
-        }
+        // The battery's charge, named, then its temperature: "battery 82% · 36 °C".
         val level = runCatching {
             (getSystemService(BATTERY_SERVICE) as android.os.BatteryManager).getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
         }.getOrNull()?.takeIf { it in 0..100 }
         level?.let { add(dev.dfd.xenolith.ui.ingame.MenuStat("$it%", label = getString(R.string.xd_menu_battery))) }
+        dev.dfd.xenolith.sessions.SessionRuns.batteryCelsius(applicationContext)?.let {
+            add(dev.dfd.xenolith.ui.ingame.MenuStat("%.0f".format(it), "°C", if (level == null) getString(R.string.xd_menu_battery) else null))
+        }
         runCatching { session.activeDriverIdentity() }.getOrNull()?.let { d ->
             add(dev.dfd.xenolith.ui.ingame.MenuStat(listOf(d.driverName, d.driverInfo).filter { it.isNotBlank() }.joinToString(" ")
                 .ifBlank { d.label }.take(40)))
@@ -1159,14 +1148,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     private fun readShowDebugOverlay(): Boolean =
         runCatching { ConfigStore(applicationContext).readLive { it.getBool("Display", "show_debug_overlay", false) } }
             .getOrDefault(false)
-
-    private fun readFullscreenStretch(): Boolean =
-        runCatching { ConfigStore(applicationContext).readLive { !it.getBool("Display", "present_letterbox", true) } }
-            .getOrDefault(false)
-
-    private fun persistFullscreenStretchConfig(enabled: Boolean): Boolean =
-        runCatching { ConfigStore(applicationContext).editLiveConfig { it.putBool("Display", "present_letterbox", !enabled) } }
-            .onFailure { Log.w(TAG, "persisting fullscreen stretch failed", it) }.isSuccess
 
     private fun prepareNativeRealPath(absPath: String) {
         session.setupContext(this)
@@ -1723,6 +1704,10 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                             } else if (menuState.value.open) {
                                 XenolithTheme(scale = uiScale, mode = hostMode, glassOverGame = true) {
                                     // Round 2: the menu's values from this activity's state ([menuModel]).
+                                    // A TV plugged in or the LSFG file imported while it is open: their rows appear.
+                                    LaunchedEffect(lsfgCache.value, externalDisplayLabel.value, gameOnExternalDisplay.value) {
+                                        menuState.value = menuState.value.withHidden(hiddenMenuRows())
+                                    }
                                     LaunchedEffect(cfg.globals.style) { controlStyle.value = dev.dfd.xenolith.gamepad.ControlStyle.parse(cfg.globals.style) }
                                     InGameMenu(
                                         state = menuState.value,
@@ -2030,7 +2015,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         gyroCamera.stop()
         performanceHints.close()
         releaseGuestInput()
-        if (backgroundPolicy.value != BackgroundPolicy.AUTO && surfaceAvailable) return
         if (!session.booted) return
         releaseGuestInput()
         if (!session.isPaused()) {
@@ -2503,7 +2487,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         fpsLimitState.intValue = session.fpsLimit()
         smart30FpsLockState.value = session.smart30FpsLock()
         presentationState.value = session.presentationState()
-        menuState.value = menuState.value.copy(frameTrace = session.frameTraceAvailable()).show(pausedHere)
+        menuState.value = menuState.value.copy(frameTrace = session.frameTraceAvailable()).withHidden(hiddenMenuRows()).show(pausedHere)
         syncPerformanceHints()
         menuStatus.value = runCatching { buildMenuStatus() }.getOrDefault(emptyList())
         refreshFpsConfig()
@@ -2511,6 +2495,20 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         refreshGameOwnKeys()
         lifecycleScope.launch {
             lsfgCache.value = ioCatching { LsfgAssets.cache(applicationContext)?.path }.getOrNull()
+        }
+    }
+
+    /**
+     * The menu's rows with nothing to act on right now: the TV rows without a TV or second screen,
+     * sustained performance on a phone without that mode, and LSFG's own rows until the player's
+     * Lossless.dll was imported (the import row stays).
+     */
+    private fun hiddenMenuRows(): Set<InGameAction> = buildSet {
+        val tv = externalDisplay?.let { it.activeDisplay != null || runCatching { it.choices().isNotEmpty() }.getOrDefault(false) } == true
+        if (!tv) { add(InGameAction.EXTERNAL_DISPLAY); add(InGameAction.TV_MARGIN) }
+        if (!sustainedSupported) add(InGameAction.SUSTAINED_PERFORMANCE)
+        if (lsfgCache.value == null) {
+            add(InGameAction.LSFG); add(InGameAction.LSFG_MULTIPLIER); add(InGameAction.LSFG_TARGET); add(InGameAction.CLEAR_LSFG_CACHE)
         }
     }
 
@@ -2659,8 +2657,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 stringResource(R.string.menu_color_grayscale), stringResource(R.string.menu_color_contrast), stringResource(R.string.menu_color_warm),
                 stringResource(R.string.menu_color_vivid))[presentation.colorFilter.coerceIn(0, 4)],
                 enabled = presentation.colorError == 0, own = InGameChanges.COLOR_FILTER in own),
-            InGameAction.STRETCH to MenuValue(on = fullscreenStretchEnabled.value, text = stringResource(R.string.menu_t_stretch_note),
-                enabled = !fps.loading && !fps.saving && fps.error == null),
             InGameAction.EXTERNAL_DISPLAY to MenuValue(text = externalDisplayLabel.value ?: stringResource(R.string.tv_phone)),
             InGameAction.TV_MARGIN to MenuValue(text = number.format(tvMargin.floatValue.toDouble()) + "%"),
             InGameAction.DRIVER_INFO to MenuValue(text = driverLine.value.let { (state, label) ->
@@ -2715,7 +2711,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             InGameAction.SUSTAINED_PERFORMANCE to MenuValue(on = sustainedMode.value, enabled = sustainedAvailable.value,
                 text = if (!sustainedAvailable.value) unavailable else null),
             InGameAction.PERFORMANCE_HINTS to MenuValue(on = performanceHints.requested, text = performanceHintsLabel.value),
-            InGameAction.BACKGROUND_POLICY to MenuValue(text = backgroundPolicy.value.name),
             // HUD
             InGameAction.PERFORMANCE_HUD to MenuValue(on = performanceOverlayEnabled.value),
             InGameAction.HUD_LAYOUT to MenuValue(options = listOf(stringResource(R.string.menu_opt_vertical), stringResource(R.string.menu_opt_horizontal)),
@@ -2772,11 +2767,11 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             InGameAction.MARK_SCENE to MenuValue(text = stringResource(R.string.menu_t_mark_note, sceneMarkers.intValue)),
         )
         val graphicsNotes = buildList {
-            add(presentation.label)
+            // The state of Win-FG/LSFG only once one was asked for ("Off" says nothing).
+            if (presentation.requested || presentation.state != 0) add(presentation.label)
             fgBudgetLabel.value?.let(::add)
             addAll(fgNotes.value)
             add(stringResource(R.string.menu_fg_experimental))
-            add(stringResource(R.string.menu_image_live_note))
         }
         val notes = mapOf(
             InGamePage.GRAPHICS to graphicsNotes,
@@ -2871,22 +2866,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 pauseForMenu()
                 menuPaused.value = session.isPaused()
                 keymapOpen.value = true
-            }
-            InGameAction.STRETCH -> {
-                if (fpsConfig.value.loading || fpsConfig.value.saving || fpsConfig.value.error != null) return
-                val enabled = !fullscreenStretchEnabled.value
-                val before = fpsConfig.value
-                fpsConfig.value = before.copy(saving = true)
-                lifecycleScope.launch {
-                    val saved = withContext(Dispatchers.IO) { persistFullscreenStretchConfig(enabled) }
-                    if (saved) {
-                        fullscreenStretchEnabled.value = enabled
-                        displayPrefs.edit { putBoolean(FULLSCREEN_STRETCH_KEY, enabled) }
-                    } else {
-                        toast(R.string.host_display_not_saved, long = true)
-                    }
-                    fpsConfig.value = before
-                }
             }
             InGameAction.PERFORMANCE_HUD -> {
                 val enabled = !performanceOverlayEnabled.value
@@ -3014,7 +2993,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     }
 
     private fun toggleOn(action: InGameAction): Boolean = when (action) {
-        InGameAction.STRETCH -> fullscreenStretchEnabled.value
         InGameAction.WINFG -> presentationState.value.let { it.requested && it.engine == 0 }
         InGameAction.LSFG -> presentationState.value.let { it.requested && it.engine == 1 }
         InGameAction.SUSTAINED_PERFORMANCE -> sustainedMode.value
@@ -3088,7 +3066,6 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                     keepChange(InGameChanges.REFRESH_HZ, requestedRefresh.value?.toString())
                 }
             }
-            InGameAction.BACKGROUND_POLICY -> backgroundPolicy.value = around(BackgroundPolicy.entries, backgroundPolicy.value)
             InGameAction.GYRO_AIM -> if (gyroCamera.available) {
                 gyroAim.value = around(dev.dfd.xenolith.gamepad.GyroAim.entries, gyroAim.value)
                 val aim = gyroAim.value
