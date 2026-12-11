@@ -571,6 +571,63 @@ static const Quirk kQuirks[] = {
     // Dead or Alive Xtreme 2: CPU reads back pages written by GPU resolves.
     {0x544307D2, "clear_memory_page_state", true,
      "garbled character select and intro"},
+    // 2014 FIFA World Cup Brazil: the kits are composited by the GPU into a
+    // 4 MB scratch destination (10AB8000, 1024x1024 k_8_8_8_8) a few times
+    // while a match loads, and the CPU reads each composite back to build the
+    // kit textures. Above readback_resolve_uma_exact_max_kb its reads saw the
+    // previous composite (UMA's deferred copy), and the kits came out dark -
+    // Brazil in black. With the exact reads: yellow and blue, 60 fps on the
+    // Odin 3 (Turnip), as before (2026-12-11).
+    {0x454109D4, "readback_resolve_uma_exact_max_kb", int64_t(65536),
+     "kits composited by the GPU and read back by the CPU came out dark"},
+    // On Mali the shared memory has no host-cached type and was left unmapped,
+    // which turns every readback off: the pitch and the stands black, only the
+    // players drawn. Mapped uncached, the pitch is back at the same ~24 fps
+    // (POCO X6 Pro, 2026-12-11). No effect where a cached type exists.
+    {0x454109D4, "vulkan_shared_memory_host_visible_uncached", true,
+     "pitch and stands black on Mali, no resolve read back"},
+    // The light map of the pitch and the stands is built on the CPU from
+    // resolves the read watch let it read only as the copy of the resolve
+    // before: the pitch tinted yellow and crossed by dark dashed bands (the
+    // CPU-built DXT5 at 16945000 came out yellow with dashes). With every
+    // resolve copied after it's done, the pitch is green and even, at the same
+    // 60 fps on the Odin 3 (2026-12-11).
+    {0x454109D4, "readback_resolve_uma_read_watch", false,
+     "pitch tinted yellow with dark bands from a stale light map"},
+    // FIFA 17, 18 and 19 (Ignite engine): the same light map, here black - the
+    // pitch, the stands and the crowd near black, only the players lit. With
+    // every resolve copied after it's done: all lit, 60 fps on the Odin 3
+    // (FIFA 17, 2026-12-11). readback_resolve = all does it too, at 30-41 fps;
+    // the exact reads above hang FIFA 17 on its first loading screen.
+    {0x454109F4, "readback_resolve_uma_read_watch", false,
+     "pitch and stands near black from an unlit light map"},
+    {0x454109F4, "vulkan_shared_memory_host_visible_uncached", true,
+     "no resolve read back on Mali"},
+    {0x454109F8, "readback_resolve_uma_read_watch", false,
+     "pitch and stands near black from an unlit light map"},
+    {0x454109F8, "vulkan_shared_memory_host_visible_uncached", true,
+     "no resolve read back on Mali"},
+    {0x454109F9, "readback_resolve_uma_read_watch", false,
+     "pitch and stands near black from an unlit light map"},
+    {0x454109F9, "vulkan_shared_memory_host_visible_uncached", true,
+     "no resolve read back on Mali"},
+    // PES 2017 & 2018 (Fox Engine, 4A3007D1 / 4B4E0861 / 4A3007D3): player kits
+    // render as black silhouettes on Arm Mali without immediate resolve readback
+    // and host-visible uncached shared memory. With both set on POCO X6 Pro:
+    // full colored kits at 43.2 fps (PES 2017) and 39.4 fps (PES 2018) SF
+    // (2026-12-11).
+    {0x4A3007D1, "readback_resolve_uma_read_watch", false,
+     "player kits render as black silhouettes without immediate resolve readback"},
+    {0x4A3007D1, "vulkan_shared_memory_host_visible_uncached", true,
+     "no resolve read back on Mali"},
+    {0x4B4E0861, "readback_resolve_uma_read_watch", false,
+     "player kits render as black silhouettes without immediate resolve readback"},
+    {0x4B4E0861, "vulkan_shared_memory_host_visible_uncached", true,
+     "no resolve read back on Mali"},
+    {0x4A3007D3, "readback_resolve_uma_read_watch", false,
+     "player kits render as black silhouettes without immediate resolve readback"},
+    {0x4A3007D3, "vulkan_shared_memory_host_visible_uncached", true,
+     "no resolve read back on Mali"},
     // FIFA 16: stadium shadow mask readback requires fast resolve copy to RAM.
     {0x454109EE, "readback_resolve", "fast", "half of the pitch black"},
     // FIFA Street (2012): indoor pitch surfaces render with green/black colors
