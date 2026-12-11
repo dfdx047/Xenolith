@@ -133,6 +133,8 @@ private class BatterySample(
     val currentRaw: Long,
     val chargeRaw: Long,
     val minutesToFull: Int?,
+    /** On a charger with the battery full (or held at its limit): no longer charging. */
+    val full: Boolean,
 )
 
 private fun readBatterySample(context: Context): BatterySample? {
@@ -146,7 +148,10 @@ private fun readBatterySample(context: Context): BatterySample? {
         voltageRaw = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0),
         currentRaw = manager?.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: Long.MIN_VALUE,
         chargeRaw = manager?.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER) ?: Long.MIN_VALUE,
-        minutesToFull = manager?.computeChargeTimeRemaining()?.takeIf { it >= 0 }?.let { (it / 60_000).toInt() },
+        minutesToFull = BatteryReadout.minutesToFull(manager?.computeChargeTimeRemaining()),
+        full = intent.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN).let {
+            it == BatteryManager.BATTERY_STATUS_FULL || it == BatteryManager.BATTERY_STATUS_NOT_CHARGING
+        },
     )
 }
 
@@ -172,7 +177,9 @@ internal class HudPreferences(private val prefs: android.content.SharedPreferenc
 }
 
 /** The battery as the power row shows it ([BatteryReadout]). */
-internal data class PowerReading(val watts: Double?, val percent: Int?, val pluggedIn: Boolean, val minutesLeft: Int?, val minutesToFull: Int?)
+internal data class PowerReading(val watts: Double?, val percent: Int?, val pluggedIn: Boolean, val minutesLeft: Int?, val minutesToFull: Int?,
+                                 /** Plugged in but not charging any more (full): "plugged in" instead of "charging". */
+                                 val full: Boolean = false)
 
 /** One sample of what the HUD shows; null where the phone does not report it (the row is left out). */
 internal data class HudSample(
@@ -366,7 +373,7 @@ fun FpsOverlay(
                     nextPower = battery?.let {
                         val left = batteryEstimate.sample(SystemClock.elapsedRealtime(), it.percent, it.chargeRaw,
                             it.currentRaw, it.pluggedIn)
-                        PowerReading(BatteryReadout.watts(it.currentRaw, it.voltageRaw), it.percent, it.pluggedIn, left, it.minutesToFull)
+                        PowerReading(BatteryReadout.watts(it.currentRaw, it.voltageRaw), it.percent, it.pluggedIn, left, it.minutesToFull, it.full)
                     }
                 }
                 // 15g: KGSL's total once a second (one small sysfs read).
@@ -447,6 +454,7 @@ fun FpsOverlay(
 private fun hudLines(sample: HudSample, metrics: Set<HudMetric>): List<HudLine> {
     val perSecond = stringResource(R.string.xd_hud_per_second)
     val charging = stringResource(R.string.xd_hud_charging)
+    val plugged = stringResource(R.string.xd_hud_plugged)
     val fullIn = stringResource(R.string.xd_hud_full_in)
     return buildList {
         add(HudLine("FPS", buildAnnotatedString {
@@ -496,7 +504,8 @@ private fun hudLines(sample: HudSample, metrics: Set<HudMetric>): List<HudLine> 
                 when { t >= 95f -> HudTone.BAD; t >= 80f -> HudTone.WARN; else -> HudTone.NORMAL }, HudMetric.SOC_TEMPERATURE))
         }
         sample.power?.let { p ->
-            if (HudMetric.POWER in metrics) (if (p.pluggedIn) charging else p.watts?.let { fmt("%.1f W", it) })?.let {
+            // On a charger the battery's current is the charge going in, not what the game draws: no watts.
+            if (HudMetric.POWER in metrics) (if (p.pluggedIn) (if (p.full) plugged else charging) else p.watts?.let { fmt("%.1f W", it) })?.let {
                 add(HudLine(stringResource(R.string.xd_hud_power), AnnotatedString(it), metric = HudMetric.POWER))
             }
             if (HudMetric.BATTERY_LEVEL in metrics) p.percent?.let { level ->

@@ -38,6 +38,7 @@
     <string name="xd_hud_power">Power</string>
     <string name="xd_hud_per_second">%1$s/s</string>
     <string name="xd_hud_charging">charging</string>
+    <string name="xd_hud_plugged">plugged in</string>
     <string name="xd_hud_full_in">full in %1$s</string>
     <string name="menu_aa_fxaa_extreme">FXAA extreme</string>
     <string name="menu_from_settings">default</string>

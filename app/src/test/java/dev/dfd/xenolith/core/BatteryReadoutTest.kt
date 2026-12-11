@@ -58,6 +58,14 @@ class BatteryReadoutTest {
         assertNull(estimate.sample(300_000, 90, Long.MIN_VALUE, 0, pluggedIn = false))          // rose: start over
     }
 
+    @Test fun timeToFullIsOnlyShownWhileThereIsSomeLeft() {
+        assertEquals(45, BatteryReadout.minutesToFull(45 * 60_000L))
+        assertEquals(1, BatteryReadout.minutesToFull(20_000L))      // under a minute still reads "1 min"
+        assertNull(BatteryReadout.minutesToFull(0L))                // full already: no "full in 0 min"
+        assertNull(BatteryReadout.minutesToFull(-1L))               // Android has no estimate
+        assertNull(BatteryReadout.minutesToFull(null))
+    }
+
     @Test fun anIdleReadingIsNotAnEstimate() {
         // 4 Ah at 20 mA would be 200 hours.
         assertNull(BatteryTimeEstimate().sample(0, 90, 4_000_000, -20_000, pluggedIn = false))
