@@ -76,6 +76,18 @@ DEFINE_bool(vulkan_shared_memory_host_visible, true,
             "pass structure.",
             "Vulkan");
 
+DEFINE_bool(vulkan_shared_memory_host_visible_uncached, false,
+            "Where the shared-memory buffer has no host-cached memory type to "
+            "be mapped from (Arm's Mali driver: its only host-visible type is "
+            "write-combined) and guest RAM can't be imported either, map the "
+            "uncached host-visible type instead of leaving the buffer unmapped. "
+            "Unmapped, no resolve is ever read back there, whatever "
+            "readback_resolve says, and what a title builds on the CPU from "
+            "its resolves stays black. CPU reads of uncached memory are slow, "
+            "so this is for the titles that need their resolves (game_quirks). "
+            "Read at startup.",
+            "Vulkan");
+
 namespace xe {
 namespace gpu {
 namespace vulkan {
@@ -305,6 +317,18 @@ bool VulkanSharedMemory::Initialize() {
           buffer_host_coherent = true;
         } else if (xe::bit_scan_forward(cached, &buffer_memory_type_)) {
           buffer_host_visible = true;
+        } else if (cvars::vulkan_shared_memory_host_visible_uncached) {
+          // No cached type (Mali): the uncached one, coherent if there is.
+          const uint32_t uncached = buffer_memory_type_bits &
+                                    memory_types.device_local &
+                                    memory_types.host_visible;
+          if (xe::bit_scan_forward(uncached & memory_types.host_coherent,
+                                   &buffer_memory_type_)) {
+            buffer_host_visible = true;
+            buffer_host_coherent = true;
+          } else if (xe::bit_scan_forward(uncached, &buffer_memory_type_)) {
+            buffer_host_visible = true;
+          }
         }
       }
       XELOGI(
