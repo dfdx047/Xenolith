@@ -58,4 +58,13 @@ class HudPlacementTest {
         assertEquals("GPU mem 512 MB (all apps)", KgslMemory.line(512L * 1024 * 1024))
         assertEquals("GPU mem N/A", KgslMemory.line(null))
     }
+
+    @Test fun theFpsGraphIsOffUntilAskedForAndStaysAsSet() {
+        assertEquals(false, HudStyle.read(MapStore()).graph)
+        val store = MapStore()
+        HudStyle.write(store, HudStyle(graph = true))
+        assertEquals(true, HudStyle.read(store).graph)
+        HudStyle.write(store, HudStyle(graph = false, layout = HudLayout.HORIZONTAL))
+        assertEquals(HudStyle(graph = false, layout = HudLayout.HORIZONTAL), HudStyle.read(store))
+    }
 }

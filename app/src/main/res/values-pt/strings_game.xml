@@ -89,9 +89,12 @@
     <string name="menu_t_hud_detail">Detalhe</string>
     <string name="menu_opt_fps_only">Só FPS</string>
     <string name="menu_opt_metrics">Métricas</string>
-    <string name="menu_t_hud_metrics">Métricas</string>
+    <string name="menu_t_hud_metrics">O que mostrar</string>
     <string name="menu_chip_gpu_memory">Mem. GPU</string>
-    <string name="menu_chip_battery">Bateria</string>
+    <string name="menu_chip_battery">Temp. bateria</string>
+    <string name="menu_chip_soc">Temp. SoC</string>
+    <string name="menu_chip_frame_time">Tempo de quadro</string>
+    <string name="menu_hud_missing">Este aparelho não informa: %1$s</string>
     <string name="menu_chip_power">Potência</string>
     <string name="menu_chip_graph">Gráfico de FPS</string>
     <string name="menu_t_hud_position">Posição da barra</string>

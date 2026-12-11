@@ -47,6 +47,29 @@ class HudSourcesTest {
         assertNull(ThermalZones.celsius(null))
     }
 
+    @Test fun aReadingWithNoSourceOnThePhoneIsNotOffered() {
+        // The Mi A3: no KGSL file an app may read, thermal zones readable, Android 16.
+        assertEquals(setOf(HudMetric.GPU, HudMetric.GPU_MEMORY), HudSources.missing(gpuLoad = false, gpuMemory = false, socTemperature = true, sdk = 36))
+        assertEquals(emptySet<HudMetric>(), HudSources.missing(gpuLoad = true, gpuMemory = true, socTemperature = true, sdk = 31))
+        // A Mali phone on Android 11 that hides its thermal zones too.
+        assertEquals(setOf(HudMetric.GPU_MEMORY, HudMetric.SOC_TEMPERATURE, HudMetric.CONTROLLER_BATTERY),
+            HudSources.missing(gpuLoad = true, gpuMemory = false, socTemperature = false, sdk = 30))
+    }
+
+    @Test fun theHudStartsLeanAndKeepsWhatThePlayerChose() {
+        // Nothing saved: the frame time, CPU, GPU and the SoC's heat beside the frame rate.
+        assertEquals(setOf(HudMetric.FRAME_TIME, HudMetric.CPU, HudMetric.GPU, HudMetric.SOC_TEMPERATURE), HudMetric.restore(null, false, false))
+        // A set saved before the frame time was a row of its own keeps showing it (it was always there).
+        assertEquals(setOf(HudMetric.FRAME_TIME, HudMetric.CPU, HudMetric.RAM),
+            HudMetric.restore(setOf("CPU", "RAM"), powerSplit = true, frameTimeSplit = false))
+        // Older still: the power row was also the charge and the battery time.
+        assertEquals(setOf(HudMetric.FRAME_TIME, HudMetric.POWER, HudMetric.BATTERY_LEVEL, HudMetric.BATTERY_TIME),
+            HudMetric.restore(setOf("POWER"), powerSplit = false, frameTimeSplit = false))
+        // Once split, the set is exactly what the player left: turning the frame time off sticks.
+        assertEquals(setOf(HudMetric.CPU), HudMetric.restore(setOf("CPU", "GONE_ROW"), powerSplit = true, frameTimeSplit = true))
+        assertEquals(emptySet<HudMetric>(), HudMetric.restore(emptySet(), powerSplit = true, frameTimeSplit = true))
+    }
+
     @Test fun gpuLoadFromAPercentFile() {
         assertEquals(37, GpuLoad.percent("37 %\n"))                 // KGSL gpu_busy_percentage
         assertEquals(37, GpuLoad.percent("37"))

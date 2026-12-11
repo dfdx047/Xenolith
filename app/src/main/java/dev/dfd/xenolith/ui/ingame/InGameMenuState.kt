@@ -63,7 +63,7 @@ enum class InGameAction(val kind: RowKind) {
     HUD_LAYOUT(RowKind.CHOICE),
     /** 15n: FPS only, the chosen metrics, or the performance panel. */
     HUD_STYLE(RowKind.CHOICE),
-    /** The metrics the HUD shows, and the FPS graph (check chips). */
+    /** What the HUD shows, one chip per reading (and the FPS graph): each is switched on or off on its own. */
     HUD_METRICS(RowKind.MULTI),
     /** Round 2: the horizontal bar along the top or the bottom. */
     HUD_POSITION(RowKind.CHOICE),
@@ -163,7 +163,7 @@ val advancedActions: Set<InGameAction> = setOf(
     InGameAction.LSFG_MULTIPLIER, InGameAction.LSFG_TARGET, InGameAction.IMPORT_LSFG_DLL, InGameAction.CLEAR_LSFG_CACHE,
     InGameAction.REFRESH_RATE, InGameAction.CUTOUT_TRANSPARENCY, InGameAction.SHADING_RATE,
     InGameAction.SUSTAINED_PERFORMANCE, InGameAction.PERFORMANCE_HINTS,
-    InGameAction.HUD_METRICS, InGameAction.HUD_POSITION, InGameAction.HUD_LOOK, InGameAction.HUD_SIZE,
+    InGameAction.HUD_POSITION, InGameAction.HUD_LOOK, InGameAction.HUD_SIZE,
     InGameAction.HUD_OPACITY, InGameAction.HUD_COLORS,
     InGameAction.CONTROL_STYLE, InGameAction.ADAPTIVE_STICKS, InGameAction.TOUCH_CAMERA,
     InGameAction.CONTROLLER_RUMBLE, InGameAction.UNBUFFERED_INPUT,

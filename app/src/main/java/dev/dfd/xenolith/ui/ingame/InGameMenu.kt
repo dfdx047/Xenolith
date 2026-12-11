@@ -339,7 +339,8 @@ private fun Rows(
     onSetDone: (InGameAction) -> Unit,
 ) {
     Column(modifier.verticalScroll(scrollState), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (state.page == InGamePage.HUD && state.page in state.advanced) model.hudPreview?.let { HudPreviewBox(it) }
+        // The HUD hides under the menu: its preview shows what each chip and choice below does.
+        if (state.page == InGamePage.HUD) model.hudPreview?.let { HudPreviewBox(it) }
         var group: MenuGroup? = null
         val actions = state.actions()
         // The common rows read as one short list; headings only once "More options" is open.

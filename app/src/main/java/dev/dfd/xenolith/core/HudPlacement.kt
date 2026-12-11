@@ -100,7 +100,8 @@ data class HudStyle(
     val edge: HudEdge = HudEdge.TOP,
     val opacity: Float = DEFAULT_OPACITY,
     val colors: Float = 1f,
-    val graph: Boolean = true,
+    /** Off until the player asks for it: the lean HUD is a few lines of text. */
+    val graph: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_OPACITY = 0.58f
@@ -110,7 +111,7 @@ data class HudStyle(
             edge = HudEdge.parse(store.string("edge")),
             opacity = store.float("opacity")?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: DEFAULT_OPACITY,
             colors = store.float("colors")?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f,
-            graph = store.string("graph") != "off",
+            graph = store.string("graph") == "on",
         )
 
         fun write(store: HudPlacements.Store, style: HudStyle) = store.put(mapOf(

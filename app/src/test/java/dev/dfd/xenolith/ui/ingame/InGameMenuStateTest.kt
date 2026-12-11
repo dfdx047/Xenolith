@@ -132,8 +132,9 @@ class InGameMenuStateTest {
 
     /** Round 2: a row of chips (the HUD's metrics) has a cursor of its own for ←→. */
     @Test fun aChipCursorMovesWithinItsRowAndStartsOverElsewhere() {
-        // The metrics are behind the HUD's "More options".
-        val row = InGameMenuState().show(pause = true).copy(page = InGamePage.HUD).toggleAdvanced().on(InGameAction.HUD_METRICS)
+        // What the HUD shows is chosen on the HUD's short list, not behind "More options".
+        assertFalse(InGameAction.HUD_METRICS in advancedActions)
+        val row = InGameMenuState().show(pause = true).copy(page = InGamePage.HUD).on(InGameAction.HUD_METRICS)
         assertEquals(InGameAction.HUD_METRICS, row.action)
         assertEquals(RowKind.MULTI, row.action!!.kind)
         val moved = row.moveChip(1, 8).moveChip(1, 8)

@@ -9,6 +9,27 @@ import java.util.Locale
  * and parsing are pure and tested on the JVM; the readers only open the files.
  */
 
+/** The phone's sources, looked for once per game process and shared by the HUD and the in-game menu. */
+object HudSources {
+    val thermometer = SocThermometer()
+    val gpuLoad = GpuLoadReader()
+    val gpuMemory = GpuMemoryReader()
+
+    /**
+     * The rows this phone can never fill, which the menu does not offer. Looks for the sources
+     * (files are read): call it off the main thread. [sdk]: Build.VERSION.SDK_INT.
+     */
+    fun missing(sdk: Int): Set<HudMetric> = missing(gpuLoad.available, gpuMemory.available, thermometer.read() != null, sdk)
+
+    internal fun missing(gpuLoad: Boolean, gpuMemory: Boolean, socTemperature: Boolean, sdk: Int): Set<HudMetric> = buildSet {
+        if (!gpuLoad) add(HudMetric.GPU)
+        if (!gpuMemory) add(HudMetric.GPU_MEMORY)
+        if (!socTemperature) add(HudMetric.SOC_TEMPERATURE)
+        // A controller's battery is only reported from Android 12 on (InputDevice.getBatteryState).
+        if (sdk < 31) add(HudMetric.CONTROLLER_BATTERY)
+    }
+}
+
 /**
  * Which of the kernel's thermal zones say how hot the SoC is. The zones' names differ by vendor
  * ("cpu-1-3-usr" and "gpu-usr" on Qualcomm, "cpu-big-core1" and "soc_max" on MediaTek, "BIG" and
@@ -102,6 +123,9 @@ class GpuLoadReader {
 
     private val source: Source? by lazy { runCatching { find() }.getOrNull() }
 
+    /** Whether this phone publishes a GPU load an app may read. */
+    val available: Boolean get() = source != null
+
     /** Percent of the last window; null where the phone publishes none an app may read. */
     fun read(): Int? = source?.let { s -> s.parse(runCatching { s.file.readText() }.getOrNull()) }
 
@@ -138,6 +162,9 @@ class GpuLoadReader {
 /** GPU memory as KGSL counts it ([KgslMemory]): whether an app may read it is asked once, not every second. */
 class GpuMemoryReader(private val file: File = File(KgslMemory.PATH)) {
     private val readable: Boolean by lazy { bytes() != null }
+
+    /** Whether this phone lets an app read the driver's total. */
+    val available: Boolean get() = readable
 
     /** Bytes allocated for every app; null off Adreno and where the phone denies the file. */
     fun read(): Long? = if (readable) bytes() else null

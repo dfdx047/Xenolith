@@ -43,13 +43,11 @@ import kotlin.math.roundToInt
 import dev.dfd.xenolith.core.BatteryReadout
 import dev.dfd.xenolith.core.BatteryTimeEstimate
 import dev.dfd.xenolith.core.EmulatorSession
-import dev.dfd.xenolith.core.GpuLoadReader
-import dev.dfd.xenolith.core.GpuMemoryReader
 import dev.dfd.xenolith.core.presentSubmissionRate
 import dev.dfd.xenolith.core.HudDetail
 import dev.dfd.xenolith.core.HudMetric
 import dev.dfd.xenolith.core.PerformancePanel
-import dev.dfd.xenolith.core.SocThermometer
+import dev.dfd.xenolith.core.HudSources
 import dev.dfd.xenolith.core.HudEdge
 import dev.dfd.xenolith.core.HudLayout
 import dev.dfd.xenolith.core.HudLook
@@ -226,7 +224,7 @@ private fun fmt(pattern: String, vararg args: Any): String = String.format(Local
 /**
  * [titleId]: the running game, whose own HUD place and size are used and kept (15g); [look]: box,
  * outline or plain text. [detail] (15n): FPS only, the [metrics] chosen in the menu, or the
- * performance panel, which shows every metric and then [panel]. Redesign: rows of a label and its
+ * performance panel, which shows the same chosen rows and then [panel]. Redesign: rows of a label and its
  * value in the app's mono font, the frame rate in green and heat near or past the limit in yellow
  * or red; a metric the phone does not report is left out instead of reading "N/A".
  */
@@ -235,7 +233,7 @@ fun FpsOverlay(
     session: EmulatorSession,
     visible: Boolean,
     detail: HudDetail = HudDetail.FULL,
-    metrics: Set<HudMetric> = HudMetric.entries.toSet(),
+    metrics: Set<HudMetric> = HudMetric.DEFAULT,
     modifier: Modifier = Modifier,
     pollHz: Int = 4,
     baseFontSizeSp: Float = 10f,
@@ -249,8 +247,6 @@ fun FpsOverlay(
 ) {
     if (!visible) return
     val compact = detail == HudDetail.COMPACT
-    @Suppress("NAME_SHADOWING")
-    val metrics = if (detail == HudDetail.PANEL) HudMetric.entries.toSet() else metrics
     val panelSections = if (detail == HudDetail.PANEL) panel?.let { performancePanelSections(it) } else null
 
     val context = LocalContext.current
@@ -283,9 +279,9 @@ fun FpsOverlay(
     var fgFps by remember { mutableStateOf<Double?>(null) }
     var zeroFg by remember { mutableStateOf<ZeroFgHudReadout?>(null) }
     val batteryEstimate = remember { BatteryTimeEstimate() }
-    val thermometer = remember { SocThermometer() }
-    val gpuLoad = remember { GpuLoadReader() }
-    val gpuMemoryReader = remember { GpuMemoryReader() }
+    val thermometer = HudSources.thermometer
+    val gpuLoad = HudSources.gpuLoad
+    val gpuMemoryReader = HudSources.gpuMemory
 
     LaunchedEffect(pollHz, compact, metrics) {
         val periodMs = 1000L / pollHz.coerceIn(1, 10)
@@ -463,8 +459,10 @@ private fun hudLines(sample: HudSample, metrics: Set<HudMetric>): List<HudLine> 
                 withStyle(SpanStyle(color = HudLabel)) { append(" → ") }
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(fmt("%.0f", shown)) }
             }
-            withStyle(SpanStyle(color = HudLabel)) { append(" · ") }
-            append(fmt("%.1f ms", sample.frameMs))
+            if (HudMetric.FRAME_TIME in metrics) {
+                withStyle(SpanStyle(color = HudLabel)) { append(" · ") }
+                append(fmt("%.1f ms", sample.frameMs))
+            }
         }, HudTone.GOOD, null))
         sample.zeroFg?.takeIf { it.visible }?.let { zeroFg ->
             val requested = stringResource(when (zeroFg.requested) {
@@ -530,7 +528,7 @@ private fun hudLines(sample: HudSample, metrics: Set<HudMetric>): List<HudLine> 
 
 /** Round 2: each metric's colour on the HUD (labels, and the graph for the frame rate). */
 private fun metricColor(metric: HudMetric?): Color = when (metric) {
-    null -> HudGood
+    null, HudMetric.FRAME_TIME -> HudGood
     HudMetric.CPU -> Color(0xFF7FB8FF)
     HudMetric.GPU -> Color(0xFFFFB36B)
     HudMetric.GPU_MEMORY -> Color(0xFFFF9BD0)
@@ -565,7 +563,7 @@ private fun Modifier.hudBackground(look: HudLook, style: HudStyle, scale: Float)
 
 /**
  * The HUD as drawn, from one [sample]: FPS alone (compact), the chosen [metrics] as rows of a
- * label and its value, or (the panel, [panelSections]) every metric under "Now" and then the
+ * label and its value, or (the panel, [panelSections]) those rows under "Now" and then the
  * panel's groups. [look]: box, outline or plain text; [scale]: the player's pinch; [style]: the
  * background's opacity and how coloured the labels are; [graph]: the frame rate's last seconds.
  */
@@ -601,8 +599,10 @@ internal fun HudView(
                     withStyle(SpanStyle(color = lerp(HudText, HudGood, style.colors))) { append(fmt("%.0f", shown)) }
                 }
                 append(" FPS")
-                withStyle(SpanStyle(color = HudLabel)) { append(" · ") }
-                append(fmt("%.1f ms", sample.frameMs))
+                if (HudMetric.FRAME_TIME in metrics) {
+                    withStyle(SpanStyle(color = HudLabel)) { append(" · ") }
+                    append(fmt("%.1f ms", sample.frameMs))
+                }
             }, style = text, color = HudText, maxLines = 1)
             graph?.let { FpsGraph(it, style.colors, Modifier.padding(top = (3 * scale).dp).width((96 * scale).dp).height((18 * scale).dp)) }
         } else {
@@ -639,7 +639,7 @@ internal fun HudBar(
     modifier: Modifier = Modifier,
 ) {
     val text = hudTextStyle(look, baseFontSizeSp, scale)
-    val lines = if (detail == HudDetail.COMPACT) hudLines(sample, emptySet()).take(1) else hudLines(sample, metrics)
+    val lines = if (detail == HudDetail.COMPACT) hudLines(sample, metrics intersect setOf(HudMetric.FRAME_TIME)).take(1) else hudLines(sample, metrics)
     val bar: @Composable () -> Unit = {
         Row(
             Modifier.padding(top = if (style.edge == HudEdge.TOP) (4 * scale).dp else 0.dp, bottom = if (style.edge == HudEdge.BOTTOM) (4 * scale).dp else 0.dp)

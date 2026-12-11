@@ -134,6 +134,10 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         private val FPS_CHOICES = listOf(0, 20, 30, 40, 45, 60, 90, 120)
         private val HUD_DETAILS = listOf(dev.dfd.xenolith.core.HudDetail.COMPACT, dev.dfd.xenolith.core.HudDetail.FULL,
             dev.dfd.xenolith.core.HudDetail.PANEL)
+        /** The HUD's chips in the menu's order: the lean default first, the FPS graph (null) with the frame figures. */
+        private val HUD_CHIPS: List<HudMetric?> = listOf(HudMetric.FRAME_TIME, null, HudMetric.CPU, HudMetric.GPU, HudMetric.SOC_TEMPERATURE,
+            HudMetric.RAM, HudMetric.GPU_MEMORY, HudMetric.BATTERY_TEMPERATURE, HudMetric.POWER, HudMetric.BATTERY_LEVEL,
+            HudMetric.BATTERY_TIME, HudMetric.CONTROLLER_BATTERY, HudMetric.HOST_SUBMISSIONS)
         private const val HUD_SCALE_SPAN = dev.dfd.xenolith.core.HudPlacements.MAX_SCALE - dev.dfd.xenolith.core.HudPlacements.MIN_SCALE
         private const val KEYBOARD_POLL_MS = 150L
         const val EXTRA_GAME_URI = "game_uri"
@@ -363,7 +367,9 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
     private val panelSnapshot = mutableStateOf<dev.dfd.xenolith.core.PerformancePanel.Snapshot?>(null)
     /** The settings this run booted with that differ from the defaults (14c), for the panel. */
     @Volatile private var bootChangedSettings: List<String>? = null
-    private val hudMetrics = mutableStateOf(HudMetric.entries.toSet())
+    private val hudMetrics = mutableStateOf(HudMetric.DEFAULT)
+    /** The readings this phone has no source for ([dev.dfd.xenolith.core.HudSources]): not offered in the menu. */
+    private val hudMissing = mutableStateOf(emptySet<HudMetric>())
     /** 15g: the HUD's look for the running game (or the last one set). */
     private val hudLook = mutableStateOf(dev.dfd.xenolith.core.HudLook.BOX)
     /** Round 2: the HUD's layout, edge, opacity, colours and graph (every game). */
@@ -619,15 +625,16 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             performanceOverlayEnabled.value = overlayPrefs.getBoolean("performance_overlay_enabled", false)
             hudDetail.value = dev.dfd.xenolith.core.HudDetail.parse(overlayPrefs.getString("performance_overlay_detail", null),
                 overlayPrefs.getBoolean("performance_overlay_compact", false))
-            val savedMetrics = overlayPrefs.getStringSet("hud_metrics", null)?.let { saved ->
-                // The power row became three (power, charge, battery time): who had it keeps seeing all of it.
-                if (overlayPrefs.getBoolean("hud_power_split", false)) saved else {
-                    val split = if (HudMetric.POWER.name in saved) saved + setOf(HudMetric.BATTERY_LEVEL.name, HudMetric.BATTERY_TIME.name) else saved
-                    overlayPrefs.edit { putStringSet("hud_metrics", split); putBoolean("hud_power_split", true) }
-                    split
-                }
+            // The player's rows; nothing saved is the lean default. Rows split out of another since
+            // the set was saved are added once (HudMetric.restore), then the set is kept as it is.
+            val savedMetrics = overlayPrefs.getStringSet("hud_metrics", null)
+            val powerSplit = overlayPrefs.getBoolean("hud_power_split", false)
+            val frameTimeSplit = overlayPrefs.getBoolean("hud_frame_time_split", false)
+            hudMetrics.value = HudMetric.restore(savedMetrics, powerSplit, frameTimeSplit)
+            if (savedMetrics != null && !(powerSplit && frameTimeSplit)) saveHudMetrics()
+            hudMissing.value = withContext(Dispatchers.IO) {
+                runCatching { dev.dfd.xenolith.core.HudSources.missing(Build.VERSION.SDK_INT) }.getOrDefault(emptySet())
             }
-            if (savedMetrics != null) hudMetrics.value = HudMetric.entries.filter { it.name in savedMetrics }.toSet()
             hudLook.value = dev.dfd.xenolith.core.HudPlacements.read(HudPreferences.of(this@EmulatorHostActivity), null).look
             hudStyle.value = dev.dfd.xenolith.core.HudStyle.read(HudPreferences.of(this@EmulatorHostActivity))
             autoSave.value = inGamePrefs.autoSave
@@ -2620,12 +2627,13 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         val gyroAvailable = gyroCamera.available
         val rumbleNames = dev.dfd.xenolith.gamepad.RumbleIntensity.entries.associateWith { dev.dfd.xenolith.ui.rumbleLabel(it) }
         val chips = hudChipMetrics()
-        val chipLabels = chips.map { metric ->
+        val chipNames = HUD_CHIPS.associateWith { metric ->
             when (metric) {
                 null -> stringResource(R.string.menu_chip_graph)
+                HudMetric.FRAME_TIME -> stringResource(R.string.menu_chip_frame_time)
                 HudMetric.GPU_MEMORY -> stringResource(R.string.menu_chip_gpu_memory)
                 HudMetric.BATTERY_TEMPERATURE -> stringResource(R.string.menu_chip_battery)
-                HudMetric.SOC_TEMPERATURE -> "SoC"
+                HudMetric.SOC_TEMPERATURE -> stringResource(R.string.menu_chip_soc)
                 HudMetric.POWER -> stringResource(R.string.menu_chip_power)
                 HudMetric.BATTERY_LEVEL -> stringResource(R.string.menu_chip_charge)
                 HudMetric.BATTERY_TIME -> stringResource(R.string.menu_chip_battery_time)
@@ -2634,6 +2642,9 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 else -> metric.label
             }
         }
+        val chipLabels = chips.map { chipNames.getValue(it) }
+        // A reading with no source on this phone has no chip; the row says which, so nobody looks for it.
+        val missingChips = HUD_CHIPS.filter { it != null && it in hudMissing.value }.map { chipNames.getValue(it) }
         val hudScaleNow = hudScale.value ?: dev.dfd.xenolith.core.HudPlacements.read(HudPreferences.of(this), activeTitleState.value).scale
         val fps = fpsConfig.value
         val values = mapOf(
@@ -2719,7 +2730,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 stringResource(R.string.menu_hud_panel)), selected = HUD_DETAILS.indexOf(hudDetail.value)),
             InGameAction.HUD_METRICS to MenuValue(options = chipLabels, checked = chips.indices.filter { i ->
                 chips[i]?.let { it in hudMetrics.value } ?: style.graph
-            }.toSet()),
+            }.toSet(), note = if (missingChips.isEmpty()) null else stringResource(R.string.menu_hud_missing, missingChips.joinToString(", "))),
             InGameAction.HUD_POSITION to MenuValue(options = listOf(stringResource(R.string.menu_opt_top), stringResource(R.string.menu_opt_bottom)),
                 selected = style.edge.ordinal, enabled = style.layout == dev.dfd.xenolith.core.HudLayout.HORIZONTAL,
                 note = if (style.layout == dev.dfd.xenolith.core.HudLayout.VERTICAL) stringResource(R.string.menu_hud_position_note) else null),
@@ -2782,8 +2793,8 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         return InGameMenuModel(
             values = values, gameName = loadingName, art = loadingArt.value, paused = menuPaused.value, status = menuStatus.value,
             notes = notes, logSessions = menuLogSessions.value, savedChanges = if (autoSave.value) sessionChanges.intValue else 0,
-            hudPreview = if (performanceOverlayEnabled.value) dev.dfd.xenolith.ui.ingame.HudPreview(hudDetail.value, hudMetrics.value, hudLook.value,
-                style, hudScaleNow) else null,
+            hudPreview = if (performanceOverlayEnabled.value) dev.dfd.xenolith.ui.ingame.HudPreview(hudDetail.value,
+                hudMetrics.value - hudMissing.value, hudLook.value, style, hudScaleNow) else null,
         )
     }
 
@@ -3247,10 +3258,15 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         hudLook.value = look
     }
 
-    /** The HUD's chips in the menu: its metrics, then the FPS graph (null), then Vulkan submissions. */
-    private fun hudChipMetrics(): List<HudMetric?> = listOf(HudMetric.CPU, HudMetric.GPU, HudMetric.RAM, HudMetric.GPU_MEMORY,
-        HudMetric.BATTERY_TEMPERATURE, HudMetric.SOC_TEMPERATURE, HudMetric.POWER, HudMetric.BATTERY_LEVEL, HudMetric.BATTERY_TIME,
-        HudMetric.CONTROLLER_BATTERY, null, HudMetric.HOST_SUBMISSIONS)
+    /** The HUD's chips in the menu, one per reading this phone has a source for (null: the FPS graph). */
+    private fun hudChipMetrics(): List<HudMetric?> = HUD_CHIPS.filter { it == null || it !in hudMissing.value }
+
+    /** The chosen rows, and that the rows split out of older ones are in already ([HudMetric.restore]). */
+    private fun saveHudMetrics() = hudPrefs.edit {
+        putStringSet("hud_metrics", hudMetrics.value.map { it.name }.toSet())
+        putBoolean("hud_power_split", true)
+        putBoolean("hud_frame_time_split", true)
+    }
 
     private fun toggleHudChip(index: Int) {
         val chips = hudChipMetrics()
@@ -3260,7 +3276,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         val enabled = hudMetrics.value.toMutableSet()
         if (!enabled.remove(metric)) enabled.add(metric)
         hudMetrics.value = enabled.toSet()
-        hudPrefs.edit { putStringSet("hud_metrics", enabled.map { it.name }.toSet()) }
+        saveHudMetrics()
     }
 
     private fun setControlStyle(style: dev.dfd.xenolith.gamepad.ControlStyle) {
