@@ -1,7 +1,6 @@
 package dev.dfd.x360.look
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,12 +11,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -46,7 +52,7 @@ fun Modifier.panel(shape: Shape, color: Color, edge: Boolean = true, clipContent
         // in its own layer it is drawn once, and again only when the panel's content changes.
         // clipContent = false: the content stays inside the padding, nothing to clip (cheapest).
         val base = (if (clipContent) this.cachedClip(shape) else this).background(color, shape)
-        return@composed if (edge) base.border(1.dp, c.line, shape) else base
+        return@composed if (edge) base.outlineBorder(1.dp, c.line, shape) else base
     }
     frosted(shape, color, c.light)
 }
@@ -98,8 +104,48 @@ fun Modifier.frosted(shape: Shape, tint: Color, light: Boolean, rim: Dp = 1.dp):
                 start = Offset.Zero, end = Offset(size.width * 0.6f, size.height * 0.9f),
             ))
         }
-        .border(rim, rimBrush, shape)
+        .outlineBorder(rim, rimBrush, shape)
 }
+
+/**
+ * Draws an inner border along [shape] directly on the canvas without Compose Foundation's
+ * generic-outline offscreen bitmap cache, avoiding RecordingCanvas bitmap size crashes on tall cards.
+ */
+internal fun Modifier.outlineBorder(width: Dp, color: Color, shape: Shape): Modifier =
+    outlineBorder(width, SolidColor(color), shape)
+
+internal fun Modifier.outlineBorder(width: Dp, brush: Brush, shape: Shape): Modifier =
+    drawWithCache {
+        val strokePx = width.toPx().coerceAtLeast(1f)
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val genericOrRoundedPath = when (outline) {
+            is Outline.Generic -> outline.path
+            is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
+            is Outline.Rectangle -> null
+        }
+        onDrawWithContent {
+            drawContent()
+            when (outline) {
+                is Outline.Rectangle -> {
+                    drawRect(
+                        brush = brush,
+                        topLeft = Offset(strokePx / 2f, strokePx / 2f),
+                        size = Size(
+                            (size.width - strokePx).coerceAtLeast(0f),
+                            (size.height - strokePx).coerceAtLeast(0f),
+                        ),
+                        style = Stroke(strokePx),
+                    )
+                }
+                is Outline.Rounded, is Outline.Generic -> {
+                    val path = genericOrRoundedPath ?: return@onDrawWithContent
+                    clipPath(path) {
+                        drawPath(path, brush, style = Stroke(strokePx * 2f))
+                    }
+                }
+            }
+        }
+    }
 
 /** A screen-wide band (rail, top bar) in the current look. */
 fun Modifier.band(color: Color): Modifier = panel(RectangleShape, color, edge = false)
