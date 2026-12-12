@@ -1,11 +1,13 @@
 # ZeroFG source snapshot
 
-This directory contains the ZeroFG engine **v1.1.0**, published at
-https://github.com/hy300leosquizz-ctrl/ZeroFG (tag `v1.1.0`, commit
-`2b7711e47680c25dd461110c182ee5dd4a637f99`). The engine sources, public headers,
-shader sources, shipped SPIR-V headers, shader compiler and CMake file are that
-commit's, byte for byte. No laboratory recordings, runtime binaries, device
-identifiers or experimental environment controls are included.
+This directory contains the ZeroFG engine **v1.3.0** (plus upstream `main`
+capture `sync_fd == -1` Mali fix), published at
+https://github.com/hy300leosquizz-ctrl/ZeroFG (tag `v1.3.0`, commit
+`1e4b887c535d68d94051a9603026d04f60994e0b`, `main` commit
+`2d15f6e935aae056fabb57a8fde196475fb92a77`). The engine sources, public
+headers, shader sources, shipped SPIR-V headers, shader compiler and CMake file
+are that commit's, byte for byte. No laboratory recordings, runtime binaries,
+device identifiers or experimental environment controls are included.
 
 The host adapter in `integration/xenia/` is the thin adapter from the same
 release's `host/xendroid/` directory. Xendroid's presenter owns recording order,

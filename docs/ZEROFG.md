@@ -10,10 +10,11 @@ is **off by default** and has two modes:
 - **ReallyZero**: the economy engine. A dense optical flow with a cleanup pass,
   at a fraction of Zero's cost and close to it wherever the camera holds still.
 
-The engine is ZeroFG's public release **v1.1.0** (Apache-2.0), vendored in
-`emulator-core/src/main/cpp/zerofg` (provenance in its `SOURCE.md`). How the
-engines work, and how they compare with LSFG 3.1 and win-fg clip by clip, is in
-the [ZeroFG README](https://github.com/hy300leosquizz-ctrl/ZeroFG#readme).
+The engine is ZeroFG's public release **v1.3.0** (`1e4b887c`, plus `main`
+commit `2d15f6e9` for Mali already-signaled `sync_fd == -1`, Apache-2.0),
+vendored in `emulator-core/src/main/cpp/zerofg` (provenance in its `SOURCE.md`).
+How the engines work, and how they compare with LSFG 3.1 and win-fg clip by
+clip, is in the [ZeroFG README](https://github.com/hy300leosquizz-ctrl/ZeroFG#readme).
 
 ## Turning it on and off
 

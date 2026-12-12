@@ -16,10 +16,15 @@ DECLARE_bool(zerofg_phase_recovery);
 DECLARE_bool(zerofg_free_output);
 DECLARE_bool(zerofg_vsync_quantizer);
 DECLARE_bool(zerofg_vsync_tight_reach);
+DECLARE_bool(zerofg_vsync_retire);
+DECLARE_bool(zerofg_mfg_tick_retire);
+DECLARE_uint32(zerofg_multiplier);
 
 namespace xe::ui::vulkan {
 
 enum class ZeroFGSelection { kOff, kZero, kReallyZero };
+
+inline uint32_t ZeroFGZeroOptions() { return 0u; }
 
 inline ZeroFGSelection StartupZeroFGSelection() {
   const std::string& mode = cvars::zerofg_mode;

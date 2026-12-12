@@ -167,6 +167,18 @@ DEFINE_bool(
     "to its Real (30 -> 60 shown as 1-3 vsync pairs) or keeps a quantum of "
     "latency nothing needs. Default on.",
     "Vulkan");
+DEFINE_bool(
+    zerofg_vsync_retire, true,
+    "Main Surface: shed pushed quantizer phase at one output per refresh.",
+    "Vulkan");
+DEFINE_bool(
+    zerofg_mfg_tick_retire, true,
+    "Main Surface: retire MFG presentation backlog ticks smoothly.",
+    "Vulkan");
+DEFINE_uint32(
+    zerofg_multiplier, 2,
+    "ZeroFG frame-rate multiplier (2x in published builds).",
+    "Vulkan");
 
 namespace xe {
 namespace ui {
@@ -4312,7 +4324,7 @@ bool VulkanPresenter::ProcessZeroFGGeneration(
                 request.previous_layout, request.previous_source_id),
       wrap_real(request.current_image, request.current_view,
                 request.current_layout, request.current_source_id),
-      0.5f,
+      request.phase,
       wrap_internal(*context.outputs[selected]));
   if (interpolate_status != zerofg::Status::kSuccess) {
     dfn.vkResetCommandPool(device, command.command_pool, 0);

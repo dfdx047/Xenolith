@@ -7,6 +7,9 @@
 #ifndef XENIA_UI_VULKAN_ZEROFG_COMPLETION_OWNER_H_
 #define XENIA_UI_VULKAN_ZEROFG_COMPLETION_OWNER_H_
 
+#ifndef XE_PLATFORM_APPLE
+#define XE_PLATFORM_APPLE 0
+#endif
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -41,6 +44,11 @@ namespace vulkan {
 // 5. An owner is signaled again only after its previous occupancy retired.
 // 6. Export failure falls back safely and is counted.
 // 7. Teardown may wait; the hot path may not.
+//
+// Apple (MoltenVK) has no sync_file. There the observation semaphore is a
+// timeline of its own, signaled with the value sync_signal_value() names, and
+// a poll is a counter query, which MoltenVK answers from the Metal shared
+// event without waiting: the KGSL hazard below does not exist there.
 //
 // Why (Turnip/KGSL; measured in Builds B to D3, confirmed in the Mesa, Turnip
 // and KGSL sources on 2026-09-14): Mesa emulates timelines on KGSL. Every
@@ -143,18 +151,32 @@ class ZeroFGCompletionOwner {
 
   VkResult CreateSyncFd(const VulkanDevice* vulkan_device,
                         const std::string& name) {
+    VkSemaphoreCreateInfo semaphore_info = {
+        VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
+#if XE_PLATFORM_APPLE
+    VkSemaphoreTypeCreateInfo timeline_type = {
+        VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO};
+    timeline_type.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
+    timeline_type.initialValue = 0;
+    semaphore_info.pNext = &timeline_type;
+#else
     VkExportSemaphoreCreateInfo export_info = {
         VK_STRUCTURE_TYPE_EXPORT_SEMAPHORE_CREATE_INFO};
     export_info.handleTypes = VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT;
-    VkSemaphoreCreateInfo semaphore_info = {
-        VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     semaphore_info.pNext = &export_info;
+#endif
     const VkResult result = vulkan_device->functions().vkCreateSemaphore(
         vulkan_device->device(), &semaphore_info, nullptr, &sync_semaphore_);
     if (result != VK_SUCCESS) {
       sync_semaphore_ = VK_NULL_HANDLE;
       return result;
     }
+#if XE_PLATFORM_APPLE
+    sync_device_ = vulkan_device;
+    sync_next_value_ = 1;
+    sync_pending_value_ = 0;
+    sync_point_pending_ = false;
+#endif
     vulkan_device->SetObjectName(VK_OBJECT_TYPE_SEMAPHORE, sync_semaphore_,
                                  name.c_str());
     return VK_SUCCESS;
@@ -191,14 +213,33 @@ class ZeroFGCompletionOwner {
 
   bool can_signal_sync_fd() const { return sync_semaphore_ != VK_NULL_HANDLE; }
   VkSemaphore sync_semaphore() const { return sync_semaphore_; }
+  // The value a submit signals sync_semaphore() with: ignored on a binary
+  // sync_file semaphore, the next point of the timeline on Apple.
+  uint64_t sync_signal_value() const {
+#if XE_PLATFORM_APPLE
+    return sync_next_value_;
+#else
+    return 0;
+#endif
+  }
 
   // After queue acceptance, outside the queue lock. The export has the side
   // effects of a wait: the binary semaphore is unsignaled afterwards and can
   // be signaled again. On failure the semaphore keeps its signal, so it is
   // recreated before its next use, and this occupancy falls back to the
-  // timeline. An fd of -1 also takes the fallback, as C2 and D3 do.
+  // timeline. A successful export of -1 is a sync_file that has already
+  // signaled (the driver may answer so when the work finished before the
+  // export, as Mali does): this occupancy is complete, with nothing to poll.
   bool ExportSyncFd(const VulkanDevice* vulkan_device) {
     CloseSyncFd();
+#if XE_PLATFORM_APPLE
+    // The submit signaled sync_signal_value(): observe that point from now on.
+    (void)vulkan_device;
+    sync_pending_value_ = sync_next_value_++;
+    sync_point_pending_ = true;
+    sync_fd_fallback_ = false;
+    return true;
+#else
     VkSemaphoreGetFdInfoKHR fd_info = {
         VK_STRUCTURE_TYPE_SEMAPHORE_GET_FD_INFO_KHR};
     fd_info.semaphore = sync_semaphore_;
@@ -206,21 +247,35 @@ class ZeroFGCompletionOwner {
     int exported_fd = -1;
     const VkResult result = vulkan_device->vkGetSemaphoreFdKHR()(
         vulkan_device->device(), &fd_info, &exported_fd);
+    last_export_result_ = result;
     if (result == VK_SUCCESS && exported_fd >= 0) {
       sync_fd_ = exported_fd;
+      sync_fd_fallback_ = false;
+      return true;
+    }
+    if (result == VK_SUCCESS) {
+      // The export still had the side effects of a wait: the semaphore is
+      // unsignaled and needs no recreation.
+      sync_fd_signaled_ = true;
       sync_fd_fallback_ = false;
       return true;
     }
     sync_fd_fallback_ = true;
     sync_fd_recreate_pending_ = true;
     return false;
+#endif
   }
 
   // No sync_fd for this occupancy: it is observed through the timeline.
   void SetSyncFdFallback() { sync_fd_fallback_ = true; }
   bool sync_fd_fallback() const { return sync_fd_fallback_; }
+  VkResult last_export_result() const { return last_export_result_; }
   bool sync_fd_observable() const {
-    return sync_fd_ >= 0 && !sync_fd_fallback_;
+#if XE_PLATFORM_APPLE
+    return sync_point_pending_ && !sync_fd_fallback_;
+#else
+    return (sync_fd_ >= 0 || sync_fd_signaled_) && !sync_fd_fallback_;
+#endif
   }
 
   enum class SyncFdPoll : uint8_t {
@@ -236,6 +291,9 @@ class ZeroFGCompletionOwner {
   // and POLLHUP are errors, never readiness.
   SyncFdPoll PollSyncFd() const {
 #if (XE_PLATFORM_ANDROID || XE_PLATFORM_xenolith)
+    if (sync_fd_signaled_) {
+      return SyncFdPoll::kSignaled;
+    }
     if (sync_fd_ < 0) {
       return SyncFdPoll::kError;
     }
@@ -253,6 +311,18 @@ class ZeroFGCompletionOwner {
     }
     return (descriptor.revents & POLLIN) ? SyncFdPoll::kSignaled
                                          : SyncFdPoll::kPending;
+#elif XE_PLATFORM_APPLE
+    if (!sync_point_pending_ || !sync_device_ ||
+        !sync_device_->vkGetSemaphoreCounterValue()) {
+      return SyncFdPoll::kError;
+    }
+    uint64_t value = 0;
+    if (sync_device_->vkGetSemaphoreCounterValue()(
+            sync_device_->device(), sync_semaphore_, &value) != VK_SUCCESS) {
+      return SyncFdPoll::kError;
+    }
+    return value >= sync_pending_value_ ? SyncFdPoll::kSignaled
+                                        : SyncFdPoll::kPending;
 #else
     return SyncFdPoll::kError;
 #endif
@@ -263,10 +333,18 @@ class ZeroFGCompletionOwner {
   // its number may already belong to another file.
   void AbandonSyncFd() {
     sync_fd_ = -1;
+    sync_fd_signaled_ = false;
+#if XE_PLATFORM_APPLE
+    sync_point_pending_ = false;
+#endif
     sync_fd_fallback_ = true;
   }
 
   void CloseSyncFd() {
+#if XE_PLATFORM_APPLE
+    sync_point_pending_ = false;
+#endif
+    sync_fd_signaled_ = false;
     if (sync_fd_ < 0) {
       return;
     }
@@ -290,8 +368,18 @@ class ZeroFGCompletionOwner {
   bool occupied_ = false;
   VkSemaphore sync_semaphore_ = VK_NULL_HANDLE;
   int sync_fd_ = -1;
+  // Exported as -1: a sync_file already signaled (Android only).
+  bool sync_fd_signaled_ = false;
+  VkResult last_export_result_ = VK_SUCCESS;
   bool sync_fd_fallback_ = false;
   bool sync_fd_recreate_pending_ = false;
+#if XE_PLATFORM_APPLE
+  // In place of an fd: sync_pending_value_ is the point to observe.
+  bool sync_point_pending_ = false;
+  const VulkanDevice* sync_device_ = nullptr;
+  uint64_t sync_next_value_ = 1;
+  uint64_t sync_pending_value_ = 0;
+#endif
 };
 
 // Falsifier counters of one path, cumulative since its owners were created.
