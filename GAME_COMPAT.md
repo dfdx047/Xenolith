@@ -181,3 +181,14 @@ The following title quirks are now **built into `game_quirks.cc`** (applied auto
 - **Skyrim (`425307E6`) & Mass Effect 2 (`454108CE`)**: Skyrim's grey floating polygon plane and Mass Effect 2's dark facial triangles reproduce identically on both Qualcomm vendor and Turnip v32 (emulator/engine bugs, not driver bugs).
 - **Halo: Combat Evolved Anniversary (`4D5308CE`)**: boots to Settings menu on POCO, hits guest data fault (`00000004` at `82927BE8`) around frame 2999.
 - **Non-playable / installer discs identified during audit**: *Watch Dogs (Disc 1)* (mandatory HDD installer), *Dark Souls II: SotFS (Disc 1)* (requires Compatibility Pack from Disc 2), *Splinter Cell: Blacklist (Disc 1)* (prompts Disc 2), *Mass Effect (USA)* Bonus/DLC Disc, *Gears of War 2 (USA)* Making-Of Bonus Disc.
+
+---
+
+## `v0.2-beta` Built-In Quirks & Systemic Fixes (`2026-12-13`)
+
+- **The Elder Scrolls V: Skyrim (`425307E6`, `5c211290f`)**: Automatic `guest_scheduler = false` in `game_quirks.cc` eliminates the post-title `0/s` stall on RP5 (**30.0 fps**), POCO X6 Pro (**30.0–30.1 fps**), and Odin 3 (**29.9 fps** in Helgen) while preserving `guest_scheduler = true` globally.
+- **Rise of the Tomb Raider (`53510823`, `7a4215c1c`)**: Built-in `force_depth_clamp = true` quirk keeps Turnip v32 rendering clean at **29.9 fps** (Arm Mali still exhibits dark tiles in `ASCENSION` due to proprietary driver behavior).
+- **EA Sports FIFA (`454109D4` FIFA 14 / `454109F4` FIFA 17 / `454109F8` FIFA 18 / `454109F9` FIFA 19) & Konami PES (`4A3007D1` / `4B4E0861` PES 2017, `4A3007D3` PES 2018) on Arm Mali (`d2278f627`, `a1209481d`)**:
+  - Uses `vulkan_shared_memory_host_visible_uncached = true` (when Arm Mali lacks `HOST_CACHED`) combined with `readback_resolve_uma_read_watch = false` (and `readback_resolve_uma_exact_max_kb = 65536` for FIFA 14). Restores grass/stands in FIFA and eliminates 100% of black player silhouettes in *PES 2017* (**43.2 fps**) and *PES 2018* (**39.4 fps**) on POCO X6 Pro.
+- **Far Cry 3 (`5553088C`, `eb2d138cd`)**: Systemic `VdSwap` fix (`Memory::GetPhysicalAddress` instead of `0x1FFFFFFF` mask for `VdSetSystemCommandBufferGpuIdentifierAddress`) unblocks frame-2 lockups across all devices (**30.0 fps** clean on Odin 3 & RP5; menus unblocked on Mi A3; also resolves data faults in *2014 FIFA World Cup* and *Midnight Club: LA*).
+- **Smart Frame Pacer v3 (`77bede154` → `c251101aa` → `be0c85524`)**: 22 validated `smart_30fps_lock = true` profiles shipped in `app/src/main/assets/settings-profiles/recommended.json` (46 total profiles).

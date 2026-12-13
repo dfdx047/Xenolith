@@ -25,32 +25,64 @@
 
 O **Xenolith** é um emulador open-source de Xbox 360 para Android mantido por **[dfdx047](https://github.com/dfdx047)**, evoluído a partir do **[Xendroid+](https://github.com/phforner0/Xendroid-Plus)** / **[XenDroid](https://github.com/rfandango/XenDroid)** sobre o núcleo do **[Xenia](https://github.com/xenia-project/xenia)** / **Xenia Canary**.
 
-Com **mais de 65 commits de engenharia dedicada em GPU, kernel, VFS, ARMv8.0 e interface**, validados em **mais de 555 rodadas em hardware real** em quatro GPUs móveis diferentes (**Adreno 830**, **Adreno 650**, **Mali-G615** e **Adreno 610**), o Xenolith entrega grandes ganhos de FPS, muito menos calor e consumo de bateria, correções gráficas importantes, suporte amplo a ARMv8.0 e uma interface polida tanto na horizontal quanto na vertical.
+Com **128 commits sobre o upstream** (**63 novos commits na `v0.2-beta`**), validados em **50/50 títulos do Top 50 + 121 jogos extras (733+ rodadas auditadas visualmente)** em quatro GPUs móveis diferentes (**Adreno 830**, **Adreno 650**, **Mali-G615** e **Adreno 610**) e **46 perfis recomendados embutidos**, o Xenolith entrega ritmo de quadros estável, grandes avanços em jogos AAA (*GTA V*, *Far Cry 3*, *FIFA 17/18*, *PES 2017/2018*, *Watch Dogs*, *Skyrim*, *AC IV*), forte economia de energia e temperatura, suporte amplo a ARMv8.0 e uma interface completamente renovada.
 
 > [!NOTE]
-> **Versão atual: `v0.1-beta`.** O Xenolith está em desenvolvimento ativo. Todas as releases oficiais compartilham o mesmo pacote permanente `dev.dfd.xenolith` e a mesma chave de assinatura — ou seja, quando sair a **`v0.2`**, **`v0.3`**, **`v1.0`** etc., você poderá **instalar direto por cima da `v0.1-beta`** sem precisar desinstalar e sem perder nenhum save, perfil, driver ou configuração!
+> **Versão atual: `v0.2-beta` (`versionCode 200`).** Os lançamentos oficiais agora são compilados em **APK Release assinado e enxugado com R8 (~25 MB)** usando o pacote permanente `dev.dfd.xenolith` e a mesma chave oficial. Ele instala **direto por cima da `v0.1-beta`** sem precisar desinstalar e sem perder saves, perfis, drivers ou configurações!
 
 ---
 
-## Interface & Capturas Reais do Projeto
+## Interface, Novas Opções & Capturas Reais
 
-### Interface na Horizontal (Portáteis & Tablets)
+### Launcher na Horizontal & Novas Configurações (Portáteis & Tablets)
 
 <p align="center">
-  <img src="docs/assets/screenshots/ui-landscape-library.png" alt="Biblioteca do Xenolith na Horizontal" width="90%">
+  <img src="docs/assets/screenshots/ui-landscape-library.png" alt="Biblioteca do Xenolith v0.2-beta na Horizontal" width="90%">
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/ui-landscape-drivers.png" alt="Gerenciador de Drivers GPU do Xenolith" width="48%">
-  <img src="docs/assets/screenshots/ui-landscape-settings.png" alt="Configurações de Console do Xenolith" width="48%">
+  <img src="docs/assets/screenshots/ui-landscape-settings.png" alt="Configurações em Lista e Detalhe" width="48%">
+  <img src="docs/assets/screenshots/ui-landscape-settings-graphics.png" alt="Gráficos com Trava Inteligente de 30 FPS" width="48%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/ui-landscape-theme-picker.png" alt="Seletor Manual de Cor do Tema com Contraste WCAG AA" width="48%">
+  <img src="docs/assets/screenshots/ui-landscape-system-cache.png" alt="Limite Automático LRU Expandido" width="48%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/ui-landscape-game-details.png" alt="Ficha Redesenhada do Jogo" width="48%">
+  <img src="docs/assets/screenshots/ui-landscape-pergame.png" alt="Ajustes por Jogo com Banner de Destaque" width="48%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/ui-landscape-logs.png" alt="Exportação de Logs Sanitizados em 1 Toque" width="48%">
+  <img src="docs/assets/screenshots/ui-landscape-about.png" alt="Nova Tela Sobre (0.2-beta)" width="48%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/ui-landscape-drivers.png" alt="Gerenciador de Drivers GPU do Xenolith" width="60%">
+</p>
+
+### Menu In-Game com Liquid Glass & HUD de Desempenho Enxuta
+
+<p align="center">
+  <img src="docs/assets/screenshots/ui-ingame-menu-glass.png" alt="Menu In-Game com Tema e Liquid Glass ao Vivo" width="48%">
+  <img src="docs/assets/screenshots/ui-ingame-hud-menu.png" alt="Botões Individuais por Métrica da HUD" width="48%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/ui-ingame-hud-lean.png" alt="HUD Enxuta Ao Vivo sobre PES 2018" width="80%">
 </p>
 
 ### Interface na Vertical (Smartphones)
 
 <p align="center">
-  <img src="docs/assets/screenshots/ui-portrait-library.png" alt="Biblioteca do Xenolith na Vertical" width="36%">
-  &nbsp;&nbsp;&nbsp;
-  <img src="docs/assets/screenshots/ui-portrait-drivers.png" alt="Tela de Drivers na Vertical" width="36%">
+  <img src="docs/assets/screenshots/ui-portrait-library.png" alt="Biblioteca do Xenolith na Vertical" width="31%">
+  &nbsp;&nbsp;
+  <img src="docs/assets/screenshots/ui-portrait-settings.png" alt="Configurações na Vertical" width="31%">
+  &nbsp;&nbsp;
+  <img src="docs/assets/screenshots/ui-portrait-drivers.png" alt="Tela de Drivers na Vertical" width="31%">
 </p>
 
 ### Correções Gráficas & Desempenho — Antes (Xendroid+) vs Depois (Xenolith)
@@ -63,86 +95,142 @@ Com **mais de 65 commits de engenharia dedicada em GPU, kernel, VFS, ARMv8.0 e i
   <img src="docs/assets/screenshots/compare-rottr.png" alt="Rise of the Tomb Raider Antes vs Depois" width="95%">
 </p>
 
-### Jogos Rodando no Xenolith
+### Jogos Rodando no Xenolith (`v0.2-beta` & `v0.1-beta`)
 
 <p align="center">
-  <img src="docs/assets/screenshots/game-forza-horizon.png" alt="Forza Horizon" width="32%">
-  <img src="docs/assets/screenshots/game-space-marine.png" alt="Warhammer 40,000: Space Marine" width="32%">
-  <img src="docs/assets/screenshots/game-dmc4.png" alt="Devil May Cry 4" width="32%">
+  <img src="docs/assets/screenshots/game-gtav.png" alt="Grand Theft Auto V em Los Santos" width="32%">
+  <img src="docs/assets/screenshots/game-farcry3.png" alt="Far Cry 3 (Correção VdSwap, 30 FPS)" width="32%">
+  <img src="docs/assets/screenshots/game-fifa17.png" alt="FIFA 17" width="32%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/game-pes2018-mali.png" alt="PES 2018 no Arm Mali (Uniformes Corrigidos)" width="32%">
+  <img src="docs/assets/screenshots/game-fifa14.png" alt="2014 FIFA World Cup" width="32%">
+  <img src="docs/assets/screenshots/game-ac4.png" alt="Assassin's Creed IV: Black Flag no Mali" width="32%">
+</p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/game-watchdogs.png" alt="Watch Dogs" width="24%">
+  <img src="docs/assets/screenshots/game-forza-horizon.png" alt="Forza Horizon" width="24%">
+  <img src="docs/assets/screenshots/game-space-marine.png" alt="Warhammer 40,000: Space Marine" width="24%">
+  <img src="docs/assets/screenshots/game-dmc4.png" alt="Devil May Cry 4" width="24%">
 </p>
 
 ---
 
-## Principais Destaques da `v0.1-beta`
+## Principais Destaques da `v0.2-beta`
 
-- **Interface Refeita na Horizontal e Vertical:** Botão **Jogar** reposicionado no topo ao lado do título, ficha técnica compacta em linha sem cortes (estúdio, formato, driver, tempo de jogo), tela de **Drivers de GPU** organizada sem texto cortado (legendas no botão `?`), navegação total por controle e menu lateral em jogo com pausa automática.
-- **Pronto para Jogar na Primeira Abertura:** Criação e login automático do perfil padrão do Xbox na primeira execução — fim dos travamentos com aviso `"NOT SIGNED IN"` em *Forza Horizon*, *Gears of War*, *Halo: Reach*, *Fallout: New Vegas* e outros.
-- **Teto Automático de 4 GiB no Cache de Shaders (LRU):** Limpeza inteligente dos shaders mais antigos ao abrir o app para não lotar o armazenamento, sem nunca tocar nos saves nem em `cache0`/`cache1`.
-- **Compatibilidade ARMv8.0 + Outlined Atomics:** Faz o emulador abrir e rodar em processadores 64-bit mais antigos como o **Snapdragon 665 (Xiaomi Mi A3)**, onde builds ARMv8.2 fecham instantaneamente ao abrir (`libe.so`).
-- **Otimizações Reais para GPUs Mali:** MSAA 4× nativo em hardware no Mali para *Forza Horizon 1 e 2* (**+24% a +39% FPS** com a mesma qualidade visual), além de quirks verificados em A/B para *Assassin's Creed: Brotherhood* (+10,8%), *Gears of War: Judgment* (+42,6% vs base) e *Batman: Arkham Asylum* (+8,8%).
-- **Estabilidade de Kernel & VFS:** Escrita atômica do cabeçalho do cache de utility drive (`cache0`/`cache1`), correção de montagem, fila de conclusão de I/O sem contexto e correção do ponteiro `security_info` em `XexLoadImageHeaders`.
-- **Gerenciador de Drivers & Perfis por Jogo:** Troque facilmente entre Qualcomm System, Mesa Turnip (v32, T30, K11 R8) e drivers customizados com verificação SHA-256 e perfis recomendados embutidos (`recommended.json`).
-- **Atualizações por Cima sem Perder Dados:** Pacote permanente `dev.dfd.xenolith`, chave de assinatura fixa e suporte a atualizações futuras por cima da instalação atual.
+- **Smart Frame Pacer v3 (Trava de 30 FPS sem Slowdown):** Crava a apresentação em **30,0 FPS** usando estimador EWMA com preservação de fase enquanto mantém a simulação interna do jogo em 100% (lógica 60 Hz) — reduz submissões Vulkan em **-37% a -75%**, consumo em até **-55% W** (*Max Payne 3*, *DMC4* `-75%` no Odin 3) e temperatura do SoC em até **-12 °C** (*CoD: Black Ops*), com **46 perfis validados** embutidos em `recommended.json` (incluindo 22 perfis Smart 30 v3).
+- **ZeroFG v1.3.0 & Proteção KGSL no Adreno 8xx:** Motor de geração de quadros **ZeroFG** atualizado para a **v1.3.0** (`2d15f6e9`, incluindo fix de `sync_fd == -1` no Mali) + guarda contra travamentos GPU por preempção KGSL no Turnip Adreno 8xx.
+- **Fix de Endereço Físico no `VdSwap` destrava *Far Cry 3*:** A tradução correta via `Memory::GetPhysicalAddress` (em vez da máscara `0x1FFFFFFF`) destravou ***Far Cry 3*** da tela preta no frame 2 para **30,0 FPS cravados** no Odin 3 e RP5 (além de abrir os menus no Mi A3 e corrigir *2014 FIFA World Cup* e *Midnight Club: LA*).
+- **Readback Mali sem Cache + Quirks FIFA & PES:** Nova cvar `vulkan_shared_memory_host_visible_uncached` + quirks dedicados para **FIFA 14/17/18/19** e **PES 2017/2018**, recuperando gramados/arquibancadas nos FIFAs e eliminando **100% das silhuetas pretas nos jogadores** no Mali em *PES 2017* (**43,2 FPS**) e *PES 2018* (**39,4 FPS**).
+- **Fix de Travamento Pós-Título no *Skyrim* + 10 Correções Sistêmicas:** Quirk automático `guest_scheduler = false` no *Skyrim* (**30,0 FPS** no RP5 e POCO, **29,9 FPS** em Helgen no Odin 3) + descompressão LDI LZX, `NtAllocate/FreeEncryptedMemory`, APC/wait-queue cooperativo, `PM4_EVENT_WRITE_CFL`, `rt_cache_scissor_offset_claims`, *ROTTR* `force_depth_clamp`, FPSCR/`mffs` e `HostPathEntry` após `WriteSync`.
+- **Renovação Completa da Interface:** Migração interna automática (`xendroid` → `xenolith`), layout adaptativo para tablets e smartphones, **Seletor Manual de Cor do Tema** com verificação WCAG AA, **Opções avançadas colapsáveis**, nova ficha por jogo e tela Sobre, ajudas traduzidas em 3 idiomas, **teto automático LRU expandido** para todo `compose/cache` (sem nunca tocar em saves) e **exportação de logs sanitizados em 1 toque**.
+- **Menu In-Game com Liquid Glass & HUD Enxuta:** Menu lateral acompanha o tema e *Liquid Glass* ao vivo, ocultando opções indisponíveis; HUD padrão enxuta (FPS, tempo de quadro, CPU, GPU e temp. SoC; gráfico desligado por padrão) com botões por métrica e leituras corrigidas de SoC, GPU KGSL, bateria e envios Vulkan por segundo.
+- **APK Release Assinado (~25 MB):** Build Release otimizada com R8 e `shrinkResources` (`dev.dfd.xenolith`, `versionCode 200`), reduzindo o tamanho quase pela metade (~49 MB → ~25 MB) e atualizando direto por cima da `v0.1-beta`.
 
 ---
 
-## Números Reais & Comparativo Direto (Xendroid+ vs Xenolith)
+## Números Reais & Matriz de Jogos Testados (`v0.2-beta`)
 
-Todos os comparativos abaixo foram medidos **lado a lado no mesmo aparelho**, com o **mesmo `.zar`**, o **mesmo save**, o **mesmo roteiro de controles** e **auditoria visual de cada captura**.
+Todos os resultados abaixo foram auditados visualmente por captura de tela em **4 GPUs móveis reais** (`AYN Odin 3` Turnip v32, `Retroid Pocket 5` `vulkan.purple.so` capado `0/0`, `POCO X6 Pro` Arm Mali Vendor, `Xiaomi Mi A3` Adreno 610 Vendor).
 
-### 1. AYN Odin 3 (Snapdragon 8 Elite · Adreno 830)
+### 1. Matriz Consolidada Multi-Aparelho (`50/50` Top 50 + `121` Títulos Extras Auditados)
 
-| Jogo (mesma cena em gameplay) | Xendroid+ (Base Anterior) | Xenolith `v0.1-beta` | Ganho Real (FPS · Visual · Hardware) |
+| Jogo (Title ID) | AYN Odin 3 (Adreno 830 · Turnip v32) | Retroid Pocket 5 (Adreno 650 · `0/0`) | POCO X6 Pro (Mali-G615 · Arm Vendor) | Xiaomi Mi A3 (Adreno 610) |
+|---|---|---|---|---|
+| ***Grand Theft Auto V*** (`545408A7`) | **29,5–30,1 FPS** (Los Santos / Prólogo) | **14,3 FPS** (Vinewood Hills, `0` `DEVICE_LOST`) | **12,8 FPS** (Vinewood Hills, Mali limpo) | — *(sem espaço p/ 14,5 GB)* |
+| ***Far Cry 3*** (`5553088C`) | **30,0 FPS** (selva, limpo pós-`VdSwap`) | **30,0 FPS** (gameplay, `0` faults) | **6,1–10,6 FPS** (cena 3D Vaas, blocos Mali) | **4,3–4,4 FPS** (menus limpos pós-`VdSwap`) |
+| ***Assassin's Creed IV: Black Flag*** (`555308C2`) | **47,4 FPS** (convés; *bug de riscas no 8 Elite*) | **13,6 FPS** (`>350s`, `0` `DEVICE_LOST`) | **14,7–15,1 FPS** (convés, limpo) | **2,8 FPS** (menu 3D limpo) |
+| ***2014 FIFA World Cup*** (`454109D4`) | **59,9 FPS** (BRA x ARG limpo) | **33,2–49,7 FPS** (partida limpa) | **24,2–24,8 FPS** (gramado recuperado Mali) | — |
+| ***FIFA 17*** (`454109F4`) | **59,9 FPS** (partida iluminada e limpa) | Pronto na suíte | **18,5 FPS** pré-quirk *(quirk ativo no APK final)* | — |
+| ***FIFA 18*** (`454109F8`) | **60,0 FPS** treino / **29,9 FPS** cena | — | — | — |
+| ***PES 2017*** (`4A3007D1`) | **58,2 FPS** (limpo) | **57,3 FPS** (limpo, `0` `DEVICE_LOST`) | **43,2 FPS** (uniformes 100% corrigidos no Mali) | — |
+| ***PES 2018*** (`4A3007D3`) | **59,9 FPS** (limpo) | **50,7–60,0 FPS** (limpo) | **39,4 FPS** (uniformes 100% corrigidos no Mali) | — |
+| ***Forza Horizon 1*** (`4D5309C9`) | **29,8 FPS** (gameplay) | **12,8–13,8 FPS** | **15,5 FPS** (MSAA 4× nativo Mali) | **3,8 FPS** (intro 3D) |
+| ***Watch Dogs*** (`555308B7`, Disc 1+2) | **29,9 FPS** (abertura *Maurice* / Disc 1+2) | — *(falta espaço p/ Disc 1)* | **22,2 FPS** (abertura limpa no Mali) | 39% instalação *(limite de espaço)* |
+| ***The Elder Scrolls V: Skyrim*** (`425307E6`) | **29,9 FPS** (Helgen) | **30,0 FPS** (quirk `guest_scheduler=false`) | **30,0–30,1 FPS** (sem travar `0/s`) | **29,0 FPS** (quirk OK) |
+| ***Red Dead Redemption*** (`5454082B`) | **29,8 FPS** (*Armadillo Station*) | **17,9–18,5 FPS** | **6,6–6,8 FPS** | **1,6 FPS** (título 3D) |
+| ***Rise of the Tomb Raider*** (`53510823`) | **29,9 FPS** (limpo Turnip v32) | **4,2 FPS** (carregamento pesado) | **11,9–12,9 FPS** (tiles escuros Mali) | **1,8 FPS** (título) |
+| ***Dante's Inferno*** (`454108CF`) | **60,0 → 29,9 FPS** (Smart 30 v3) | **60,0 → 30,0 FPS** (Smart 30 v3) | **59,8 → 29,9 FPS** (Smart 30 v3) | **22,0 FPS** (abertura 3D) |
+| ***Devil May Cry 4*** (`434307DF`) | **60,0 → 30,0 FPS** (Smart 30 v3) | **58,6 → 30,0 FPS** (Smart 30 v3) | **59,5 → 30,0 FPS** (Smart 30 v3) | **3,2 FPS** (título) |
+| ***Mortal Kombat: Komplete*** (`575207FD`) | **59,5 → 30,0 FPS** (Smart 30 v3) | **30,0 FPS** (Smart 30 v3) | **47,1 → 30,0 FPS** (Smart 30 v3) | **8,6 FPS** |
+| ***Metal Gear Rising*** (`4B4E080A`) | **60,0 → 30,0 FPS** (Smart 30 v3) | **60,0 → 30,0 FPS** (Smart 30 v3) | **60,0 → 30,0 FPS** (Smart 30 v3) | **2,8 FPS** (título 3D) |
+| ***Midway Arcade Origins*** (`5752082F`) | **60,0 → 30,0 FPS** (Smart 30 v3) | **30,0 FPS** (**-53%** Vulkan) | **60,0 → 30,0 FPS** (Smart 30 v3) | **49,5 → 30,0 FPS** (**-45%** Vulkan) |
+| ***Watchmen: The End Is Nigh*** (`575287EA`) | **118,5 → 29,9 FPS** (**-72%** Vulkan) | **60,0 → 30,0 FPS** (**-53%** Vulkan) | **119,5 → 30,0 FPS** (**-75%** Vulkan) | **~40 FPS** (base) |
+| ***Rayman Origins*** (`55530884`) | **60,0 → 30,1 FPS** (Smart 30 v3) | **30,0 FPS** (**-54%** Vulkan) | **59,8 → 30,0 FPS** (Smart 30 v3) | **32,2 → 30,3 FPS** (Smart 30 v3) |
+| ***Quake 4*** (`415607D1`) | **60,0 FPS** (cutscene) | **59,5 FPS** (cutscene) | **60,0 FPS** (cutscene) | **17,2 FPS** (gameplay 1ª pessoa) |
+| ***Nickelodeon TMNT*** (`415608FD`) | — | — | — | **19,2–23,8 FPS** (gameplay 3D telhado) |
+
+### 2. Eficiência do Smart Frame Pacer v3 (30 FPS na Tela com 100% da Velocidade Interna)
+
+| Jogo | Odin 3 (Turnip v32) | Retroid Pocket 5 (`0/0`) | POCO X6 Pro (Arm Mali) |
 |---|---|---|---|
-| **Halo: Reach** (*Winter Contingency*) | **13,3–13,7 fps**, GPU **99%**, CPU 338%, RAM 1934 MB — blocos gigantes amarelos/verdes corrompendo céu e árvores | **30,0 fps cravados**, GPU **81%**, CPU 276%, RAM 1736 MB — **imagem 100% limpa de console** | **+126% FPS**, **GPU -18 p.p.**, **CPU -18%**, **RAM -198 MB**, corrupção eliminada |
-| **Rise of the Tomb Raider** (*Ascension*) | **Tela inteira verde-oliva chapada** (cenário 3D e Lara somem), CPU 253%, GPU 94%, SoC 73 °C, RAM 1766 MB | **Montanha nevada 3D + HDR perfeito**, **24,2 fps** (Vendor) / **28,6 fps** (Turnip v32), CPU 157–180%, GPU 72–75%, SoC 64 °C, RAM 1411 MB | **De injogável → jogável limpo**, **CPU -33%**, **GPU -20 p.p.**, **RAM -355 MB**, **-8 °C SoC** |
-| **Warhammer 40K: Space Marine** | ~13,7 fps (Qualcomm Vendor) | **30,0 fps cravados** com perfil **Turnip v32** embutido em combate contra Orks | **+119% FPS** direto de fábrica |
-| **Forza Horizon** (rodovia Colorado) | 30,0 fps, CPU 207%, GPU 80%, SoC 62 °C, RAM 1904 MB | **30,0 fps cravados**, CPU 169%, GPU 79%, SoC 59 °C, RAM 1661 MB | **CPU -18%**, **RAM -243 MB**, **-3 °C SoC** |
-| **Crysis 3** (convés na chuva) | Ainda preso no menu `WELCOME` no mesmo tempo | **30,6–31,2 fps cravados** em gameplay 3D | Boot/shaders bem mais rápidos + 31 fps lisos |
-| **Devil May Cry 4** | — | **60,1 fps cravados** (Vendor, 0 faults) | Velocidade total de console (60 fps) |
-| **Mortal Kombat: Komplete Edition** | — | **59,9 fps cravados** (Vendor, 0 faults) | Velocidade total de console (60 fps) |
-| **Halo 3 / Forza Horizon 2 / Mafia II / Batman AC** | Quedas anteriores e travamento de áudio (AAudio) | **30,0 fps cravados** nos 4 jogos (0 faults) | Estabilidade de console |
+| ***Watchmen: The End Is Nigh*** | `118,5 → 29,9 FPS` (**-72%** Vulkan, **-17% W**) | `60,0 → 30,0 FPS` (**-53%** Vulkan, **-2 °C** SoC) | `119,5 → 30,0 FPS` (**-75%** Vulkan) |
+| ***Sonic & All-Stars Racing*** | `118,6 → 30,1 FPS` (**-71%** Vulkan, **-30% W**) | `36,9 → 30,1 FPS` (**-7 p.p.** CPU, **-1 °C** SoC) | `15,9 FPS` *(sem queda `<30`)* |
+| ***Devil May Cry 4*** | `60,0 → 29,9 FPS` (**-75% W** na catedral/Odin 3) | `58,6 → 29,4–30,0 FPS` (**-42%** Vulkan, **-8 a -13 °C** SoC) | `59,5 → 30,0 FPS` (**-47%** Vulkan, 100% guest) |
+| ***Max Payne 3*** | `32,9 → 29,9 FPS` (**-55% W** consumo) | `33,0 → 29,8 FPS` (**-14%** Vulkan) | `32,9 → 29,9 FPS` (100% guest) |
+| ***Darksiders*** | `73,6 → 30,0 FPS` (**-57%** Vulkan, **-25% W**) | `60,0 → 30,0 FPS` (**-49%** Vulkan, **-12 p.p.** GPU) | `60,0 → 30,0 FPS` (**-56%** Vulkan) |
+| ***Virtua Tennis 3*** | `60,0 → 30,0 FPS` (**-47%** Vulkan, **-42% W**, SoC `66→38 °C`) | `48,7 → 30,0 FPS` (**-37%** Vulkan, **-5 p.p.** GPU) | `60,0 → 30,0 FPS` (**-47%** Vulkan, `-2,0 °C` bat) |
+| ***007: Quantum of Solace*** | `60,0 → 30,0 FPS` (**-47%** Vulkan, **-33% W**) | `60,0 → 30,0 FPS` (**-49%** Vulkan, **-13 p.p.** GPU) | `60,0 → 30,0 FPS` (**-47%** Vulkan) |
+| ***Call of Juarez: Bound in Blood*** | `60,0 → 30,1 FPS` (**-53%** Vulkan) | `60,0 → 30,0 FPS` (**-56%** Vulkan, **-13 p.p.** GPU) | `44,5 → 30,1 FPS` (cânion 3D) |
 
-### 2. Retroid Pocket 5 (Snapdragon 865 · Adreno 650) — FPS + Consumo em Watts e °C
+### 3. Comparativo Direto (Xendroid+ vs Xenolith)
 
-*(Comparativo maçã-com-maçã com o mesmo perfil logado: média de **+114% FPS — mais que o dobro do desempenho** — rodando **24 °C a 42 °C mais frio** e consumindo **40% a 64% menos Watts** mesmo no modo Standard 630 MHz!)*
+#### AYN Odin 3 (Snapdragon 8 Elite · Adreno 830)
+| Jogo (mesma cena em gameplay) | Xendroid+ (Base Anterior) | Xenolith | Ganho Real (FPS · Visual · Hardware) |
+|---|---|---|---|
+| **Halo: Reach** (*Winter Contingency*) | **13,3–13,7 fps**, GPU **99%**, CPU 338%, RAM 1934 MB — blocos amarelos/verdes | **30,0 fps cravados**, GPU **81%**, CPU 276%, RAM 1736 MB — **imagem 100% limpa** | **+126% FPS**, **GPU -18 p.p.**, **CPU -18%**, **RAM -198 MB**, corrupção eliminada |
+| **Rise of the Tomb Raider** (*Ascension*) | **Tela verde-oliva chapada**, CPU 253%, GPU 94%, SoC 73 °C, RAM 1766 MB | **Montanha nevada 3D + HDR**, **24,2 fps** (Vendor) / **29,9 fps** (Turnip v32), SoC 64 °C, RAM 1411 MB | **De injogável → jogável limpo**, **CPU -33%**, **RAM -355 MB**, **-8 °C SoC** |
+| **Warhammer 40K: Space Marine** | ~13,7 fps (Qualcomm Vendor) | **30,0 fps cravados** com perfil **Turnip v32** embutido | **+119% FPS** direto de fábrica |
+| **Forza Horizon** (rodovia Colorado) | 30,0 fps, CPU 207%, GPU 80%, SoC 62 °C, RAM 1904 MB | **29,8–30,0 fps cravados**, CPU 169%, GPU 79%, SoC 59 °C, RAM 1661 MB | **CPU -18%**, **RAM -243 MB**, **-3 °C SoC** |
+| **Crysis 3** (convés na chuva) | Ainda preso no menu `WELCOME` | **30,6–31,2 fps cravados** em gameplay 3D | Boot/shaders bem mais rápidos + 31 fps |
 
-| Jogo (mesma cena em gameplay) | Xendroid+ (GPU 905 MHz) | Xenolith `v0.1-beta` (Standard 630 MHz) | Ganho de FPS | Ganho Térmico & Energia |
+#### Retroid Pocket 5 (Snapdragon 865 · Adreno 650) — FPS + Watts & Temperatura
+| Jogo (mesma cena em gameplay) | Xendroid+ (GPU 905 MHz) | Xenolith (Standard 630 MHz) | Ganho de FPS | Ganho Térmico & Energia |
 |---|---:|---:|---:|---|
-| **Gears of War** (cela do Marcus) | **6,1 fps** (101 °C GPU, 95 °C CPU) | **15,4 fps** (66 °C GPU, 82 °C CPU, 7,4 W) *(18+ fps Turnip K11 R8)* | **+152% (2,52×)** | **-35 °C na GPU**, -13 °C CPU |
-| **Skate 3** (praça da PCU) | **8,8 fps** (**22,2 W**, 87 °C GPU, 95 °C CPU) | **20,4 fps** (**8,1 W**, 64 °C GPU, 77 °C CPU) *(22,9 fps Turnip T30)* | **+132% (2,32×)** | **-64% Watts**, -23 °C GPU, 1% low **7 → 20 fps** |
-| **Forza Horizon** (Viper na rodovia) | **5,2 fps** (**8,5 W**, 76 °C GPU, 81 °C CPU) | **12,0 fps** (**5,1 W**, 52 °C GPU, 60 °C CPU) *(20–21 fps Turnip T30)* | **+131% (2,31×)** | **-40% Watts**, -24 °C GPU, -21 °C CPU |
-| **Fallout: New Vegas** (Doc Mitchell) | **4,8 fps** (**7,9 W**, 102 °C GPU, 94 °C CPU) | **9,6 fps** (**4,5 W**, 60 °C GPU, 72 °C CPU) *(15,4 fps + luz corrigida Turnip T30)* | **+100% (2,00×)** | **-43% Watts**, **-42 °C na GPU** |
-| **Halo: Reach** (*Winter Contingency*) | **4,2 fps** (8,0 W, 99 °C GPU, 95 °C CPU) | **8,0 fps** (67 °C GPU, 91 °C CPU) | **+90% (1,90×)** | **-32 °C na GPU** |
-| **Red Dead Redemption** (Marston) | **5,5 fps** (7,9 W, 98 °C GPU, 95 °C CPU) | **10,0 fps** (7,0 W, 66 °C GPU, 87 °C CPU) *(14,3 fps Turnip T30)* | **+82% (1,82×)** | **-32 °C na GPU** |
-| **Left 4 Dead GOTY** (telhado No Mercy) | Preso no *Press Start* + fonte `"PPPP PPP"` ilegível (88 °C GPU) | **29,8 fps cravados** em gameplay, texto 100% legível (7,1 W, 60 °C GPU) | **Gameplay imediato** | **Texto corrigido** + -28 °C GPU |
-| **Soulcalibur IV / GoldenEye 007** | — | **60,0 fps** (3,9 W) / **46,3 fps** (5,2 W) | 3D super leve | Frio e fluido no portátil |
+| **Gears of War** (cela do Marcus) | **6,1 fps** (101 °C GPU, 95 °C CPU) | **15,4–21,9 fps** (66 °C GPU, 82 °C CPU, 7,4 W) | **+152% (2,52×)** | **-35 °C GPU**, -13 °C CPU |
+| **Skate 3** (praça da PCU) | **8,8 fps** (**22,2 W**, 87 °C GPU) | **20,4–25,0 fps** (**8,1 W**, 64 °C GPU, 77 °C CPU) | **+132% (2,32×)** | **-64% Watts**, -23 °C GPU |
+| **Forza Horizon** (rodovia Colorado) | **5,2 fps** (**8,5 W**, 76 °C GPU) | **12,0–13,8 fps** (**5,1 W**, 52 °C GPU) *(20–21 fps T30)* | **+131% (2,31×)** | **-40% Watts**, -24 °C GPU |
+| **Fallout: New Vegas** (Doc Mitchell) | **4,8 fps** (**7,9 W**, 102 °C GPU) | **9,6–21,1 fps** (**4,5 W**, 60 °C GPU, 72 °C CPU) | **+100% (2,00×)** | **-43% Watts**, **-42 °C GPU** |
+| **Red Dead Redemption** (Marston) | **5,5 fps** (7,9 W, 98 °C GPU) | **10,0–18,5 fps** (7,0 W, 66 °C GPU, 87 °C CPU) | **+82% (1,82×)** | **-32 °C GPU** |
+| **Left 4 Dead GOTY** (telhado No Mercy) | Preso no *Press Start* + `"PPPP PPP"` | **29,8 fps cravados**, texto legível (7,1 W, 60 °C GPU) | **Gameplay imediato** | **Texto corrigido** + -28 °C GPU |
 
-### 3. POCO X6 Pro (Dimensity 8300-Ultra · Mali-G615 MC6)
+#### POCO X6 Pro (Mali-G615) & Xiaomi Mi A3 (Snapdragon 665 / Adreno 610)
+- **POCO X6 Pro (Arm Mali r44p1):** MSAA 4× nativo em hardware no *Forza Horizon 1 e 2* (**+28% a +39% FPS**, `15,3–16,1 fps`), *Gears of War: Judgment* (**+42,6%**, `13,4 fps`), *AC: Brotherhood* (`20,5 fps`), *PES 2017* (`43,2 fps`) e *PES 2018* (`39,4 fps`) com **100% dos uniformes corrigidos**, *GTA V* (`12,8 fps`), *Watch Dogs* (`22,2 fps`), *AC IV* (`15,1 fps`), *CoD MW2* (`60,0 fps`), *Max Payne 3* (`33,1 fps`), *Dead Space 2* (`29,9 fps`).
+- **Xiaomi Mi A3 (Adreno 610, ARMv8.0):** O Xendroid+ `0.3.1` fecha ao abrir (`libe.so` ARMv8.2); o Xenolith abre limpo e roda **77+ jogos** (*Dreamcast Collection* `54,7 fps`, *Midway Arcade* `53,9 → 30,0 fps`, *Watchmen* `40,0 fps`, *Rayman Origins* `35,8 → 30,3 fps`, *Tenchu Z* `30,0 fps`, *Skyrim* `29,0 fps`, *GTA: San Andreas* `23,1 fps`, *TMNT* `23,8 fps`, *Quake 4* `17,2 fps`, *Far Cry 3* menus desbloqueados a `4,4 fps`).
 
-| Jogo (gameplay real no Mali r44p1) | Base Anterior (`integ12`) | Xenolith `v0.1-beta` | Ganho Verificado |
-|---|---:|---:|---|
-| **Forza Horizon** (rodovia Colorado) | 11,0–12,0 fps | **15,3–16,1 fps** | **+28% a +39% FPS** (MSAA 4× nativo Mali `3a872c930`) |
-| **Gears of War: Judgment** (campanha) | 9,4 fps | **13,4 fps** (pico 14 fps) | **+42,6% FPS** (quirks UE3) |
-| **Assassin's Creed: Brotherhood** (Vault) | 18,5 fps | **20,5 fps** | **+10,8% FPS** — rompe a barreira dos 20 fps |
-| **Batman: Arkham Asylum** | 17,1 fps | **18,6 fps** (pico 19 fps) | **+8,8% FPS** |
-| **Mortal Kombat: Komplete Edition** | 43,3 fps | **46,6–47,0 fps** | **+7,6% FPS**, 0 faults |
-| **Call of Duty: MW2 / GoldenEye 007 / Max Payne 3 / Dead Space 2** | — | **60,0 / 41,4 / 33,1 / 29,9 fps** | Todos auditados visualmente com **0 faults** no Mali |
+---
 
-### 4. Xiaomi Mi A3 (Snapdragon 665 · Adreno 610 · Celular de Entrada de 2019)
+## Roadmap
 
-- **Xendroid+ `0.3.1` (ARMv8.2):** **Fecha imediatamente ao abrir** ao carregar `libe.so` por falta de instruções ARMv8.2 no Snapdragon 665.
-- **Xenolith `v0.1-beta` (ARMv8.0 + outlined atomics):** Abre normalmente e roda **77+ jogos com 0 faults**:
+### `v0.1-beta` — Base & Otimizações Multi-GPU *(Concluído)*
+- [x] Baseline ARMv8.0 + outlined atomics (resgatando Snapdragon 665 e SoCs 64-bit antigos).
+- [x] MSAA 4× nativo em hardware no Arm Mali (*Forza Horizon 1 & 2*) + quirks UE3.
+- [x] Correções visuais e de FPS no Adreno 8xx/6xx (*Halo: Reach*, *Rise of the Tomb Raider*, *Left 4 Dead GOTY*).
+- [x] Perfil Xbox automático na 1ª abertura, teto LRU de 4 GiB em shaders, assinatura permanente `dev.dfd.xenolith` e atualizador SemVer.
 
-| Jogo | Driver | FPS | Observações |
-|---|---|---:|---|
-| **Dreamcast Collection** | System Vendor | **54,7 fps** | 0 faults |
-| **Midway Arcade Origins** | Turnip K11 R8 | **53,9 fps** | 39,1 fps Vendor, 0 faults |
-| **Watchmen: The End Is Nigh** | System Vendor | **40,0 fps** | Beat-'em-up 3D fluido, 0 faults |
-| **Rayman Origins** | Turnip K11 R8 | **35,8 fps** | 32,9 fps Vendor, 2D HD impecável, 0 faults |
-| **Tenchu Z** | System Vendor | **30,0 fps** | Ação stealth 3D cravada, 0 faults |
-| **Nickelodeon TMNT** | Turnip K11 R8 | **23,8 fps** | 19,4 fps Vendor, ação 3D, 0 faults |
-| **GTA: San Andreas (Xbox 360)** | System Vendor | **23,1 fps** | Mundo aberto 3D num Snapdragon 665! |
+### `v0.2-beta` — Nova Interface, Smart Pacing & Compatibilidade AAA *(Concluído — Versão Atual)*
+- [x] **Smart Frame Pacer v3** (`smart_30fps_lock` sem câmera lenta, `-37%` a `-75%` envios Vulkan, até `-55%` a `-75%` de energia) + **46 perfis recomendados validados**.
+- [x] **ZeroFG v1.3.0** + proteção contra GPU hang KGSL no Turnip Adreno 8xx.
+- [x] **Correção de endereço físico no `VdSwap`** destravando *Far Cry 3* (30,0 FPS), *2014 FIFA World Cup* e *Midnight Club: LA*.
+- [x] **Readback Mali sem cache** + quirks corrigindo *FIFA 14/17/18/19* e silhuetas pretas em *PES 2017/2018*.
+- [x] **Quirk de *Skyrim*** + 10 correções sistêmicas de kernel, GPU, PPC e VFS (`day2-sysfix`).
+- [x] **Redesign completo da interface:** layouts adaptativos para tablets/celulares, Seletor Manual de Cor (WCAG AA), Opções avançadas colapsáveis, Ficha do Jogo e Sobre renovados, teto LRU para todo `compose/cache`, exportação de logs sanitizados em 1 toque, Menu In-Game com Liquid Glass e HUD de Desempenho enxuta com sensores corrigidos.
+- [x] **Auditoria completa nos 4 aparelhos:** 50/50 Top 50 + 121 títulos extras (733 rodadas) + APK Release assinado (~25 MB).
+
+### `v0.3-beta` — Correções Direcionadas, Áudio & Expansão do Acervo *(Planejado)*
+- [ ] Corrigir artefatos de **riscas pretas em jogos da Ubisoft** (*Assassin's Creed* e derivados) no Snapdragon 8 Elite (Adreno 830 / Turnip v32).
+- [ ] Corrigir **Issue #4** (*Resident Evil Revelations 2*): regressão no tamanho do buffer de áudio low-latency com *Adaptive audio buffer* ativado.
+- [ ] Investigar artefatos exclusivos do driver proprietário Arm Mali (*Far Cry 3* blocos pretos residuais, *Rise of the Tomb Raider* tiles escuros).
+- [ ] Investigar renderização 3D preta *cross-driver* (*Saints Row: The Third*, *L.A. Noire*, *Shift 2: Unleashed*, *Test Drive: Ferrari Racing Legends*) e geometria cinza em *Halo: CE Anniversary*.
+- [ ] Investigar crashes de guest em *Metro 2033* (`0x8291DF68`) e *Borderlands: GOTY* (`XThread000A`).
+- [ ] Validar **Batch 14 do Smart Frame Pacer v3** (*Apache: Air Assault*, *Top Gun: Hard Lock*, *Supreme Commander 2*, *ShellShock 2*) e expandir testes nos 156 títulos restantes do acervo.
+
+### `v1.0` — Marco Estável *(Futuro)*
+- [ ] Estabilidade ampla em jogos AAA nas GPUs Adreno, Turnip e Arm Mali.
+- [ ] Refinamento da personalização de controles físicos e na tela.
+- [ ] Canal estável de atualizações no app pronto para produção e compartilhamento de perfis.
 
 ---
 
@@ -165,10 +253,9 @@ Todos os comparativos abaixo foram medidos **lado a lado no mesmo aparelho**, co
 - **Jogos:** Seus próprios dumps legais de Xbox 360 (`.iso`, `.zar` ou pacotes GOD)
 
 ### Como Instalar e Atualizar
-1. Baixe o arquivo `Xenolith-v0.1-beta.apk` na aba **[Releases](https://github.com/dfdx047/Xenolith/releases)**.
-2. Instale normalmente no seu Android (o pacote `dev.dfd.xenolith` convive lado a lado com o Xendroid+ sem conflito).
-3. Abra o Xenolith, libere a permissão de armazenamento e escolha a pasta dos seus jogos.
-4. **Atualizando no futuro (`v0.2`, `v0.3`, ...):** Basta instalar o novo APK por cima — seus saves, perfis, drivers e configurações serão mantidos intactos automaticamente.
+1. Baixe o arquivo `Xenolith-v0.2-beta.apk` (APK Release assinado, ~25 MB) na aba **[Releases](https://github.com/dfdx047/Xenolith/releases)**.
+2. **Instalação nova:** Instale normalmente no Android (o pacote `dev.dfd.xenolith` convive lado a lado com o Xendroid+), libere a permissão de armazenamento e escolha a pasta dos seus jogos.
+3. **Atualizando da `v0.1-beta`:** Basta instalar o `Xenolith-v0.2-beta.apk` **diretamente por cima da `v0.1-beta`** — seus saves, perfis, drivers e configurações são migrados e mantidos intactos automaticamente.
 
 ---
 
@@ -181,12 +268,12 @@ O Xenolith existe graças ao trabalho incrível da comunidade open-source:
 - **[Xendroid+](https://github.com/phforner0/Xendroid-Plus)** por **[phforner0](https://github.com/phforner0)** — fork base em Jetpack Compose sobre o qual o Xenolith foi desenvolvido.
 - **Mesa / Turnip / Freedreno e mantenedores de drivers** — K11MCH1, MrPurple666, AdrenoTools e desenvolvedores Mesa.
 - **Metadados & Terceiros** — [x360db](https://github.com/xenia-manager/x360db), Snapdragon GSR (SGSR1), ZeroFG, Win-FG, LSFG e bibliotecas listadas em [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-- **Fork Xenolith, Quirks de GPU, Port ARMv8.0, Interface & Benchmarks** — **[dfdx047](https://github.com/dfdx047)**.
+- **Fork Xenolith, Quirks de GPU, Port ARMv8.0, Nova Interface & Benchmarks** — **[dfdx047](https://github.com/dfdx047)**.
 
 ---
 
 ## Licença & Aviso Legal
 
-O código próprio do Xenolith é licenciado sob a **[GNU Affero General Public License v3.0 ou posterior](LICENSE)**, respeitando integralmente a licença AGPL-3.0 do Xendroid+. O código proveniente do Xenia, XenDroid e componentes de terceiros mantém suas respectivas licenças (consulte [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).
+O código próprio do Xenolith é licenciado sob a **[GNU Affero General Public License v3.0 ou posterior](LICENSE)**, mantendo pleno cumprimento com a licença AGPL-3.0 do Xendroid+. O código procedente do Xenia, XenDroid e componentes de terceiros conserva suas respectivas licencias (consulte [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).
 
 O Xenolith é um projeto open-source sem fins lucrativos voltado para pesquisa, preservação e engenharia de desempenho. Não possui afiliação nem endosso da Microsoft Corporation; Xbox e Xbox 360 são marcas registradas da Microsoft Corporation. **Nenhum jogo, ROM, firmware, chave ou conteúdo protegido é incluído ou distribuído.**
