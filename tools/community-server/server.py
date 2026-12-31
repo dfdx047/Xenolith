@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 DFD (dfdx047)
+# Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 """Reference server for XenDroid community configs, protocol v1 (docs/community-configs.md).
 
 Python standard library only (http.server + sqlite3). It speaks plain HTTP on 127.0.0.1 and is

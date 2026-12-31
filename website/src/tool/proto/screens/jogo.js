@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 /* Jogo aberto: carregamento, falha ao abrir, menu em jogo e HUD (GameLoadingScreen.kt,
    LaunchFailureScreen.kt, InGameMenu.kt, InGameMenuState.kt, FpsOverlay.kt). No lugar da imagem
    do jogo fica um quadro neutro: o simulador não roda jogos nem mostra imagens deles. */

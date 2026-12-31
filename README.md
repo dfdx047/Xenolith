@@ -290,6 +290,10 @@ Xenolith stands on the shoulders of extraordinary open-source projects and devel
 
 ---
 
+## How to Credit
+
+If you fork, redistribute, or reuse code authored by **DFD (dfdx047)** from Xenolith, keep [LICENSE](LICENSE), [NOTICE](NOTICE), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), the copyright/SPDX headers in files authored by **DFD (dfdx047)**, and the attribution in the **About** screen (AGPLv3 **Section 7(b)** additional term for DFD (dfdx047)'s contributions only — see [NOTICE](NOTICE)), crediting **DFD (dfdx047)** ([https://github.com/dfdx047/Xenolith](https://github.com/dfdx047/Xenolith)) alongside **Xendroid+** (`phforner0`), **XenDroid**, **Xenia**, and all upstream contributors.
+
 ## License & Legal
 
 Xenolith's own code is licensed under the **[GNU Affero General Public License v3.0 or later](LICENSE)**, preserving full AGPL-3.0 compliance with upstream Xendroid+. Code originating from Xenia, XenDroid, and third-party components retains its respective licenses (see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).

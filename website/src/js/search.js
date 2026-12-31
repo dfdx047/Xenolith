@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 // Busca da documentação no navegador (MiniSearch). O índice é gerado no build, um por idioma
 // (assets/search-en.json, assets/search-pt.json), com as seções de cada página e cada ajuste do app.
 import MiniSearch from './vendor/minisearch.js';

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 /* Núcleo do simulador (do protótipo B+C do app): estado, telas, ações, folhas, navegação
    (toque, teclado, controle) e o visor. O teclado só age com o foco na tela do aparelho. */
 'use strict';

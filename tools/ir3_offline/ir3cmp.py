@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 DFD (dfdx047)
+# Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 """Compare ir3stats CSVs of two translator variants shader by shader.
 
 Usage: ir3cmp.py <A.csv> <B.csv> <FS|VS>
