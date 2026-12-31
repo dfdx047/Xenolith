@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 #version 450
 layout(location = 0) out vec4 o0;
 layout(location = 1) out vec4 o1;

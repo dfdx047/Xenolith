@@ -277,3 +277,7 @@ Xenolith se apoya en el increíble trabajo de proyectos y desarrolladores open-s
 El código propio de Xenolith está licenciado bajo **[GNU Affero General Public License v3.0 o posterior](LICENSE)**, manteniendo pleno cumplimiento con la licencia AGPL-3.0 de Xendroid+. El código procedente de Xenia, XenDroid y componentes de terceros conserva sus licencias originales (consulta [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).
 
 Xenolith es un proyecto open-source sin fines comerciales para investigación, preservación e ingeniería de rendimiento. No está afiliado ni respaldado por Microsoft Corporation; Xbox y Xbox 360 son marcas registradas de Microsoft Corporation. **No se incluyen ni distribuyen juegos, ROMs, firmware, claves ni material con derechos de autor.**
+
+## Cómo dar crédito
+
+Si haces fork, redistribuyes o reutilizas código escrito por **DFD (dfdx047)** en Xenolith, conserva [LICENSE](LICENSE), [NOTICE](NOTICE), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), los encabezados de copyright/SPDX en los archivos de autoría de **DFD (dfdx047)** y la atribución en la pantalla **Acerca de** (término adicional de la **Sección 7(b)** de la AGPLv3 solo para la parte de DFD (dfdx047) — consulta [NOTICE](NOTICE)), acreditando a **DFD (dfdx047)** ([https://github.com/dfdx047/Xenolith](https://github.com/dfdx047/Xenolith)) junto con **Xendroid+** (`phforner0`), **XenDroid**, **Xenia** y todos los colaboradores upstream.

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 // Compiles translated guest shaders (from corpus_tool) into graphics
 // pipelines on a Vulkan driver (meant for Turnip over the freedreno noop
 // drm-shim) and prints the driver's pipeline executable statistics.

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 /* Dados do simulador.
    - Ajustes, grupos, predefinições, ajustes fixados e flags do Turnip vêm do código do app,
      extraídos no build do site (XDR_SIM, em dados-<versão>.js); nada disso é escrito aqui.

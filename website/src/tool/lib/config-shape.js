@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 // Regras do Xendroid+ para valores de configuração, compartilhadas pelo build do site (Node)
 // e pela ferramenta (navegador). Cada função cita o código que ela reproduz.
 

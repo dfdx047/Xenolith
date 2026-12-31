@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 /* Telas de sistema, como no app: o assistente de primeira abertura (FirstRunAssistant.kt), as
    pastas de jogos (GameFoldersScreen.kt), o navegador de pastas (FolderBrowserScreen.kt), os jogos
    que saíram (MissingGamesScreen.kt), sem Vulkan (NoVulkanScreen.kt), as atualizações do app

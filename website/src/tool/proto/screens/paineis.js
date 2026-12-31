@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 DFD (dfdx047)
+// Additional terms under AGPLv3 Section 7(b) apply to DFD (dfdx047) contributions; see NOTICE.
+
 /* Painéis que o próprio jogo pede (mensagem, teclado, troca de disco): GuestMessageBoxPanel.kt,
    GuestKeyboardPanel.kt e DiscSwapPanel.kt. Os textos de jogo aqui são de um jogo fictício. */
 'use strict';
